@@ -133,7 +133,7 @@ class PasswordResetService {
             this.where({ user_id: targetUser.id }).orWhere({ email_primary: targetUser.email })
           }).first()
           idToUse = p?.id_number || p?.national_id
-        } else if (targetUser.role === 'staff') {
+        } else if (['staff', 'control_estudio', 'coordinator'].includes(targetUser.role)) {
           const s = await db('school.staff').where(function() {
             this.where({ user_id: targetUser.id }).orWhere({ email: targetUser.email })
           }).first()

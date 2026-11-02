@@ -1,272 +1,64 @@
-# Resumen del Sistema de Gestión Escolar
+# Resumen del Sistema de Gestión Escolar — EduFlow v2.4.0
 
 ## 🎯 Objetivo
-Sistema web completo para gestión escolar de un colegio mediano (200-1000 estudiantes).
+Sistema web integral para la gestión académica, administrativa y financiera de la **U.E. Colegio "Santa Luisa"** (200–1000 estudiantes), adaptado al currículo oficial MPPE de Venezuela.
 
 ## 🛠️ Stack Tecnológico
 
 ### Frontend
-- **Framework**: Nuxt.js 3 (Vue 3)
-- **Estilos**: Tailwind CSS
-- **Estado**: Pinia
-- **Componentes**: Componentes personalizados con Vue 3 Composition API
+- **Framework**: Nuxt 4.4.8 (Vue 3.5 Composition API)
+- **Estilos y UI**: Tailwind CSS 4.3, `@nuxt/ui` 4.9, DaisyUI 5.6
+- **Estado**: Pinia 3 (`auth`, `students`, `teachers`, `grades`, `attendance`, `schedules`, `payments`, `messages`)
+- **Utilidades Clave**: `html2pdf.js` (boletas, fichas y reportes), `qrcode` (verificación criptográfica de boletas y 2FA), multi-idioma ES/EN (`useLanguage.ts`) y Omnisearch (`⌘K`).
 
 ### Backend
-- **Framework**: Feathers.js 5
-- **Base de datos**: PostgreSQL
-- **ORM**: Knex.js
-- **Autenticación**: JWT con Feathers Auth
+- **Framework**: Feathers.js 5 (Dove) sobre Express y Socket.IO
+- **Base de Datos**: PostgreSQL 15 (Esquema `school.*`, compatible con Docker local y Neon Cloud SSL)
+- **Query Builder & Migraciones**: Knex.js 3.3 (9 migraciones evolutivas)
+- **Seguridad**: JWT (HS256) + Sesión Única Activa (`school.user_sessions`), 2FA TOTP (`otplib` RFC 6238), OAuth 2.0 (Google), `helmet`, `express-rate-limit` y sanitizador anti-SQLi.
 
-## 📁 Estructura del Proyecto
+## 📁 Estructura Principal del Proyecto
 
 ```
 school-management/
-├── frontend/                  # Frontend Nuxt.js
-│   ├── components/           # Componentes Vue reutilizables
-│   │   ├── layout/          # Componentes de layout (sidebar, header)
-│   │   └── ui/              # Componentes UI (botones, modales, tablas)
-│   ├── composables/         # Composables de Vue (useApi)
-│   ├── layouts/             # Layouts de página
-│   ├── middleware/           # Guards de autenticación
-│   ├── pages/               # Páginas del sistema
-│   │   ├── auth/           # Login
-│   │   ├── dashboard/      # Dashboard principal
-│   │   ├── students/       # Gestión de estudiantes
-│   │   ├── teachers/       # Gestión de profesores
-│   │   ├── grades/         # Calificaciones
-│   │   ├── attendance/     # Control de asistencia
-│   │   ├── schedules/      # Horarios
-│   │   ├── finance/        # Gestión financiera
-│   │   ├── communication/  # Comunicación
-│   │   └── reports/        # Reportes
-│   ├── plugins/            # Plugins de Nuxt
-│   ├── stores/             # Stores de Pinia
-│   └── utils/              # Utilidades y helpers
-├── backend/                  # Backend Feathers.js
+├── frontend/                  # Aplicación Nuxt 4 (Puerto Dev: 3001)
+│   ├── components/           # Componentes UI, layout, asistencia, certificados y feedback
+│   ├── composables/          # 11 composables (useApi, useInstitution, useOmnisearch, usePdfExport...)
+│   ├── layouts/              # Layout institucional responsivo con soporte de impresión
+│   ├── middleware/           # Guardia global RBAC y 2FA (auth.global.ts)
+│   ├── pages/                # 34 páginas distribuidas en 24 módulos
+│   ├── stores/               # 8 stores de Pinia
+│   └── utils/                # Validadores, helpers y exportadores multi-formato
+├── backend/                   # API Feathers.js 5 (Puerto Dev: 3031)
 │   ├── src/
-│   │   ├── services/       # Servicios REST
-│   │   ├── hooks/          # Hooks de Feathers
-│   │   ├── models/         # Modelos de datos
-│   │   └── middleware/     # Middleware personalizado
-│   ├── migrations/         # Migraciones de PostgreSQL
-│   └── seeds/              # Datos de ejemplo
-└── docs/                    # Documentación
+│   │   ├── services/        # 37 servicios modulares de negocio
+│   │   ├── hooks/           # Hooks de autenticación, RBAC y validación
+│   │   ├── middleware/      # Rate limiter, query sanitizer y error handler Zero-Crash
+│   │   └── database.js      # Configuración de pool Knex (Local / Neon Cloud)
+│   ├── migrations/          # 9 migraciones SQL/Knex (001 a 009)
+│   └── scripts/             # Semillas curriculares MPPE y utilidades de verificación
+├── tests/e2e/                 # Suite Playwright E2E (29 archivos .spec.ts)
+└── docs/                      # Documentación de arquitectura, PRD, TRD y esquemas
 ```
 
-## 📋 Módulos Implementados
+## 🔐 Roles y Control de Acceso (RBAC)
 
-### 1. ✅ Dashboard
-- Estadísticas generales
-- Gráficos de rendimiento
-- Actividad reciente
-- Estudiantes por grado
+El sistema implementa 6 roles sincronizados entre el menú lateral (`Sidebar.vue`), el guardia de rutas (`auth.global.ts`) y los hooks del backend (`hooks/auth.js`):
 
-### 2. ✅ Gestión de Estudiantes
-- CRUD completo
-- Búsqueda y filtros
-- Expediente académico
-- Estados: activo/inactivo
+1. **`admin`**: Acceso total a los 24 módulos, configuración institucional, usuarios y respaldos.
+2. **`control_estudio`**: Gestión de estudiantes, personal, horarios, calificaciones, boletas, certificados, carnets y reportes.
+3. **`coordinator`**: Supervisión académica, planificación, aulas, horarios, exámenes, reportes y métricas de satisfacción.
+4. **`teacher`**: Planificación académica, generador de exámenes, carga de calificaciones, control de asistencia, reportes y consulta de estudiantes/padres.
+5. **`student`**: Panel estudiantil, materias cursadas, horario personal, calificaciones, boletas, asistencia, lista de útiles y avisos.
+6. **`parent`**: Panel de representante con selector de hijos vinculados, estado de cuenta/finanzas, boletas, calificaciones, horario, asistencia y lista de útiles.
 
-### 3. ✅ Gestión de Profesores
-- CRUD completo
-- Asignación de materias
-- Horarios individuales
-- Estados: activo/inactivo
+## 🧪 Pruebas Automatizadas (Playwright E2E)
 
-### 4. ✅ Calificaciones
-- Registro de evaluaciones
-- Tipos: examen, tarea, proyecto, quiz
-- Promedios por estudiante
-- Distribución de notas
-
-### 5. ✅ Control de Asistencia
-- Registro diario por clase
-- Estados: presente, ausente, tardanza, justificado
-- Calendario de asistencia
-- Estadísticas en tiempo real
-
-### 6. ✅ Horarios
-- Horarios por grado/sección
-- Asignación de aulas
-- Vista semanal
-- Resumen por materia
-
-### 7. ✅ Gestión Financiera
-- Registro de pagos
-- Estados: pagado, pendiente, vencido
-- Métodos de pago
-- Estado de cuenta
-
-### 8. ✅ Comunicación
-- Sistema de mensajería
-- Contactos
-- Anuncios
-- Notificaciones
-
-### 9. ✅ Reportes
-- Rendimiento académico
-- Asistencia general
-- Estado financiero
-- Reportes exportables
-
-## 🔐 Sistema de Autenticación
-
-### Roles de Usuario
-- **Admin**: Acceso completo al sistema
-- **Profesor**: Gestión de clases y calificaciones
-- **Estudiante**: Consulta de notas y horarios
-- **Padre**: Consulta de información del estudiante
-
-### Características
-- Login con JWT
-- Guards de autenticación
-- Roles y permisos
-- Recuperación de contraseña (pendiente)
-
-## 🎨 Componentes UI
-
-### Componentes de Layout
-- `AppLayout`: Layout principal con sidebar y header
-- `Sidebar`: Menú lateral de navegación
-- `Header`: Cabecera con información de usuario
-
-### Componentes UI
-- `Button`: Botones con variantes (primary, secondary, danger, success)
-- `Modal`: Modales con transiciones
-- `Table`: Tablas con columnas personalizables
-- `Pagination`: Paginación de datos
-- `SearchInput`: Input de búsqueda
-- `Select`: Select personalizado
-- `FormInput`: Input de formulario con validación
-- `Card`: Tarjetas de contenido
-- `Badge`: Badges de estado
-- `Avatar`: Avatares con iniciales
-- `Dropdown`: Menús desplegables
-- `Alert`: Alertas y notificaciones
-- `Toast`: Notificaciones toast
-- `StatsCard`: Tarjetas de estadísticas
-- `Chart`: Gráficos (placeholder)
-- `ProgressBar`: Barras de progreso
-- `EmptyState`: Estado vacío
-- `ConfirmDialog`: Diálogo de confirmación
-- `Breadcrumb`: Miga de pan
-- `Tabs`: Pestañas
-- `Tooltip`: Tooltips
-- `Skeleton`: Skeleton loaders
-- `Divider`: Divisores
-- `Icon`: Iconos
-- `List`: Listas
-- `Grid`: Grid layout
-- `Flex`: Flex layout
-- `Container`: Contenedor
-- `Section`: Secciones
-- `PageHeader`: Encabezado de página
-- `FilterBar`: Barra de filtros
-- `DataCard`: Tarjeta de datos
-- `StatusIndicator`: Indicador de estado
-- `NotificationBell`: Campana de notificaciones
-- `UserMenu`: Menú de usuario
-- `SidebarItem`: Item del sidebar
-- `SidebarSection`: Sección del sidebar
-
-## 🔧 Scripts Disponibles
-
-### Desarrollo
 ```bash
-./start.sh          # Iniciar el sistema completo
-./stop.sh           # Detener todos los servidores
-./check.sh          # Verificar la configuración
-./help.sh           # Mostrar comandos disponibles
+npm run test:e2e          # Ejecuta la suite completa de 29 specs E2E
+npm run test:e2e:headed   # Ejecución visual en navegador
+npm run test:e2e:report   # Abre el reporte HTML interactivo
 ```
-
-### Base de Datos
-```bash
-./reset-db.sh       # Resetear la base de datos
-./seed.sh           # Sembrar datos de ejemplo
-```
-
-### npm
-```bash
-npm run dev         # Iniciar frontend y backend
-npm run build       # Construir el frontend
-npm run migrate     # Ejecutar migraciones
-npm run seed        # Sembrar datos de ejemplo
-```
-
-## 📊 Base de Datos
-
-### Tablas Principales
-- `users`: Usuarios del sistema
-- `students`: Estudiantes
-- `teachers`: Profesores
-- `subjects`: Materias
-- `classes`: Clases
-- `grades`: Calificaciones
-- `attendance`: Asistencia
-- `payments`: Pagos
-- `schedules`: Horarios
-- `messages`: Mensajes
-
-### Migraciones
-- `001_initial_schema.js`: Esquema inicial con todas las tablas
-
-### Seeds
-- `001_sample_data.js`: Datos de ejemplo para desarrollo
-
-## 🚀 Próximos Pasos
-
-### Funcionalidades Pendientes
-- [ ] Autenticación completa con roles
-- [ ] API REST completa con servicios Feathers
-- [ ] Pruebas unitarias y de integración
-- [ ] Documentación API con Swagger
-- [ ] Deploy en producción
-- [ ] Notificaciones push
-- [ ] Exportación PDF/Excel
-- [ ] Gráficos interactivos
-- [ ] Configuración de periodos escolares
-- [ ] Gestión de padres y tutores
-- [ ] Reportes avanzados
-- [ ] Backup automático
-
-### Mejoras Técnicas
-- [ ] Optimización de rendimiento
-- [ ] Cache de datos
-- [ ] Paginación del lado del servidor
-- [ ] Validación de formularios
-- [ ] Manejo de errores
-- [ ] Logging
-- [ ] Monitoreo
-- [ ] Seguridad avanzada
-
-## 📝 Notas
-
-### Configuración
-1. El sistema usa PostgreSQL como base de datos
-2. La autenticación es con JWT
-3. El frontend corre en http://localhost:3000
-4. El backend corre en http://localhost:3030
-
-### Desarrollo
-1. Los componentes UI están en `frontend/components/ui/`
-2. Los stores de Pinia están en `frontend/stores/`
-3. Los servicios del backend están en `backend/src/services/`
-4. Las migraciones están en `backend/migrations/`
-
-### Producción
-1. Configurar variables de entorno
-2. Ejecutar migraciones
-3. Construir el frontend
-4. Iniciar el backend en modo producción
-
-## 🤝 Contribuir
-
-1. Fork el proyecto
-2. Crear una rama para tu feature
-3. Commit tus cambios
-4. Push a la rama
-5. Abrir un Pull Request
 
 ## 📄 Licencia
-
-Este proyecto es de código abierto bajo la licencia MIT.
+Este proyecto está licenciado bajo la **Licencia MIT**.

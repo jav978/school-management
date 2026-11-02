@@ -109,15 +109,19 @@
       <div class="flex flex-wrap items-center gap-3">
         <select 
           v-model="selectedRole" 
-          class="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-700 dark:text-slate-200"
+          class="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
         >
           <option value="">Todos los Roles</option>
-          <option value="admin">Administrador</option>
-          <option value="teacher">Profesor</option>
-          <option value="student">Estudiante</option>
-          <option value="parent">Representante / Padre</option>
-          <option value="administrative">Administrativo</option>
-          <option value="academic_control">Control de Estudios</option>
+          <option v-for="r in ROLES" :key="r" :value="r">{{ ROLE_LABELS[r] }}</option>
+        </select>
+
+        <select 
+          v-model="selectedStatus" 
+          class="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+        >
+          <option value="">Todos los Estados</option>
+          <option value="active">Solo Activos</option>
+          <option value="inactive">Solo Inactivos</option>
         </select>
       </div>
     </div>
@@ -267,17 +271,12 @@
 
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tipo de Usuario</label>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Rol en el Sistema</label>
                   <select 
                     v-model="userForm.user_type"
                     class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
                   >
-                    <option value="admin">Administrador</option>
-                    <option value="academic_control">Control de Estudios</option>
-                    <option value="teacher">Profesor</option>
-                    <option value="administrative">Administrativo</option>
-                    <option value="parent">Representante</option>
-                    <option value="student">Estudiante</option>
+                    <option v-for="r in ROLES" :key="r" :value="r">{{ ROLE_LABELS[r] }}</option>
                   </select>
                 </div>
                 <div>
@@ -366,14 +365,18 @@
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
+import { ROLES, ROLE_LABELS, formatRole, getRoleBadge } from '~/utils/roles'
 
 const api = useApi()
 const toast = useToast()
+const authStore = useAuthStore()
 
 const users = ref([])
 const loading = ref(true)
 const searchQuery = ref('')
 const selectedRole = ref('')
+const selectedStatus = ref('')
 const isModalOpen = ref(false)
 const isEditing = ref(false)
 const currentUserId = ref(null)
@@ -403,46 +406,26 @@ const fetchUsers = async () => {
 
 const stats = computed(() => {
   const active = users.value.filter(u => u.status !== 'inactive').length
-  const teachersAndStaff = users.value.filter(u => ['teacher', 'administrative', 'academic_control'].includes(u.user_type || u.role)).length
-  const studentsAndParents = users.value.filter(u => ['student', 'parent'].includes(u.user_type || u.role)).length
+  const teachersAndStaff = users.value.filter(u => ['teacher', 'coordinator', 'control_estudio'].includes(u.role)).length
+  const studentsAndParents = users.value.filter(u => ['student', 'parent'].includes(u.role)).length
   return { active, teachersAndStaff, studentsAndParents }
 })
 
 const filteredUsers = computed(() => {
   return users.value.filter(u => {
     const term = searchQuery.value.toLowerCase()
+    const roleVal = u.role || u.user_type
     const matchesSearch = !searchQuery.value ||
       (u.full_name?.toLowerCase().includes(term) ||
        u.email?.toLowerCase().includes(term) ||
-       (u.user_type || u.role)?.toLowerCase().includes(term))
+       roleVal?.toLowerCase().includes(term) ||
+       ROLE_LABELS[roleVal]?.toLowerCase().includes(term))
 
-    const matchesRole = !selectedRole.value || (u.user_type || u.role) === selectedRole.value
-    return matchesSearch && matchesRole
+    const matchesRole = !selectedRole.value || roleVal === selectedRole.value
+    const matchesStatus = !selectedStatus.value || (selectedStatus.value === 'active' ? u.status !== 'inactive' : u.status === 'inactive')
+    return matchesSearch && matchesRole && matchesStatus
   })
 })
-
-const formatRole = (role) => {
-  switch (role) {
-    case 'admin': return 'Administrador'
-    case 'teacher': return 'Profesor'
-    case 'student': return 'Estudiante'
-    case 'parent': return 'Representante'
-    case 'administrative': return 'Administrativo'
-    case 'academic_control': return 'Control de Estudios'
-    default: return role || 'Usuario'
-  }
-}
-
-const getRoleBadge = (role) => {
-  switch (role) {
-    case 'admin': return 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-    case 'teacher': return 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-    case 'student': return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-    case 'parent': return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-    case 'academic_control': return 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
-    default: return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-  }
-}
 
 const openModal = () => {
   isEditing.value = false
@@ -450,7 +433,7 @@ const openModal = () => {
   userForm.value = {
     full_name: '',
     email: '',
-    password: 'password123',
+    password: generateSecureTempPassword(),
     user_type: 'teacher',
     status: 'active'
   }
@@ -463,17 +446,26 @@ const editUser = (user) => {
   userForm.value = {
     full_name: user.full_name || '',
     email: user.email,
-    user_type: user.user_type || user.role || 'teacher',
+    user_type: user.role || user.user_type || 'teacher',
     status: user.status || 'active'
   }
   isModalOpen.value = true
 }
 
+function generateSecureTempPassword() {
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%*'
+  let pwd = ''
+  for (let i = 0; i < 12; i++) {
+    pwd += chars.charAt(Math.floor(Math.random() * chars.length))
+  }
+  return pwd
+}
+
 // Prompt Delete User
 const promptDeleteUser = (user) => {
-  const currentEmail = localStorage.getItem('user_email') || 'admin@santaluisa.edu.ve'
-  if (user.email === currentEmail) {
-    toast.error('No puedes desactivar tu propia cuenta en sesión activa.', 'Acción Denegada')
+  const myUserId = authStore.user?.id
+  if (myUserId && Number(user.id) === Number(myUserId)) {
+    toast.error('No puedes desactivar tu propia cuenta de Administrador en sesión activa.', 'Acción Denegada')
     return
   }
   userToDelete.value = user

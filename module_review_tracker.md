@@ -1,0 +1,30 @@
+# Seguimiento de Análisis de Módulos y Roles — EduFlow
+
+| # | Módulo | Estado | Hallazgos Críticos | Acciones Realizadas |
+|---|---|---|---|---|
+| **0** | **Modelo de Roles** | ✅ Completado | Enum en Neon no tenía `control_estudio` ni `coordinator`. Usuarios legacy en `planner` y `teacher_coordinator`. | Migración 010 ejecutada en Neon, enum actualizado, usuarios actualizados, `roles.ts` creado y fixtures E2E ampliadas. |
+| **1** | **Usuarios y Roles (`/users`)** | ✅ Corregido y Verificado | Desactivación de 2FA sin código por autogestión, bypass de rol/status, falta de validación de contraseña actual y falta de protección al último admin. | Sanitización estricta por lista blanca en `users.js`, validación `bcrypt` para `current_password`, protección contra auto-desactivación del admin y del último admin activo, UI `/users` actualizada a los 6 roles. Spec `24-users-roles-rbac.spec.ts` agregada. |
+| **2** | **Estudiantes y Matrícula (`/students`)** | ✅ Corregido y Verificado | Exposición masiva de datos sensibles de menores a nivel de API para roles student y parent; falta de aislamiento en generación de ficha PDF; falta de restricción visual y funcional de creación y deshabilitación para docentes/coordinadores. | Aislamiento estricto en `find` y `get` de `students.js` por `user_id` y `student_parents`; validación en `enrollment-pdf.js`; restricción en UI de creación/deshabilitación solo a `admin` y `control_estudio`. Spec `25-students-rbac.spec.ts` agregada. |
+| **3** | **Padres y Representantes (`/parents`)** | ⏳ Siguiente en turno | Pendiente análisis de privacidad de datos de contacto y representación familiar. | - |
+| **4** | **Profesores (`/teachers`)** | Pendiente | - | - |
+| **5** | **Personal Administrativo (`/staff`)** | Pendiente | - | - |
+| **6** | **Materias (`/subjects`)** | Pendiente | - | - |
+| **7** | **Aulas e Instalaciones (`/classrooms`)** | Pendiente | - | - |
+| **8** | **Horarios (`/schedules`)** | Pendiente | - | - |
+| **9** | **Planificación Académica (`/planning`)** | Pendiente | - | - |
+| **10** | **Generador de Exámenes (`/exams`)** | Pendiente | - | - |
+| **11** | **Calificaciones (`/grades`)** | Pendiente | - | - |
+| **12** | **Boletas de Notas (`/boletas`)** | Pendiente | - | - |
+| **13** | **Control de Asistencia (`/attendance`)** | Pendiente | - | - |
+| **14** | **Gestión Financiera (`/finance`)** | Pendiente | - | - |
+| **15** | **Comunicación y Avisos (`/communication`)** | Pendiente | - | - |
+| **16** | **Diplomas y Certificados (`/certificates`)** | Pendiente | - | - |
+| **17** | **Carnets Escolares (`/idcards`)** | Pendiente | - | - |
+| **18** | **Útiles Escolares (`/supplies`)** | Pendiente | - | - |
+| **19** | **Reportes Institucionales (`/reports`)** | Pendiente | - | - |
+| **20** | **Métricas de Satisfacción (`/feedback`)** | Pendiente | - | - |
+| **21** | **Respaldos y Migración (`/backups`)** | Pendiente | - | - |
+| **22** | **Configuración Institucional (`/settings`)** | Pendiente | - | - |
+| **23** | **Documentación y Ayuda (`/documentation`, `/help`)** | Pendiente | - | - |
+| **24** | **Perfil y Panel Principal (`/profile`, `/dashboard`)** | Pendiente | - | - |
+

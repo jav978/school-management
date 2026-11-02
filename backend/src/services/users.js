@@ -1,9 +1,10 @@
+const bcrypt = require('bcryptjs')
 const { KnexService } = require('@feathersjs/knex')
 const { hashPassword, protect } = require('@feathersjs/authentication-local').hooks
-const { BadRequest } = require('@feathersjs/errors')
+const { BadRequest, Forbidden } = require('@feathersjs/errors')
 const { authenticateHook, restrictToAdmin, restrictToSelfOrAdmin } = require('../hooks/auth')
 
-const VALID_ROLES = new Set(['admin', 'teacher', 'student', 'parent', 'staff'])
+const VALID_ROLES = new Set(['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'])
 const VALID_STATUSES = new Set(['active', 'inactive', 'suspended', 'pending', 'graduated'])
 
 const ALLOWED_USER_COLUMNS = new Set([
@@ -35,20 +36,65 @@ class UsersService extends KnexService {
   }
 
   async patch(id, data, params) {
+    const db = this.getModel(params)
+    const targetId = Number(id)
+
+    // Protección: no permitir desactivar o cambiar rol si es el último admin activo
+    if (data.status === 'inactive' || data.is_active === false || (data.role && data.role !== 'admin')) {
+      const targetUser = await db('school.users').where({ id: targetId }).first()
+      if (targetUser && targetUser.role === 'admin' && !targetUser.is_deleted) {
+        const activeAdminsCount = await db('school.users')
+          .where({ role: 'admin', is_deleted: false })
+          .andWhere(function() {
+            this.where('status', 'active').orWhere('is_active', true)
+          })
+          .count('id as count')
+          .first()
+        
+        if (Number(activeAdminsCount?.count || 0) <= 1) {
+          throw new BadRequest('No es posible desactivar ni cambiar el rol del único Administrador activo del sistema.')
+        }
+      }
+    }
+
     return super.patch(id, data, params)
   }
 
   async remove(id, params) {
     const db = this.getModel(params)
+    const targetId = Number(id)
+    const currentUser = params.user
+
+    // El admin no puede borrarse a sí mismo
+    if (currentUser && Number(currentUser.id) === targetId) {
+      throw new BadRequest('No puedes eliminar tu propia cuenta en sesión activa.')
+    }
+
+    // Proteger contra eliminación del último admin activo
+    const targetUser = await db('school.users').where({ id: targetId }).first()
+    if (targetUser && targetUser.role === 'admin' && !targetUser.is_deleted) {
+      const activeAdminsCount = await db('school.users')
+        .where({ role: 'admin', is_deleted: false })
+        .andWhere(function() {
+          this.where('status', 'active').orWhere('is_active', true)
+        })
+        .count('id as count')
+        .first()
+      
+      if (Number(activeAdminsCount?.count || 0) <= 1) {
+        throw new BadRequest('No es posible eliminar al único Administrador activo del sistema.')
+      }
+    }
+
     await db('school.users')
-      .where({ id })
+      .where({ id: targetId })
       .update({
         is_deleted: true,
         is_active: false,
         status: 'inactive',
         deleted_at: db.fn.now()
       })
-    return { id: Number(id), is_deleted: true, status: 'inactive' }
+    return { id: targetId, is_deleted: true, status: 'inactive' }
   }
 }
 
@@ -60,19 +106,57 @@ const mapPassword = (context) => {
   return context
 }
 
-const sanitizeUserUpdate = (context) => {
+const sanitizeUserUpdate = async (context) => {
   if (!context.params.provider) return context
   const currentUser = context.params.user
-  if (!currentUser || currentUser.role !== 'admin') {
-    if (context.data) {
-      delete context.data.role
-      delete context.data.user_type
-      delete context.data.is_active
-      delete context.data.is_verified
-      delete context.data.id
-      delete context.data.uuid
+  if (!currentUser) throw new Forbidden('No autorizado')
+
+  if (currentUser.role !== 'admin') {
+    // Si el usuario no es admin, solo se permite editar su propio perfil y campos estrictamente seguros
+    const allowedSelfFields = new Set(['full_name', 'phone', 'avatar_url', 'locale', 'timezone', 'password', 'current_password'])
+    const incomingData = context.data || {}
+    const sanitized = {}
+
+    for (const key of Object.keys(incomingData)) {
+      if (allowedSelfFields.has(key)) {
+        sanitized[key] = incomingData[key]
+      }
+    }
+
+    // Validación de cambio de contraseña: exige y valida current_password
+    if (sanitized.password) {
+      if (!incomingData.current_password) {
+        throw new BadRequest('Para cambiar la contraseña debes ingresar tu contraseña actual.')
+      }
+
+      const db = context.app.get('knexClient')
+      const targetUser = await db('school.users').where({ id: currentUser.id }).first()
+      if (!targetUser || !targetUser.password_hash) {
+        throw new BadRequest('No se pudo verificar la contraseña actual del usuario.')
+      }
+
+      const isValid = await bcrypt.compare(incomingData.current_password, targetUser.password_hash)
+      if (!isValid) {
+        throw new BadRequest('La contraseña actual ingresada es incorrecta.')
+      }
+    }
+
+    delete sanitized.current_password
+    context.data = sanitized
+  } else {
+    // Admin editando: no permitir que el admin se inactive ni se cambie el rol a sí mismo
+    if (context.id && Number(context.id) === Number(currentUser.id)) {
+      if (context.data) {
+        if (context.data.role && context.data.role !== 'admin') {
+          throw new BadRequest('No puedes revocar tu propio rol de Administrador en sesión activa.')
+        }
+        if (context.data.status === 'inactive' || context.data.is_active === false) {
+          throw new BadRequest('No puedes desactivar tu propia cuenta de Administrador en sesión activa.')
+        }
+      }
     }
   }
+
   return context
 }
 
@@ -94,14 +178,10 @@ const sanitizeUserData = (context) => {
   const rawRole = data.role || data.user_type
   if (rawRole) {
     const roleLower = String(rawRole).toLowerCase().trim()
-    if (VALID_ROLES.has(roleLower)) {
-      data.role = roleLower
-    } else if (roleLower === 'administrative' || roleLower === 'academic_control' || roleLower === 'control_estudio') {
-      data.role = 'staff'
-      preferences.sub_role = roleLower
-    } else {
-      data.role = 'staff'
+    if (!VALID_ROLES.has(roleLower)) {
+      throw new BadRequest(`Rol no válido: ${rawRole}. Roles permitidos: ${Array.from(VALID_ROLES).join(', ')}`)
     }
+    data.role = roleLower
   }
 
   // 3. Status normalization
@@ -124,7 +204,7 @@ const sanitizeUserData = (context) => {
       data.username = `${emailPrefix}_${Math.floor(1000 + Math.random() * 9000)}`
     }
     if (!data.role) {
-      data.role = 'staff'
+      throw new BadRequest('El rol de usuario es requerido')
     }
     if (!data.status) {
       data.status = 'active'
@@ -194,7 +274,7 @@ const syncProfileTables = async (context) => {
           .where('user_id', user.id)
           .update({ ...teacherUpdate, updated_at: db.fn.now() })
       }
-    } else if (user.role === 'staff') {
+    } else if (['staff', 'control_estudio', 'coordinator'].includes(user.role)) {
       const staffUpdate = {}
       if (phone !== undefined) staffUpdate.phone_mobile = phone
       if (avatarUrl !== undefined) staffUpdate.photo_url = avatarUrl

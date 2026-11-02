@@ -110,10 +110,11 @@ export const useAuthStore = defineStore('auth', {
         this.tempUser = null
 
         // Cookie efímera de sesión
-        const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: false })
+        const isSecure = process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
+        const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: isSecure })
         sessionCookie.value = response.accessToken
 
-        const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: false })
+        const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: isSecure })
         sessionIdCookie.value = response.session_id || ''
 
         if (import.meta.client) {

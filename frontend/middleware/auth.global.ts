@@ -58,12 +58,20 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     const userRole = authStore.userRole || 'student'
 
     const restrictedRoutes: Record<string, string[]> = {
-      '/teachers': ['admin', 'coordinator', 'control_estudio'],
-      '/staff': ['admin', 'coordinator', 'control_estudio'],
-      '/reports': ['admin', 'coordinator', 'control_estudio'],
-      '/academic-planning': ['admin', 'coordinator', 'teacher'],
-      '/classes': ['admin', 'coordinator', 'control_estudio', 'teacher'],
-      '/feedback': ['admin', 'coordinator', 'control_estudio'],
+      '/students': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+      '/teachers': ['admin', 'control_estudio', 'coordinator'],
+      '/staff': ['admin', 'control_estudio', 'coordinator'],
+      '/parents': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+      '/subjects': ['admin', 'control_estudio', 'coordinator', 'teacher', 'student'],
+      '/classrooms': ['admin', 'control_estudio', 'coordinator'],
+      '/planning': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+      '/exams': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+      '/certificates': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+      '/reports': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+      '/feedback': ['admin', 'control_estudio', 'coordinator'],
+      '/idcards': ['admin', 'control_estudio', 'coordinator'],
+      '/finance': ['admin', 'parent'],
+      '/documentation': ['admin', 'control_estudio', 'coordinator'],
       '/settings': ['admin'],
       '/users': ['admin'],
       '/backups': ['admin']

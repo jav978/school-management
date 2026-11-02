@@ -25,8 +25,9 @@
           <span>{{ $t('enrollmentFormBtn', 'Planilla de Matrícula') }}</span>
         </button>
 
-        <!-- New Student Button - Opens Slide-over Drawer -->
+        <!-- New Student Button - Opens Slide-over Drawer (Solo Admin y Control de Estudios) -->
         <button 
+          v-if="canCreateStudent"
           @click="openCreateDrawer" 
           type="button"
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-gradient-to-r from-brand-primary to-brand-purple hover:from-brand-purple hover:to-brand-primary text-white font-bold py-2.5 px-5 rounded-2xl text-xs sm:text-sm shadow-md shadow-brand-primary/25 active:scale-[0.98] transition-all duration-200 border border-brand-primary/30 cursor-pointer"
@@ -409,7 +410,7 @@
                     </svg>
                   </button>
                   <button 
-                    v-if="student.status === 'active'"
+                    v-if="canManageStudentStatus && student.status === 'active'"
                     @click="confirmDisableStudent(student)" 
                     class="p-1.5 rounded-lg text-amber-500 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40" 
                     title="Deshabilitar estudiante"
@@ -419,7 +420,7 @@
                     </svg>
                   </button>
                   <button 
-                    v-else
+                    v-else-if="canManageStudentStatus"
                     @click="reactivateStudent(student)" 
                     class="p-1.5 rounded-lg text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40" 
                     title="Reactivar estudiante"
@@ -940,10 +941,22 @@
 <script setup>
 import { ref, computed, reactive, onMounted } from 'vue'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const toast = useToast()
+const authStore = useAuthStore()
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase || 'http://localhost:3031'
+
+const canCreateStudent = computed(() => {
+  const role = authStore.userRole || authStore.user?.role
+  return ['admin', 'control_estudio'].includes(role)
+})
+
+const canManageStudentStatus = computed(() => {
+  const role = authStore.userRole || authStore.user?.role
+  return ['admin', 'control_estudio'].includes(role)
+})
 
 const viewMode = ref('grid') // 'grid' | 'table'
 const search = ref('')

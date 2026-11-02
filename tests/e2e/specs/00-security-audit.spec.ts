@@ -148,4 +148,13 @@ test.describe('Auditoría de Seguridad y Control de Sesiones', () => {
     expect(data.limit).toBeLessThanOrEqual(100)
   })
 
+  test('TC-SEC-07: Guardia RBAC redirige a Estudiante ante acceso directo a /planning, /classrooms y /students', async ({ page }) => {
+    const { loginAsStudent, assertRbacForbidden } = await import('../fixtures/auth')
+    await loginAsStudent(page)
+
+    await assertRbacForbidden(page, 'http://localhost:3001/planning')
+    await assertRbacForbidden(page, 'http://localhost:3001/classrooms')
+    await assertRbacForbidden(page, 'http://localhost:3001/students')
+  })
+
 })

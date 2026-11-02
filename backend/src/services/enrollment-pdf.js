@@ -890,8 +890,8 @@ module.exports = function (app) {
         return res.status(401).json({ error: 'Token inválido o expirado.' })
       }
 
+      const db = app.get('knexClient')
       if (authPayload.session_id) {
-        const db = app.get('knexClient')
         const session = await db('school.user_sessions')
           .where({ token: authPayload.session_id, user_id: authPayload.sub, is_active: true })
           .andWhere('expires_at', '>', db.fn.now())
@@ -901,7 +901,32 @@ module.exports = function (app) {
         }
       }
 
+      // Validar aislamiento de rol al generar PDF con datos de estudiante
+      const user = await db('school.users').where({ id: authPayload.sub }).first()
       const { data, isBlank = false, student_id } = req.body || {}
+
+      if (!isBlank && student_id && user && ['student', 'parent'].includes(user.role)) {
+        const targetStudentId = Number(student_id)
+        if (user.role === 'student') {
+          const s = await db('school.students').where({ user_id: user.id, is_deleted: false }).first()
+          if (!s || s.id !== targetStudentId) {
+            return res.status(403).json({ error: 'No tienes autorización para generar la ficha de otro estudiante.' })
+          }
+        } else if (user.role === 'parent') {
+          const p = await db('school.parents')
+            .where(function() { this.where({ user_id: user.id }).orWhere({ email_primary: user.email }) })
+            .first()
+          if (!p) {
+            return res.status(403).json({ error: 'Perfil de representante no localizado.' })
+          }
+          const link = await db('school.student_parents')
+            .where({ parent_id: p.id, student_id: targetStudentId, is_deleted: false })
+            .first()
+          if (!link) {
+            return res.status(403).json({ error: 'No tienes autorización para generar la ficha de un estudiante no representado.' })
+          }
+        }
+      }
 
       const htmlContent = buildEnrollmentHtml(data, isBlank)
       const timestamp = Date.now()
