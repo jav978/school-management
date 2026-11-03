@@ -1,5 +1,5 @@
 const { KnexService } = require('@feathersjs/knex')
-const { BadRequest } = require('@feathersjs/errors')
+const { BadRequest, Forbidden } = require('@feathersjs/errors')
 const crypto = require('crypto')
 const bcrypt = require('bcryptjs')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
@@ -21,6 +21,20 @@ class ParentsService extends KnexService {
     const query = { ...params?.query }
 
     let knexQuery = db('school.parents').where('is_deleted', false)
+
+    // Aislamiento de datos según rol
+    if (params?.provider && params?.user) {
+      const user = params.user
+      if (user.role === 'parent') {
+        // El representante solo consulta su propio perfil
+        knexQuery = knexQuery.where(function() {
+          this.where({ user_id: user.id }).orWhere({ email_primary: user.email })
+        })
+      } else if (user.role === 'student') {
+        // Estudiante no tiene permiso para consultar directorio de representantes
+        throw new Forbidden('Los estudiantes no tienen autorización para consultar el directorio de representantes.')
+      }
+    }
 
     if (query.status) {
       knexQuery = knexQuery.where('status', query.status)
@@ -95,7 +109,27 @@ class ParentsService extends KnexService {
 
   async get(id, params) {
     const db = this.getModel(params)
-    const parent = await db('school.parents').where({ id, is_deleted: false }).first()
+    const targetId = Number(id)
+
+    // Aislamiento de datos en get
+    if (params?.provider && params?.user) {
+      const user = params.user
+      if (user.role === 'student') {
+        throw new Forbidden('Los estudiantes no tienen autorización para consultar información de representantes.')
+      } else if (user.role === 'parent') {
+        const myRecord = await db('school.parents')
+          .where(function() {
+            this.where({ user_id: user.id }).orWhere({ email_primary: user.email })
+          })
+          .andWhere({ is_deleted: false })
+          .first()
+        if (!myRecord || myRecord.id !== targetId) {
+          throw new Forbidden('No tienes autorización para consultar la ficha de otro representante.')
+        }
+      }
+    }
+
+    const parent = await db('school.parents').where({ id: targetId, is_deleted: false }).first()
     if (!parent) {
       throw new BadRequest(`Representante con id ${id} no encontrado`)
     }
@@ -387,11 +421,32 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'parent', 'staff')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'parent', 'staff')],
-      create: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      update: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'parent')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'parent')],
+      create: [restrictToRoles('admin', 'control_estudio')],
+      update: [restrictToRoles('admin', 'control_estudio')],
+      patch: [
+        restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'),
+        context => {
+          if (!context.params.provider) return context
+          const user = context.params.user
+          // Si el rol es docente o coordinador, solo puede actualizar datos de contacto y emergencia
+          if (user && ['teacher', 'coordinator'].includes(user.role)) {
+            const allowed = new Set([
+              'phone_mobile', 'phone_home', 'phone_work', 'whatsapp',
+              'address_line1', 'address_line2', 'emergency_contact', 'notes'
+            ])
+            const sanitized = {}
+            for (const key of Object.keys(context.data || {})) {
+              if (allowed.has(key)) {
+                sanitized[key] = context.data[key]
+              }
+            }
+            context.data = sanitized
+          }
+          return context
+        }
+      ],
       remove: [restrictToRoles('admin', 'control_estudio')]
     }
   })

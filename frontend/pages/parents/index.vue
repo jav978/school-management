@@ -20,7 +20,7 @@
       <!-- Action Button -->
       <div class="flex items-center gap-2.5">
         <button 
-          v-if="canManage"
+          v-if="canCreate"
           @click="openCreateModal($event)" 
           type="button"
           data-testid="create-parent-btn"
@@ -286,6 +286,7 @@
               </svg>
             </button>
             <button
+              v-if="canDelete"
               @click="promptDeleteParent(parent, $event)"
               type="button"
               data-testid="delete-parent-btn"
@@ -404,6 +405,7 @@
                     </svg>
                   </button>
                   <button
+                    v-if="canDelete"
                     @click="promptDeleteParent(p, $event)"
                     type="button"
                     data-testid="delete-parent-btn"
@@ -798,9 +800,19 @@ const authStore = useAuthStore()
 const toast = useToast()
 const api = useApi()
 
+const canCreate = computed(() => {
+  const role = authStore.userRole || authStore.user?.role
+  return role === 'admin' || role === 'control_estudio'
+})
+
+const canDelete = computed(() => {
+  const role = authStore.userRole || authStore.user?.role
+  return role === 'admin' || role === 'control_estudio'
+})
+
 const canManage = computed(() => {
   const role = authStore.userRole || authStore.user?.role
-  return role === 'admin' || role === 'control_estudio' || role === 'coordinator' || true
+  return role === 'admin' || role === 'control_estudio' || role === 'coordinator' || role === 'teacher'
 })
 
 // State
