@@ -290,8 +290,12 @@ class StaffService extends KnexService {
 
   async remove(id, params) {
     const db = this.getModel(params)
-    await db('school.staff').where({ id }).update({ is_deleted: true, updated_at: new Date() })
-    return { id, is_deleted: true }
+    await db('school.staff').where({ id }).update({
+      is_deleted: true,
+      status: 'inactivo',
+      updated_at: new Date()
+    })
+    return { id, is_deleted: true, status: 'inactivo' }
   }
 }
 
@@ -312,12 +316,12 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'staff')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'staff')],
-      create: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      update: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      remove: [restrictToAdmin]
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
+      create: [restrictToRoles('admin', 'control_estudio')],
+      update: [restrictToRoles('admin', 'control_estudio')],
+      patch: [restrictToRoles('admin', 'control_estudio')],
+      remove: [restrictToRoles('admin', 'control_estudio')]
     }
   })
 }

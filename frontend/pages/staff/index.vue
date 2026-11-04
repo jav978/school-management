@@ -16,7 +16,7 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-3 w-full sm:w-auto">
+      <div class="flex items-center gap-3 w-full sm:w-auto" v-if="canManage">
         <button 
           @click="openModal()" 
           type="button"
@@ -276,7 +276,7 @@
             <span>Carnet</span>
           </NuxtLink>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5" v-if="canManage">
             <button 
               v-if="person.status === 'inactivo'"
               @click="reactivatePerson(person)"
@@ -923,9 +923,16 @@
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const api = useApi()
 const toast = useToast()
+const authStore = useAuthStore()
+
+const canManage = computed(() => {
+  const role = authStore.userRole || authStore.user?.role
+  return role === 'admin' || role === 'control_estudio'
+})
 
 const staff = ref([])
 const loading = ref(true)
