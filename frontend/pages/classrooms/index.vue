@@ -16,10 +16,11 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-3 w-full sm:w-auto">
+      <div class="flex items-center gap-3 w-full sm:w-auto" v-if="canManage">
         <button 
           @click="openModal()" 
           type="button"
+          data-testid="create-classroom-btn"
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-gradient-to-r from-brand-primary to-brand-purple hover:from-brand-purple hover:to-brand-primary text-white font-bold py-2.5 px-5 rounded-2xl text-xs sm:text-sm shadow-md shadow-brand-primary/25 active:scale-[0.98] transition-all duration-200 border border-brand-primary/30 cursor-pointer"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -195,7 +196,9 @@
           <span class="text-[10px] text-slate-400 font-medium">U.E Santa Luisa</span>
           <div class="flex items-center gap-1">
             <button 
+              v-if="canManage"
               @click="editRoom(room)"
+              data-testid="edit-classroom-btn"
               class="p-2 text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-xl transition-all cursor-pointer border border-transparent hover:border-amber-500/30"
               title="Editar espacio escolar"
             >
@@ -204,7 +207,9 @@
               </svg>
             </button>
             <button 
+              v-if="canDelete"
               @click="openDeleteModal(room)"
+              data-testid="delete-classroom-btn"
               class="p-2 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-all cursor-pointer border border-transparent hover:border-rose-500/30"
               title="Eliminar espacio escolar"
             >
@@ -480,6 +485,7 @@
             </button>
             <button 
               @click="confirmDeleteRoom" 
+              data-testid="confirm-delete-classroom-btn"
               class="px-5 py-2.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-md shadow-rose-600/20 active:scale-95 transition-all cursor-pointer"
             >
               Confirmar Eliminación
@@ -495,9 +501,21 @@
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const api = useApi()
 const toast = useToast()
+const authStore = useAuthStore()
+
+const currentRole = computed(() => authStore.userRole || authStore.user?.role || 'admin')
+
+const canManage = computed(() => {
+  return ['admin', 'control_estudio', 'coordinator'].includes(currentRole.value)
+})
+
+const canDelete = computed(() => {
+  return ['admin', 'control_estudio'].includes(currentRole.value)
+})
 
 const classrooms = ref([])
 const loading = ref(true)

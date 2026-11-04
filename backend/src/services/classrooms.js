@@ -35,17 +35,26 @@ class ClassroomsService extends KnexService {
 
   async create(data, params) {
     const sanitized = this._sanitizeRoom(data, true)
+    if (params.user?.id) sanitized.created_by = params.user.id
     return super.create(sanitized, params)
   }
 
   async patch(id, data, params) {
     const sanitized = this._sanitizeRoom(data, false)
     sanitized.updated_at = new Date()
+    if (params.user?.id) sanitized.updated_by = params.user.id
     return super.patch(id, sanitized, params)
   }
 
   async remove(id, params) {
-    return super.patch(id, { is_deleted: true, deleted_at: new Date() }, params)
+    const db = this.getModel(params)
+    await db('school.rooms').where({ id }).update({
+      is_deleted: true,
+      status: 'inactivo',
+      deleted_at: new Date(),
+      deleted_by: params.user?.id || null
+    })
+    return { id, is_deleted: true, status: 'inactivo' }
   }
 }
 
@@ -66,12 +75,12 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent', 'staff')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent', 'staff')],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
       create: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
       update: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
       patch: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      remove: [restrictToRoles('admin', 'control_estudio', 'coordinator')]
+      remove: [restrictToRoles('admin', 'control_estudio')]
     }
   })
 }
