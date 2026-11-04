@@ -182,12 +182,12 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent', 'staff')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent', 'staff')],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
       create: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
       update: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
       patch: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      remove: [restrictToRoles('admin', 'control_estudio', 'coordinator')]
+      remove: [restrictToRoles('admin', 'control_estudio')]
     }
   })
 }

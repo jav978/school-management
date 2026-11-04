@@ -62,7 +62,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
       '/teachers': ['admin', 'control_estudio', 'coordinator'],
       '/staff': ['admin', 'control_estudio', 'coordinator'],
       '/parents': ['admin', 'control_estudio', 'coordinator', 'teacher'],
-      '/subjects': ['admin', 'control_estudio', 'coordinator', 'teacher', 'student'],
+      '/subjects': ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'],
       '/classrooms': ['admin', 'control_estudio', 'coordinator'],
       '/planning': ['admin', 'control_estudio', 'coordinator', 'teacher'],
       '/exams': ['admin', 'control_estudio', 'coordinator', 'teacher'],

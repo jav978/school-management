@@ -340,7 +340,7 @@
         <!-- Card Footer Actions (Consistent with classrooms/staff) -->
         <div class="flex items-center justify-between gap-2 mt-5 pt-3 border-t border-slate-100 dark:border-white/10">
           <span class="text-[10px] text-slate-400 font-medium">U.E Santa Luisa</span>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1" v-if="canManage">
             <button 
               @click="openEditModal(subject, $event)"
               data-testid="edit-subject-btn"
@@ -352,7 +352,7 @@
               </svg>
             </button>
             <button 
-              v-if="canManage"
+              v-if="canDelete"
               @click="promptDeleteSubject(subject, $event)"
               data-testid="delete-subject-btn"
               class="p-2 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-all cursor-pointer border border-transparent hover:border-rose-500/30"
@@ -427,9 +427,10 @@
                 </span>
               </td>
               <td class="py-3.5 px-4 sm:px-6 text-right">
-                <div class="inline-flex items-center gap-1">
+                <div class="inline-flex items-center gap-1" v-if="canManage">
                   <button 
                     @click="openEditModal(s, $event)"
+                    data-testid="edit-subject-btn"
                     class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
                     title="Editar"
                   >
@@ -438,8 +439,9 @@
                     </svg>
                   </button>
                   <button 
-                    v-if="canManage"
+                    v-if="canDelete"
                     @click="promptDeleteSubject(s, $event)"
+                    data-testid="delete-subject-btn"
                     class="p-1 text-rose-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                     title="Eliminar"
                   >
@@ -831,6 +833,11 @@ const isStudent = computed(() => currentRole.value === 'student')
 const canManage = computed(() => {
   const role = currentRole.value
   return ['admin', 'control_estudio', 'coordinator'].includes(role)
+})
+
+const canDelete = computed(() => {
+  const role = currentRole.value
+  return ['admin', 'control_estudio'].includes(role)
 })
 
 const viewMode = ref('grid') // 'grid' | 'table'

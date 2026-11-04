@@ -145,7 +145,7 @@ const allMenuItems = [
   { path: '/teachers', key: 'teachers', icon: icons.teachers, roles: ['admin', 'control_estudio', 'coordinator'] },
   { path: '/staff', key: 'staff', icon: icons.staff, roles: ['admin', 'control_estudio', 'coordinator'] },
   { path: '/parents', key: 'parents', icon: icons.parents, roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-  { path: '/subjects', key: 'subjects', icon: icons.subjects, roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student'] },
+  { path: '/subjects', key: 'subjects', icon: icons.subjects, roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
   { path: '/classrooms', key: 'classrooms', icon: icons.classrooms, roles: ['admin', 'control_estudio', 'coordinator'] },
   { path: '/schedules', key: 'schedules', icon: icons.class, roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
   { path: '/planning', key: 'planning', icon: icons.planning, roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
