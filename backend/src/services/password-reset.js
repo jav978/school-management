@@ -22,7 +22,7 @@ class PasswordResetService {
         } catch (_) {}
       }
 
-      const allowedRoles = ['admin', 'coordinator', 'control_estudio']
+      const allowedRoles = ['admin', 'control_estudio']
       if (!currentUser || !allowedRoles.includes(currentUser.role)) {
         throw new BadRequest('No tiene permisos para restablecer contraseñas de usuarios.')
       }

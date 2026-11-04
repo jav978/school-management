@@ -14,6 +14,51 @@ const ALLOWED_TEACHER_COLUMNS = new Set([
   'status', 'is_deleted', 'deleted_at', 'deleted_by', 'updated_at', 'updated_by'
 ])
 
+const SENSITIVE_FINANCIAL_FIELDS = ['salary', 'salary_currency', 'contract_type']
+
+const PUBLIC_DIRECTORY_ALLOWED_FIELDS = new Set([
+  'id', 'user_id', 'institution_id', 'employee_id', 'first_name', 'middle_name',
+  'last_name', 'full_name', 'photo_url', 'bio', 'department', 'position_title',
+  'specialization', 'highest_education', 'years_experience', 'languages',
+  'certifications', 'linkedin_url', 'office_location', 'status'
+])
+
+function sanitizeTeacherRecord(record, user) {
+  if (!record || typeof record !== 'object') return record
+
+  const role = user?.role
+
+  // Admin & Control de Estudio: Full access including salaries, contracts and private data
+  if (role === 'admin' || role === 'control_estudio') {
+    return record
+  }
+
+  // Coordinator: Academic and institutional contact access, but NEVER financial data
+  if (role === 'coordinator') {
+    for (const field of SENSITIVE_FINANCIAL_FIELDS) {
+      delete record[field]
+    }
+    return record
+  }
+
+  // Teacher viewing their own record: personal info allowed, but strip salary
+  if (role === 'teacher' && record.user_id && record.user_id === user?.id) {
+    for (const field of SENSITIVE_FINANCIAL_FIELDS) {
+      delete record[field]
+    }
+    return record
+  }
+
+  // Student, Parent or other Teacher viewing a colleague:
+  // Strictly filter down to public academic directory
+  for (const key of Object.keys(record)) {
+    if (!PUBLIC_DIRECTORY_ALLOWED_FIELDS.has(key)) {
+      delete record[key]
+    }
+  }
+  return record
+}
+
 class TeachersService extends KnexService {
   async find(params) {
     const query = { ...params?.query }
@@ -178,6 +223,9 @@ class TeachersService extends KnexService {
       }
     }
     cleanPatch.updated_at = new Date()
+    if (params.user?.id) {
+      cleanPatch.updated_by = params.user.id
+    }
 
     return super.patch(id, cleanPatch, params)
   }
@@ -189,7 +237,8 @@ class TeachersService extends KnexService {
       .update({
         is_deleted: true,
         status: 'inactive',
-        deleted_at: new Date()
+        deleted_at: new Date(),
+        deleted_by: params.user?.id || null
       })
     return { id, is_deleted: true, status: 'inactive' }
   }
@@ -222,19 +271,21 @@ module.exports = function (app) {
     after: {
       all: [
         async context => {
-          const addVirtuals = record => {
+          const user = context.params?.user
+          const processRecord = record => {
             if (record && typeof record === 'object') {
               record.full_name = [record.first_name, record.last_name].filter(Boolean).join(' ')
+              sanitizeTeacherRecord(record, user)
             }
             return record
           }
           if (context.result) {
             if (Array.isArray(context.result)) {
-              context.result.forEach(addVirtuals)
+              context.result.forEach(processRecord)
             } else if (Array.isArray(context.result.data)) {
-              context.result.data.forEach(addVirtuals)
+              context.result.data.forEach(processRecord)
             } else {
-              addVirtuals(context.result)
+              processRecord(context.result)
             }
           }
           return context
