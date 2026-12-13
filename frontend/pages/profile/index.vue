@@ -122,7 +122,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <ui-form-input
                 v-model="passwordForm.new"
-                label="Nueva Contraseña"
+                label="Nueva Contraseña (mín. 8, letras y números)"
                 type="password"
                 :disabled="!editMode"
               />
@@ -144,6 +144,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
+import { validators } from '~/utils/validators'
 
 const authStore = useAuthStore()
 const api = useApi()
@@ -229,10 +230,18 @@ const saveProfile = async () => {
 
     // If password update requested
     if (passwordForm.value.new) {
+      if (!passwordForm.value.current) {
+        throw new Error('Debes ingresar tu contraseña actual para cambiar la contraseña')
+      }
       if (passwordForm.value.new !== passwordForm.value.confirm) {
         throw new Error('La nueva contraseña y su confirmación no coinciden')
       }
+      const passwordError = validators.password(passwordForm.value.new)
+      if (passwordError !== true) {
+        throw new Error(passwordError)
+      }
       payload.password = passwordForm.value.new
+      payload.current_password = passwordForm.value.current
     }
 
     await api.patch(`users/${u.id}`, payload)

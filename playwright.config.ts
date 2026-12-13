@@ -12,7 +12,7 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }]
   ],
   use: {
-    baseURL: 'http://localhost:3001',
+    baseURL: process.env.BASE_URL || 'http://localhost:3000',
     headless: !process.env.HEADED && !process.env.SLOWMO,
     launchOptions: {
       slowMo: process.env.SLOWMO ? parseInt(process.env.SLOWMO, 10) : 0,

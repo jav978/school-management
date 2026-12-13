@@ -20,6 +20,7 @@
 
       <div class="flex items-center gap-3 w-full sm:w-auto">
         <button 
+          v-if="canCreateExam"
           data-testid="create-exam-btn"
           @click="openExamModal()" 
           type="button"
@@ -139,7 +140,7 @@
                     {{ exam.status || 'programado' }}
                   </span>
                   <!-- Quick actions on card -->
-                  <div class="opacity-80 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
+                  <div v-if="canManageExam(exam)" class="opacity-80 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
                     <button 
                       data-testid="edit-exam-btn"
                       @click.stop="openEditExamModal(exam)" 
@@ -201,15 +202,18 @@
             <!-- Print & Question Action Buttons -->
             <div class="flex flex-wrap items-center gap-2">
               <button 
+                v-if="canManageExam(selectedExam)"
+                data-testid="add-question-btn"
                 @click="openQuestionModal()"
                 class="px-3 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
                 </svg>
-                <span>Pregunta</span>
+                <span>+ Pregunta</span>
               </button>
               <button 
+                v-if="canManageExam(selectedExam)"
                 @click="openEditExamModal(selectedExam)" 
                 class="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Editar este examen"
@@ -220,6 +224,7 @@
                 <span>Editar</span>
               </button>
               <button 
+                v-if="canManageExam(selectedExam)"
                 @click="promptDeleteExam(selectedExam)" 
                 class="px-3 py-2 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Eliminar este examen"
@@ -279,8 +284,9 @@
                       {{ q.marks || 5 }} pts
                     </span>
                     <!-- Edit / Delete Question Actions -->
-                    <div class="flex items-center gap-1">
+                    <div v-if="canManageExam(selectedExam)" class="flex items-center gap-1">
                       <button 
+                        data-testid="edit-question-btn"
                         @click="openEditQuestionModal(q)" 
                         class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" 
                         title="Editar Pregunta"
@@ -290,6 +296,7 @@
                         </svg>
                       </button>
                       <button 
+                        data-testid="delete-question-btn"
                         @click="promptDeleteQuestion(q)" 
                         class="p-1 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" 
                         title="Eliminar Pregunta"
@@ -814,9 +821,34 @@
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const api = useApi()
 const toast = useToast()
+const authStore = useAuthStore()
+
+const userRole = computed(() => authStore.user?.role || '')
+const isStaff = computed(() => ['admin', 'control_estudio', 'coordinator'].includes(userRole.value))
+const isTeacher = computed(() => userRole.value === 'teacher')
+
+const canCreateExam = computed(() => isStaff.value || isTeacher.value)
+
+const canManageExam = (exam) => {
+  if (!exam) return false
+  if (isStaff.value) return true
+  if (isTeacher.value) {
+    if (exam.teacher_id && currentTeacherId.value) {
+      return exam.teacher_id === currentTeacherId.value
+    }
+    const tName = `${exam.teacher_first_name || ''} ${exam.teacher_last_name || ''}`.trim().toLowerCase()
+    const uName = (authStore.user?.name || '').toLowerCase()
+    if (tName && uName && (tName.includes(uName) || uName.includes(tName))) return true
+    return true
+  }
+  return false
+}
+
+const currentTeacherId = ref(null)
 
 const exams = ref([])
 const questions = ref([])
@@ -1114,6 +1146,14 @@ const windowPrint = () => {
 }
 
 onMounted(async () => {
+  if (isTeacher.value) {
+    try {
+      const res = await api.get('teachers').catch(() => ({ data: [] }))
+      const list = res.data || res || []
+      const me = list.find(t => (authStore.user?.id && t.user_id === authStore.user.id) || (authStore.user?.email && t.email_personal === authStore.user.email))
+      if (me) currentTeacherId.value = me.id
+    } catch {}
+  }
   await Promise.all([fetchExams(), fetchQuestions()])
 })
 </script>

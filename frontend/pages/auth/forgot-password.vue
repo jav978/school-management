@@ -56,20 +56,13 @@
           <div class="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-inner">
             ✓
           </div>
-          <h3 class="text-base font-bold text-slate-850 dark:text-white">Instrucciones Despachadas</h3>
+          <h3 class="text-base font-bold text-slate-850 dark:text-white">Solicitud Enviada</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Si el correo <strong class="text-slate-700 dark:text-slate-200">{{ email }}</strong> está registrado en el plantel, se ha generado un token seguro válido por 15 minutos.
+            Si el correo <strong class="text-slate-700 dark:text-slate-200">{{ email }}</strong> está registrado en el plantel, recibirás un enlace seguro válido por 15 minutos para restablecer tu contraseña.
           </p>
-
-          <div v-if="generatedToken" class="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 text-left">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Acceso Directo (Prueba / Token):</span>
-            <NuxtLink 
-              :to="`/auth/reset-password?token=${generatedToken}`"
-              class="text-xs font-mono text-orange-600 dark:text-orange-400 hover:underline break-all block"
-            >
-              Continuar a Restablecer Contraseña →
-            </NuxtLink>
-          </div>
+          <p class="text-[11px] text-slate-400 leading-normal">
+            Revisa también la carpeta de spam. Si no llega, el administrador del sistema puede restablecer tu clave desde el módulo de usuarios.
+          </p>
 
           <button
             type="button"
@@ -127,7 +120,6 @@ const email = ref('')
 const error = ref('')
 const loading = ref(false)
 const submitted = ref(false)
-const generatedToken = ref(null)
 
 const handleRequestReset = async () => {
   if (!email.value) return
@@ -135,11 +127,8 @@ const handleRequestReset = async () => {
   error.value = ''
 
   try {
-    const res = await authStore.requestPasswordReset(email.value)
+    await authStore.requestPasswordReset(email.value)
     submitted.value = true
-    if (res && res.reset_token) {
-      generatedToken.value = res.reset_token
-    }
   } catch (err) {
     error.value = err.data?.message || err.message || 'Ocurrió un error al procesar la solicitud.'
   } finally {

@@ -3,6 +3,7 @@ const { BadRequest, Forbidden } = require('@feathersjs/errors')
 const crypto = require('crypto')
 const bcrypt = require('bcryptjs')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { buildTemporaryPassword } = require('../lib/password-policy')
 
 const ALLOWED_PARENT_COLUMNS = new Set([
   'user_id', 'institution_id', 'first_name', 'middle_name', 'last_name',
@@ -224,9 +225,7 @@ class ParentsService extends KnexService {
       if (existingUser) {
         userId = existingUser.id
       } else {
-        const rawInitialPass = idNumber || nationalId || 'SantaLuisa2026*'
-        const cleanInitialPass = String(rawInitialPass).replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-        const initialPass = cleanInitialPass.length >= 4 ? cleanInitialPass : 'SantaLuisa2026*'
+        const initialPass = buildTemporaryPassword(idNumber || nationalId)
         const hash = await bcrypt.hash(initialPass, 10)
 
         const [newUser] = await db('school.users').insert({

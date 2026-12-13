@@ -1,5 +1,5 @@
 const { KnexService } = require('@feathersjs/knex')
-const { BadRequest } = require('@feathersjs/errors')
+const { BadRequest, NotFound } = require('@feathersjs/errors')
 const crypto = require('crypto')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 
@@ -9,6 +9,7 @@ class SchedulesService extends KnexService {
     const query = { ...params?.query }
 
     let knexQuery = db('school.schedules as s')
+      .where('s.is_deleted', false)
       .leftJoin('school.subjects as sub', 's.subject_id', 'sub.id')
       .leftJoin('school.teachers as t', 's.teacher_id', 't.id')
       .leftJoin('school.classrooms as c', db.raw('CAST(s.classroom_id AS TEXT) = CAST(c.id AS TEXT) OR s.classroom_id = c.room_number'))
@@ -56,10 +57,10 @@ class SchedulesService extends KnexService {
   async get(id, params) {
     const db = this.getModel(params)
     const schedule = await db('school.schedules as s')
+      .where({ 's.id': id, 's.is_deleted': false })
       .leftJoin('school.subjects as sub', 's.subject_id', 'sub.id')
       .leftJoin('school.teachers as t', 's.teacher_id', 't.id')
       .leftJoin('school.classrooms as c', db.raw('CAST(s.classroom_id AS TEXT) = CAST(c.id AS TEXT) OR s.classroom_id = c.room_number'))
-      .where('s.id', id)
       .select(
         's.*',
         'sub.name as subject_name',
@@ -74,7 +75,7 @@ class SchedulesService extends KnexService {
       .first()
 
     if (!schedule) {
-      throw new BadRequest(`Horario con id ${id} no encontrado`)
+      throw new NotFound(`Horario con id ${id} no encontrado`)
     }
     return schedule
   }
@@ -87,34 +88,75 @@ class SchedulesService extends KnexService {
     if (!data.end_time) throw new BadRequest('end_time es requerido')
 
     const db = this.getModel(params)
+    const grade = data.grade || '1° Primaria'
+    const section = data.section || 'A'
+    const day = data.day_of_week
+    const startTime = data.start_time
+    const teacherId = data.teacher_id
+    const classroomId = data.classroom_id || 'AULA-101'
 
-    // Check for room conflict or teacher conflict at the same day & time
-    const conflict = await db('school.schedules')
+    // 1. Conflicto de Sección/Grado: La misma sección no puede tener dos clases al mismo tiempo
+    const sectionConflict = await db('school.schedules')
       .where({
-        day_of_week: data.day_of_week,
-        start_time: data.start_time,
-        grade: data.grade || '1° Primaria',
-        section: data.section || 'A'
+        day_of_week: day,
+        start_time: startTime,
+        grade: grade,
+        section: section,
+        is_deleted: false
       })
       .first()
       .catch(() => null)
 
-    if (conflict) {
-      throw new BadRequest(`Ya existe una clase asignada para el ${data.day_of_week} a las ${data.start_time}`)
+    if (sectionConflict) {
+      throw new BadRequest(`Conflicto de Horario: La sección ${grade} "${section}" ya tiene una clase asignada para el ${day} a las ${startTime}`)
+    }
+
+    // 2. Conflicto de Docente: El mismo docente no puede estar en dos secciones al mismo tiempo
+    const teacherConflict = await db('school.schedules')
+      .where({
+        day_of_week: day,
+        start_time: startTime,
+        teacher_id: teacherId,
+        is_deleted: false
+      })
+      .first()
+      .catch(() => null)
+
+    if (teacherConflict) {
+      throw new BadRequest(`Conflicto de Docente: El docente seleccionado ya tiene asignada otra clase el ${day} a las ${startTime}`)
+    }
+
+    // 3. Conflicto de Aula: El mismo espacio físico no puede ser usado por dos clases al mismo tiempo
+    if (classroomId && classroomId !== 'virtual' && classroomId !== 'n/a') {
+      const roomConflict = await db('school.schedules')
+        .where({
+          day_of_week: day,
+          start_time: startTime,
+          classroom_id: classroomId,
+          is_deleted: false
+        })
+        .first()
+        .catch(() => null)
+
+      if (roomConflict) {
+        throw new BadRequest(`Conflicto de Aula: El espacio físico "${classroomId}" ya se encuentra ocupado el ${day} a las ${startTime}`)
+      }
     }
 
     const payload = {
       uuid: crypto.randomUUID(),
       subject_id: data.subject_id,
-      teacher_id: data.teacher_id,
-      classroom_id: data.classroom_id || 'AULA-101',
-      grade: data.grade || '1° Primaria',
-      section: data.section || 'A',
-      day_of_week: data.day_of_week,
-      start_time: data.start_time,
+      teacher_id: teacherId,
+      classroom_id: classroomId,
+      grade: grade,
+      section: section,
+      day_of_week: day,
+      start_time: startTime,
       end_time: data.end_time,
       semester: data.semester || '1',
       academic_year: data.academic_year || '2026-2027',
+      is_deleted: false,
+      is_active: true,
       created_at: new Date()
     }
 
@@ -124,16 +166,79 @@ class SchedulesService extends KnexService {
 
   async patch(id, data, params) {
     const db = this.getModel(params)
+    const existing = await db('school.schedules').where({ id, is_deleted: false }).first()
+    if (!existing) {
+      throw new NotFound(`Horario con id ${id} no encontrado`)
+    }
+
     const patchData = { ...data, updated_at: new Date() }
+    delete patchData.id
+    delete patchData.uuid
+
+    // Si se actualizan día, hora, docente o aula, comprobar que no colisionen
+    if (patchData.day_of_week || patchData.start_time || patchData.teacher_id || patchData.classroom_id || patchData.grade || patchData.section) {
+      const day = patchData.day_of_week || existing.day_of_week
+      const startTime = patchData.start_time || existing.start_time
+      const grade = patchData.grade || existing.grade
+      const section = patchData.section || existing.section
+      const teacherId = patchData.teacher_id !== undefined ? patchData.teacher_id : existing.teacher_id
+      const classroomId = patchData.classroom_id !== undefined ? patchData.classroom_id : existing.classroom_id
+
+      // 1. Conflicto de sección
+      const sectionConflict = await db('school.schedules')
+        .where({ day_of_week: day, start_time: startTime, grade, section, is_deleted: false })
+        .andWhereNot('id', id)
+        .first()
+        .catch(() => null)
+
+      if (sectionConflict) {
+        throw new BadRequest(`Conflicto de Horario: La sección ${grade} "${section}" ya tiene una clase asignada el ${day} a las ${startTime}`)
+      }
+
+      // 2. Conflicto de docente
+      if (teacherId) {
+        const teacherConflict = await db('school.schedules')
+          .where({ day_of_week: day, start_time: startTime, teacher_id: teacherId, is_deleted: false })
+          .andWhereNot('id', id)
+          .first()
+          .catch(() => null)
+
+        if (teacherConflict) {
+          throw new BadRequest(`Conflicto de Docente: El docente seleccionado ya tiene clase asignada el ${day} a las ${startTime}`)
+        }
+      }
+
+      // 3. Conflicto de aula
+      if (classroomId && classroomId !== 'virtual' && classroomId !== 'n/a') {
+        const roomConflict = await db('school.schedules')
+          .where({ day_of_week: day, start_time: startTime, classroom_id: classroomId, is_deleted: false })
+          .andWhereNot('id', id)
+          .first()
+          .catch(() => null)
+
+        if (roomConflict) {
+          throw new BadRequest(`Conflicto de Aula: El espacio físico "${classroomId}" ya está ocupado el ${day} a las ${startTime}`)
+        }
+      }
+    }
+
     const [updated] = await db('school.schedules').where({ id }).update(patchData).returning('*')
     return updated
   }
 
   async remove(id, params) {
     const db = this.getModel(params)
-    const existing = await db('school.schedules').where({ id }).first()
-    await db('school.schedules').where({ id }).del()
-    return existing
+    const existing = await db('school.schedules').where({ id, is_deleted: false }).first()
+    if (!existing) {
+      throw new NotFound(`Horario con id ${id} no encontrado`)
+    }
+    await db('school.schedules').where({ id }).update({
+      is_deleted: true,
+      is_active: false,
+      deleted_at: new Date(),
+      updated_at: new Date()
+    })
+    return { ...existing, is_deleted: true }
   }
 }
 

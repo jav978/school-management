@@ -59,7 +59,14 @@ case $OPCION in
             echo "❌ Error: Docker no está instalado en este sistema."
             exit 1
         fi
-        docker compose up --build
+        docker compose up -d
+        echo ""
+        echo "✅ ¡Todo el sistema está corriendo en Docker!"
+        echo "Frontend: http://localhost:3000"
+        echo "Backend:  http://localhost:3030"
+        echo "Base de Datos (PostgreSQL): localhost:5433"
+        echo "pgAdmin:  http://localhost:5051 (admin@colegiosantaluisa.edu / password123)"
+        echo "Directus: http://localhost:8056"
         ;;
     3)
         echo ""

@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const API_URL = process.env.API_URL || 'http://localhost:3030';
 import {
   loginAsAdmin,
   loginAsControlEstudio,
@@ -62,7 +65,7 @@ test.describe('Módulo 6: Materias y Plan de Estudios (/subjects) - Matriz RBAC 
     await expect(page.locator('[data-testid="delete-subject-btn"]')).toHaveCount(0);
 
     // 2. En API: Intento de DELETE /subjects/:id debe ser rechazado con 403 Forbidden
-    const deleteRes = await page.request.delete('http://localhost:3031/subjects/1', {
+    const deleteRes = await page.request.delete(`${API_URL}/subjects/1`, {
       headers: { Authorization: `Bearer ${coordAuth.token}` }
     });
     expect(deleteRes.status()).toBe(403);
@@ -72,7 +75,7 @@ test.describe('Módulo 6: Materias y Plan de Estudios (/subjects) - Matriz RBAC 
     const studentAuth = await loginAsStudent(page);
 
     // Intento de POST /subjects
-    const postRes = await page.request.post('http://localhost:3031/subjects', {
+    const postRes = await page.request.post(`${API_URL}/subjects`, {
       headers: { Authorization: `Bearer ${studentAuth.token}` },
       data: {
         code: 'MAT-HACK-01',
@@ -83,7 +86,7 @@ test.describe('Módulo 6: Materias y Plan de Estudios (/subjects) - Matriz RBAC 
     expect(postRes.status()).toBe(403);
 
     // Intento de PATCH /subjects
-    const patchRes = await page.request.patch('http://localhost:3031/subjects/1', {
+    const patchRes = await page.request.patch(`${API_URL}/subjects/1`, {
       headers: { Authorization: `Bearer ${studentAuth.token}` },
       data: { name: 'Materia Alterada' }
     });

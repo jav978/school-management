@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const API_URL = process.env.API_URL || 'http://localhost:3030';
 import {
   loginAsAdmin,
   loginAsStudent,
@@ -15,13 +18,13 @@ test.describe('Módulo 1: Usuarios y Roles (/users) - Matriz RBAC y Seguridad', 
   test('TC-USR-01: Solo Admin puede acceder a la interfaz /users; otros roles son redirigidos', async ({ page }) => {
     // Probar que student, parent y teacher no pueden acceder a la página /users
     await loginAsStudent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/users');
+    await assertRbacForbidden(page, `${BASE_URL}/users`);
 
     await loginAsParent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/users');
+    await assertRbacForbidden(page, `${BASE_URL}/users`);
 
     await loginAsTeacher(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/users');
+    await assertRbacForbidden(page, `${BASE_URL}/users`);
 
     // Admin sí puede acceder
     await loginAsAdmin(page);
@@ -35,7 +38,7 @@ test.describe('Módulo 1: Usuarios y Roles (/users) - Matriz RBAC y Seguridad', 
   test('TC-USR-02: Roles no administradores reciben 403 Forbidden al consultar GET /users en API', async ({ page }) => {
     // Iniciar como student y probar el endpoint directo de FeathersJS
     const studentAuth = await loginAsStudent(page);
-    const res = await page.request.get('http://localhost:3031/users', {
+    const res = await page.request.get(`${API_URL}/users`, {
       headers: { Authorization: `Bearer ${studentAuth.token}` }
     });
     expect(res.status()).toBe(403);
@@ -46,7 +49,7 @@ test.describe('Módulo 1: Usuarios y Roles (/users) - Matriz RBAC y Seguridad', 
     const userId = studentAuth.user.id;
 
     // Intentar apagar 2FA y elevarse a admin
-    const patchRes = await page.request.patch(`http://localhost:3031/users/${userId}`, {
+    const patchRes = await page.request.patch(`${API_URL}/users/${userId}`, {
       headers: { Authorization: `Bearer ${studentAuth.token}` },
       data: {
         two_factor_enabled: false,

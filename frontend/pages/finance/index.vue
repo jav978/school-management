@@ -20,16 +20,16 @@
       <!-- Action Button -->
       <div class="flex items-center gap-2.5">
         <button 
-          v-if="canManage"
+          v-if="canCreatePayment"
           @click="openCreateModal($event)" 
           type="button"
           data-testid="create-payment-btn"
-          class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 px-5 rounded-2xl text-xs sm:text-sm shadow-md shadow-orange-500/20 active:scale-[0.98] transition-all duration-200"
+          class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 px-5 rounded-2xl text-xs sm:text-sm shadow-md shadow-orange-500/20 active:scale-[0.98] transition-all duration-200 cursor-pointer"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
           </svg>
-          <span>Registrar Pago</span>
+          <span>{{ isStaff ? 'Registrar Pago' : 'Reportar Pago' }}</span>
         </button>
       </div>
     </div>
@@ -292,52 +292,67 @@
               <!-- Actions -->
               <td class="py-3.5 px-4 sm:px-6 text-right">
                 <div class="inline-flex items-center gap-1">
-                  <!-- Quick Verify if pending -->
+                  <!-- Inspection of receipt (available for all allowed roles) -->
                   <button
-                    v-if="p.status === 'pendiente'"
-                    @click="updateStatus(p, 'verificado')"
+                    v-if="p.receipt_image_url"
+                    @click="openReceiptViewer(p, $event)"
                     type="button"
-                    data-testid="approve-payment-btn"
-                    class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-bold transition-colors"
-                    title="Aprobar pago"
+                    class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 text-[11px] font-bold transition-colors inline-flex items-center gap-1 mr-1"
+                    title="Ver comprobante"
                   >
-                    Aprobar
-                  </button>
-                  <!-- Quick Reject if pending -->
-                  <button
-                    v-if="p.status === 'pendiente'"
-                    @click="updateStatus(p, 'rechazado')"
-                    type="button"
-                    data-testid="reject-payment-btn"
-                    class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[11px] font-bold transition-colors"
-                    title="Rechazar pago"
-                  >
-                    Rechazar
+                    <span>📄</span>
+                    <span class="hidden sm:inline">Recibo</span>
                   </button>
 
-                  <button
-                    @click="openEditPaymentModal(p, $event)"
-                    type="button"
-                    data-testid="edit-payment-btn"
-                    class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    title="Editar datos del pago"
-                  >
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                    </svg>
-                  </button>
+                  <!-- Staff exclusive actions: Quick Approve/Reject, Edit, Delete -->
+                  <template v-if="isStaff">
+                    <!-- Quick Verify if pending -->
+                    <button
+                      v-if="p.status === 'pendiente'"
+                      @click="updateStatus(p, 'verificado')"
+                      type="button"
+                      data-testid="approve-payment-btn"
+                      class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-bold transition-colors"
+                      title="Aprobar pago"
+                    >
+                      Aprobar
+                    </button>
+                    <!-- Quick Reject if pending -->
+                    <button
+                      v-if="p.status === 'pendiente'"
+                      @click="updateStatus(p, 'rechazado')"
+                      type="button"
+                      data-testid="reject-payment-btn"
+                      class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[11px] font-bold transition-colors"
+                      title="Rechazar pago"
+                    >
+                      Rechazar
+                    </button>
 
-                  <button
-                    @click="promptDeletePayment(p, $event)"
-                    type="button"
-                    data-testid="delete-payment-btn"
-                    class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                    title="Eliminar registro"
-                  >
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+                    <button
+                      @click="openEditPaymentModal(p, $event)"
+                      type="button"
+                      data-testid="edit-payment-btn"
+                      class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      title="Editar datos del pago"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
+
+                    <button
+                      @click="promptDeletePayment(p, $event)"
+                      type="button"
+                      data-testid="delete-payment-btn"
+                      class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      title="Eliminar registro"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </template>
                 </div>
               </td>
             </tr>
@@ -412,34 +427,36 @@
               <span>📄</span>
               <span>Recibo</span>
             </button>
-            <button
-              v-if="p.status === 'pendiente'"
-              @click="updateStatus(p, 'verificado')"
-              type="button"
-              class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-all shadow-xs"
-            >
-              Aprobar
-            </button>
-            <button
-              @click="openEditPaymentModal(p, $event)"
-              type="button"
-              class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              title="Editar datos del pago"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-              </svg>
-            </button>
-            <button
-              @click="promptDeletePayment(p, $event)"
-              type="button"
-              class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-              title="Eliminar registro"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
+            <template v-if="isStaff">
+              <button
+                v-if="p.status === 'pendiente'"
+                @click="updateStatus(p, 'verificado')"
+                type="button"
+                class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-all shadow-xs"
+              >
+                Aprobar
+              </button>
+              <button
+                @click="openEditPaymentModal(p, $event)"
+                type="button"
+                class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                title="Editar datos del pago"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button
+                @click="promptDeletePayment(p, $event)"
+                type="button"
+                class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                title="Eliminar registro"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </template>
           </div>
         </div>
       </div>
@@ -999,6 +1016,10 @@ const isStaff = computed(() => {
 
 const canManage = computed(() => {
   return isStaff.value
+})
+
+const canCreatePayment = computed(() => {
+  return isStaff.value || userRole.value === 'parent'
 })
 
 // State

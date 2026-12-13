@@ -54,12 +54,25 @@ export const useApi = () => {
     return apiFetch(endpoint, { method: 'DELETE' })
   }
 
+  /**
+   * Invoca un método propio del servicio.
+   * En Feathers 5 los métodos propios se exponen por POST sobre la ruta del
+   * servicio con la cabecera `x-service-method`.
+   */
+  const custom = (name, method, data = {}) =>
+    apiFetch(name, {
+      method: 'POST',
+      body: data,
+      headers: { 'x-service-method': method }
+    })
+
   const service = (name) => ({
     find: (params = {}) => get(name, params?.query || params),
     get: (id, params = {}) => get(`${name}/${id}`, params?.query || params),
     create: (data = {}) => post(name, data),
     patch: (id, data = {}) => patch(`${name}/${id}`, data),
-    remove: (id) => remove(`${name}/${id}`)
+    remove: (id) => remove(`${name}/${id}`),
+    custom: (method, data = {}) => custom(name, method, data)
   })
 
   return {
@@ -67,6 +80,7 @@ export const useApi = () => {
     post,
     patch,
     remove,
+    custom,
     service
   }
 }

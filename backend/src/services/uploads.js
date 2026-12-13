@@ -50,7 +50,7 @@ module.exports = function (app) {
       }
 
       // Validar formato Data-URI (base64)
-      const matches = image.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/)
+      const matches = image.match(/^data:([A-Za-z-+/]+);base64,(.+)$/)
       if (!matches || matches.length !== 3) {
         return res.status(400).json({ error: 'Formato de imagen inválido. Debe ser una imagen Base64 válida.' })
       }

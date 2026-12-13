@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.5.0] - 2026-11-15
+
+### Added
+- **Infraestructura de calidad (W0)**: ESLint configurado y en verde (0 errores), Vitest en backend y frontend, scripts `npm run lint`, `npm run test:unit`, `npm run verify:schema` y `npm run dump:schema`.
+- **Lógica crítica como módulos puros testeables** (`backend/src/lib/`): escala de calificación MPPE (`grading-scale.js`), firma criptográfica de boletas (`boleta-signing.js`), regla del 100% del plan de evaluación (`evaluation-weights.js`) y resolución de audiencia de comunicados (`audience.js`).
+- **Suite unitaria**: 69 pruebas (49 backend + 20 frontend) sobre lógica crítica, incluidos 14 casos de segmentación de audiencia.
+- **Esquema canónico versionado**: `docs/school_db.sql` regenerado desde la base de producción (57 tablas + 4 vistas) y verificador de paridad `backend/scripts/verify-schema.js`; script reproducible `scripts/dump-schema.sh`.
+- **CI/CD real**: `.github/workflows/ci.yml` con job de calidad (lint + unitarios + build) y job E2E sobre PostgreSQL limpio (aplica el esquema canónico, siembra datos, verifica paridad y ejecuta Playwright).
+- **Messaging institucional (W1)**: servicio `conversations` con bandeja, no leídos y acuses de lectura; `messages` con aislamiento por participante; `notifications` aisladas por usuario con método propio `markAllRead`.
+- **Segmentación de circulares**: `announcement_targets` activa (por rol, grado, sección o usuario), con migración `011` que habilita el direccionamiento por rol.
+- **Spec E2E 38** (`tests/e2e/specs/38-communication-rbac.spec.ts`): segmentación, permisos de publicación, aislamiento de notificaciones y de conversaciones.
+
+### Changed
+- **Auditoría por módulos con ficha de 5 capas** (seguridad, integridad, casos de uso por rol, UX, calidad): `docs/AUDITORIA-M15-COMUNICACION.md` y `module_review_tracker.md` actualizados.
+- **Verificación de firma de boletas corregida**: la autenticidad ya solo se concede cuando la firma HMAC del servidor coincide; antes bastaba un prefijo `SL-BOL-`.
+- **Re-emisión de boletas idempotente**: emitir de nuevo la boleta vigente de un estudiante actualiza y re-sella la misma fila en lugar de fallar por colisión del índice único.
+- **Escala MPPE unificada**: A (18-20), B (14-17), C (10-13), D (7-9) y **E (0-6)** — antes D y E se confundían y la reprobación no se distinguía.
+
+### Fixed
+- **Enriquecimiento de perfil en el login**: los docentes y estudiantes perdían su nombre y avatar porque se consultaba una columna `email` inexistente en `school.teachers` y `school.students` (ahora `email_personal`).
+- **Re-emisión de boletas**: emitir una boleta idéntica devolvía 500 por violación del índice único `report_cards_verification_code_unique`.
+- **Escala literal divergente**: `grades.js` y `report-cards.js` usaban escalas distintas y ninguna contemplaba la nota E.
+- **Service huérfano `schedule-templates`**: apuntaba a una tabla inexistente (error 500 en `/schedule-templates`); retirado y devuelto al backlog.
+- **Seed con credencial personal**: `backend/seeds/001_sample_data.js` contenía un password real versionado; sustituido por la clave genérica de pruebas y roles unificados (`control_estudio`, `coordinator`).
+- **Paridad de los seeds**: `knex seed:run` fallaba con el seed 002 (catálogo duplicado); CI usa `--specific 001_sample_data.js`.
+- **Endpoint de salud**: informa el motor real de base de datos en lugar de un texto fijo.
+
+---
+
 ## [2.4.0] - 2026-10-31
 
 ### Added

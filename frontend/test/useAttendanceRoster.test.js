@@ -1,15 +1,14 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
+import { describe, it, expect } from 'vitest'
 import { ref } from 'vue'
 import { useAttendanceRoster } from '../composables/useAttendanceRoster.js'
 
-test.describe('useAttendanceRoster Composable - Unit Tests', () => {
-  const mockApi = {
-    get: async () => ({ data: [] }),
-    post: async () => ({ success: true })
-  }
+const mockApi = {
+  get: async () => ({ data: [] }),
+  post: async () => ({ success: true })
+}
 
-  test('calcula métricas de asistencia y porcentajes con precisión', () => {
+describe('useAttendanceRoster (pase de lista)', () => {
+  it('calcula métricas de asistencia y porcentajes con precisión', () => {
     const currentRole = ref('admin')
     const roster = useAttendanceRoster(mockApi, { currentRole })
 
@@ -20,16 +19,16 @@ test.describe('useAttendanceRoster Composable - Unit Tests', () => {
       { id: 4, first_name: 'David', last_name: 'Silva', attendance_status: 'excused' }
     ]
 
-    assert.equal(roster.presentCount.value, 1)
-    assert.equal(roster.absentCount.value, 1)
-    assert.equal(roster.lateCount.value, 1)
-    assert.equal(roster.excusedCount.value, 1)
+    expect(roster.presentCount.value).toBe(1)
+    expect(roster.absentCount.value).toBe(1)
+    expect(roster.lateCount.value).toBe(1)
+    expect(roster.excusedCount.value).toBe(1)
 
-    // Tasa de asistencia = (1 presentes + 1 tarde) / 4 * 100 = 50%
-    assert.equal(roster.attendanceRate.value, 50)
+    // Tasa de asistencia = (presentes + tardanzas) / 4 * 100 = 50%
+    expect(roster.attendanceRate.value).toBe(50)
   })
 
-  test('markAllPresent() actualiza todos los estudiantes a present y resetea tardanzas', () => {
+  it('markAllPresent() actualiza todos los estudiantes a present y resetea tardanzas', () => {
     const currentRole = ref('teacher')
     const roster = useAttendanceRoster(mockApi, { currentRole })
 
@@ -40,15 +39,15 @@ test.describe('useAttendanceRoster Composable - Unit Tests', () => {
 
     roster.markAllPresent()
 
-    assert.equal(roster.students.value[0].attendance_status, 'present')
-    assert.equal(roster.students.value[0].minutes_late, 0)
-    assert.equal(roster.students.value[1].attendance_status, 'present')
-    assert.equal(roster.students.value[1].minutes_late, 0)
-    assert.equal(roster.presentCount.value, 2)
-    assert.equal(roster.attendanceRate.value, 100)
+    expect(roster.students.value[0].attendance_status).toBe('present')
+    expect(roster.students.value[0].minutes_late).toBe(0)
+    expect(roster.students.value[1].attendance_status).toBe('present')
+    expect(roster.students.value[1].minutes_late).toBe(0)
+    expect(roster.presentCount.value).toBe(2)
+    expect(roster.attendanceRate.value).toBe(100)
   })
 
-  test('filtrado por texto y por píldora de estado funciona correctamente', () => {
+  it('filtra por texto y por píldora de estado', () => {
     const currentRole = ref('admin')
     const roster = useAttendanceRoster(mockApi, { currentRole })
 
@@ -58,22 +57,19 @@ test.describe('useAttendanceRoster Composable - Unit Tests', () => {
       { id: 3, first_name: 'José', last_name: 'Mendoza', student_id: 'EST-003', attendance_status: 'late' }
     ]
 
-    // 1. Filtro por búsqueda 'Mendoza'
     roster.search.value = 'mendoza'
-    assert.equal(roster.filteredStudents.value.length, 2)
+    expect(roster.filteredStudents.value).toHaveLength(2)
 
-    // 2. Filtro combinado por estado 'late'
     roster.activeStatusFilter.value = 'late'
-    assert.equal(roster.filteredStudents.value.length, 1)
-    assert.equal(roster.filteredStudents.value[0].first_name, 'José')
+    expect(roster.filteredStudents.value).toHaveLength(1)
+    expect(roster.filteredStudents.value[0].first_name).toBe('José')
 
-    // Resetear filtros
     roster.search.value = ''
     roster.activeStatusFilter.value = 'all'
-    assert.equal(roster.filteredStudents.value.length, 3)
+    expect(roster.filteredStudents.value).toHaveLength(3)
   })
 
-  test('processQrInput localiza al estudiante y lo marca como presente', () => {
+  it('processQrInput localiza al estudiante por su código y lo marca presente', () => {
     const currentRole = ref('teacher')
     const roster = useAttendanceRoster(mockApi, { currentRole })
 
@@ -82,11 +78,21 @@ test.describe('useAttendanceRoster Composable - Unit Tests', () => {
     ]
 
     const found = roster.processQrInput('qr-9901')
-    assert.ok(found)
-    assert.equal(found.id, 10)
-    assert.equal(found.attendance_status, 'present')
+    expect(found).toBeTruthy()
+    expect(found.id).toBe(10)
+    expect(found.attendance_status).toBe('present')
 
-    const notFound = roster.processQrInput('UNKNOWN-CODE')
-    assert.equal(notFound, null)
+    expect(roster.processQrInput('UNKNOWN-CODE')).toBeNull()
+  })
+
+  it('la tasa de asistencia es 0% sin estudiantes', () => {
+    const roster = useAttendanceRoster(mockApi, { currentRole: ref('admin') })
+    expect(roster.attendanceRate.value).toBe(0)
+  })
+
+  it('expone los permisos de gestión por rol', () => {
+    expect(useAttendanceRoster(mockApi, { currentRole: ref('teacher') }).canManage.value).toBe(true)
+    expect(useAttendanceRoster(mockApi, { currentRole: ref('student') }).canManage.value).toBe(false)
+    expect(useAttendanceRoster(mockApi, { currentRole: ref('parent') }).canManage.value).toBe(false)
   })
 })

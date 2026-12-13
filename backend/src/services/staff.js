@@ -1,6 +1,7 @@
 const { KnexService } = require('@feathersjs/knex')
 const { BadRequest } = require('@feathersjs/errors')
 const { authenticateHook, restrictToAdmin, restrictToRoles } = require('../hooks/auth')
+const { buildTemporaryPassword } = require('../lib/password-policy')
 
 const ALLOWED_STAFF_COLUMNS = new Set([
   'user_id', 'institution_id', 'employee_id', 'first_name', 'last_name',
@@ -199,9 +200,7 @@ class StaffService extends KnexService {
       } else {
         const emailPrefix = emailToUse.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '')
         const generatedUsername = `${emailPrefix}_${Math.floor(1000 + Math.random() * 9000)}`
-        const rawInitialPass = raw.national_id || raw.id_card || raw.employee_id || 'SantaLuisa2026*'
-        const cleanInitialPass = String(rawInitialPass).replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-        const initialPass = cleanInitialPass.length >= 4 ? cleanInitialPass : 'SantaLuisa2026*'
+        const initialPass = buildTemporaryPassword(raw.national_id || raw.id_card || raw.employee_id)
         const userPayload = {
           email: emailToUse.toLowerCase(),
           username: generatedUsername,
@@ -259,7 +258,7 @@ class StaffService extends KnexService {
             const userPayload = {
               email: emailToUse.toLowerCase(),
               username: generatedUsername,
-              password: raw.user_account_password || 'Staff2026!*',
+              password: raw.user_account_password || 'Staff2026',
               role: 'staff',
               institution_id: current.institution_id || 1,
               phone: raw.phone_mobile || raw.phone || current.phone_mobile || null,

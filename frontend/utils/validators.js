@@ -25,8 +25,18 @@ export const validators = {
   },
   
   phone(value) {
-    const regex = /^[\+]?[0-9\s\-\(\)]{8,}$/
+    const regex = /^[+]?[0-9\s()-]{8,}$/
     return regex.test(value) || 'Número de teléfono inválido'
+  },
+
+  password(value) {
+    if (!value) return 'La contraseña es requerida'
+    if (value.length < 8) return 'Mínimo 8 caracteres'
+    if (value.length > 72) return 'Máximo 72 caracteres'
+    if (!/^[A-Za-z0-9]+$/.test(value)) return 'Solo letras y números, sin espacios ni símbolos'
+    if (!/[A-Za-z]/.test(value)) return 'Debe incluir al menos una letra'
+    if (!/[0-9]/.test(value)) return 'Debe incluir al menos un número'
+    return true
   },
   
   date(value) {

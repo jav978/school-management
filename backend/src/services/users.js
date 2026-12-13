@@ -3,6 +3,7 @@ const { KnexService } = require('@feathersjs/knex')
 const { hashPassword, protect } = require('@feathersjs/authentication-local').hooks
 const { BadRequest, Forbidden } = require('@feathersjs/errors')
 const { authenticateHook, restrictToAdmin, restrictToSelfOrAdmin } = require('../hooks/auth')
+const { assertValidPassword } = require('../lib/password-policy')
 
 const VALID_ROLES = new Set(['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'])
 const VALID_STATUSES = new Set(['active', 'inactive', 'suspended', 'pending', 'graduated'])
@@ -96,6 +97,13 @@ class UsersService extends KnexService {
       })
     return { id: targetId, is_deleted: true, status: 'inactive' }
   }
+}
+
+const validatePasswordPolicy = (context) => {
+  if (context.data && context.data.password) {
+    assertValidPassword(context.data.password)
+  }
+  return context
 }
 
 const mapPassword = (context) => {
@@ -310,9 +318,9 @@ module.exports = function (app) {
       all: [authenticateHook],
       find: [restrictToAdmin],
       get: [restrictToSelfOrAdmin],
-      create: [restrictToAdmin, sanitizeUserData, hashPassword('password'), mapPassword],
-      update: [restrictToAdmin, sanitizeUserUpdate, sanitizeUserData, hashPassword('password'), mapPassword],
-      patch: [restrictToSelfOrAdmin, sanitizeUserUpdate, sanitizeUserData, hashPassword('password'), mapPassword],
+      create: [restrictToAdmin, sanitizeUserData, validatePasswordPolicy, hashPassword('password'), mapPassword],
+      update: [restrictToAdmin, sanitizeUserUpdate, sanitizeUserData, validatePasswordPolicy, hashPassword('password'), mapPassword],
+      patch: [restrictToSelfOrAdmin, sanitizeUserUpdate, sanitizeUserData, validatePasswordPolicy, hashPassword('password'), mapPassword],
       remove: [restrictToAdmin]
     },
     after: {

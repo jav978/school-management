@@ -124,7 +124,6 @@ exports.seed = async function(knex) {
 
   // 7. Usuarios
   const hashedPassword = await bcrypt.hash('password123', 10)
-  const josePasswordHash = await bcrypt.hash('#Armany4770..', 10)
 
   const users = await knex('users').insert([
     { institution_id: institutionId, username: 'admin', email: 'admin@colegiosantaluisa.edu', password_hash: hashedPassword, role: 'admin', status: 'active' },
@@ -136,9 +135,11 @@ exports.seed = async function(knex) {
     { institution_id: institutionId, username: 'estudiante3', email: 'carlos@estudiante.edu', password_hash: hashedPassword, role: 'student', status: 'active' },
     { institution_id: institutionId, username: 'padre1', email: 'pedro@padre.com', password_hash: hashedPassword, role: 'parent', status: 'active' },
     { institution_id: institutionId, username: 'padre2', email: 'ana@padre.com', password_hash: hashedPassword, role: 'parent', status: 'active' },
-    { institution_id: institutionId, username: 'planificacion', email: 'planificacion@colegiosantaluisa.edu', password_hash: hashedPassword, role: 'planner', status: 'active' },
-    { institution_id: institutionId, username: 'coordinacion_profesores', email: 'coordinacion_profesores@colegiosantaluisa.edu', password_hash: hashedPassword, role: 'teacher_coordinator', status: 'active' },
-    { institution_id: institutionId, username: 'jvasquez', email: 'jvasquez978@gmail.com', password_hash: josePasswordHash, role: 'admin', status: 'active' }
+    // Roles unificados (migración 010): 'planner' -> 'control_estudio',
+    // 'teacher_coordinator' -> 'coordinator'.
+    { institution_id: institutionId, username: 'planificacion', email: 'planificacion@colegiosantaluisa.edu', password_hash: hashedPassword, role: 'control_estudio', status: 'active' },
+    { institution_id: institutionId, username: 'coordinacion_profesores', email: 'coordinacion_profesores@colegiosantaluisa.edu', password_hash: hashedPassword, role: 'coordinator', status: 'active' },
+    { institution_id: institutionId, username: 'direccion', email: 'direccion@colegiosantaluisa.edu', password_hash: hashedPassword, role: 'admin', status: 'active' }
   ]).returning('*')
 
   // 8. Profesores

@@ -799,7 +799,7 @@
                           v-model="form.user_account_password" 
                           data-testid="staff-user-password-input"
                           :type="showPassword ? 'text' : 'password'" 
-                          :placeholder="form.user_id ? 'Dejar en blanco para conservar contraseña actual' : 'Ej. SantaLuisa.2026!*'"
+                          :placeholder="form.user_id ? 'Dejar en blanco para conservar contraseña actual' : 'Ej. SantaLuisa2026'"
                           class="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all"
                         />
                         <button 
@@ -924,6 +924,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useAuthStore } from '~/stores/auth'
+import { validators } from '~/utils/validators'
 
 const api = useApi()
 const toast = useToast()
@@ -977,11 +978,14 @@ const form = ref({
 const showPassword = ref(false)
 
 const generatePassword = () => {
-  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$'
-  let pass = 'Staff26!'
-  for (let i = 0; i < 6; i++) {
+  const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'
+  const digits = '23456789'
+  const chars = letters + digits
+  let pass = letters.charAt(Math.floor(Math.random() * letters.length))
+  for (let i = 0; i < 10; i++) {
     pass += chars.charAt(Math.floor(Math.random() * chars.length))
   }
+  pass += digits.charAt(Math.floor(Math.random() * digits.length))
   form.value.user_account_password = pass
   showPassword.value = true
   toast.info('Contraseña segura generada: ' + pass)
@@ -1151,6 +1155,14 @@ const savePerson = async () => {
   if (form.value.create_user_account && !form.value.user_id && !form.value.email?.trim()) {
     toast.warning('Para habilitar la cuenta de acceso web, el correo electrónico es obligatorio')
     return
+  }
+
+  if (form.value.create_user_account && form.value.user_account_password) {
+    const passwordError = validators.password(form.value.user_account_password)
+    if (passwordError !== true) {
+      toast.warning(passwordError)
+      return
+    }
   }
 
   saving.value = true

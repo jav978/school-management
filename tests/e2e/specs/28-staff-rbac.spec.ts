@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const API_URL = process.env.API_URL || 'http://localhost:3030';
 import {
   loginAsAdmin,
   loginAsControlEstudio,
@@ -15,35 +18,35 @@ test.describe('Módulo 5: Personal Administrativo y Colaboradores (/staff) - Mat
   test('TC-STF-RBAC-01: Docente, Estudiante y Representante son redirigidos de /staff al intentar acceso directo por ruta', async ({ page }) => {
     // 1. Docente
     await loginAsTeacher(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/staff');
+    await assertRbacForbidden(page, `${BASE_URL}/staff`);
 
     // 2. Estudiante
     await loginAsStudent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/staff');
+    await assertRbacForbidden(page, `${BASE_URL}/staff`);
 
     // 3. Representante
     await loginAsParent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/staff');
+    await assertRbacForbidden(page, `${BASE_URL}/staff`);
   });
 
   test('TC-STF-RBAC-02: Bloqueo en API: Docente, Estudiante y Representante reciben 403 Forbidden al intentar GET o POST /staff', async ({ page }) => {
     // 1. Docente
     const teacherAuth = await loginAsTeacher(page);
-    const teacherGet = await page.request.get('http://localhost:3031/staff', {
+    const teacherGet = await page.request.get(`${API_URL}/staff`, {
       headers: { Authorization: `Bearer ${teacherAuth.token}` }
     });
     expect(teacherGet.status()).toBe(403);
 
     // 2. Estudiante
     const studentAuth = await loginAsStudent(page);
-    const studentGet = await page.request.get('http://localhost:3031/staff', {
+    const studentGet = await page.request.get(`${API_URL}/staff`, {
       headers: { Authorization: `Bearer ${studentAuth.token}` }
     });
     expect(studentGet.status()).toBe(403);
 
     // 3. Representante
     const parentAuth = await loginAsParent(page);
-    const parentGet = await page.request.get('http://localhost:3031/staff', {
+    const parentGet = await page.request.get(`${API_URL}/staff`, {
       headers: { Authorization: `Bearer ${parentAuth.token}` }
     });
     expect(parentGet.status()).toBe(403);
@@ -69,7 +72,7 @@ test.describe('Módulo 5: Personal Administrativo y Colaboradores (/staff) - Mat
     const coordAuth = await loginAsCoordinator(page);
 
     // Intento de POST /staff
-    const postRes = await page.request.post('http://localhost:3031/staff', {
+    const postRes = await page.request.post(`${API_URL}/staff`, {
       headers: { Authorization: `Bearer ${coordAuth.token}` },
       data: {
         first_name: 'Hack',
@@ -80,14 +83,14 @@ test.describe('Módulo 5: Personal Administrativo y Colaboradores (/staff) - Mat
     expect(postRes.status()).toBe(403);
 
     // Intento de PATCH /staff/:id
-    const patchRes = await page.request.patch('http://localhost:3031/staff/1', {
+    const patchRes = await page.request.patch(`${API_URL}/staff/1`, {
       headers: { Authorization: `Bearer ${coordAuth.token}` },
       data: { position_title: 'Coordinator Injected Title' }
     });
     expect(patchRes.status()).toBe(403);
 
     // Intento de DELETE /staff/:id
-    const deleteRes = await page.request.delete('http://localhost:3031/staff/1', {
+    const deleteRes = await page.request.delete(`${API_URL}/staff/1`, {
       headers: { Authorization: `Bearer ${coordAuth.token}` }
     });
     expect(deleteRes.status()).toBe(403);

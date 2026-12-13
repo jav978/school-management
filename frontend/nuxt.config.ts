@@ -41,13 +41,14 @@ export default defineNuxtConfig({
     }
   },
   devServer: {
-    port: 3001
+    port: parseInt(process.env.PORT || '3000', 10)
   },
   runtimeConfig: {
+    apiBaseInternal: process.env.API_BASE_INTERNAL || '',
     public: {
       apiBase: process.env.NODE_ENV === 'production' || process.env.USE_API_PROXY === 'true'
         ? '/api'
-        : (process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3031')
+        : (process.env.NUXT_PUBLIC_API_BASE || process.env.API_BASE || 'http://localhost:3030')
     }
   }
 })

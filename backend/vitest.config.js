@@ -1,0 +1,10 @@
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    include: ['test/**/*.test.js'],
+    exclude: ['**/node_modules/**', 'test/integration/**'],
+    environment: 'node',
+    reporters: 'default'
+  }
+})

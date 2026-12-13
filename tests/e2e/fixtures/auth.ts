@@ -31,10 +31,12 @@ export const COORDINATOR_CREDENTIALS = {
 };
 
 /**
- * Obtiene el token de autenticación contra el backend de FeathersJS (3031)
+ * Obtiene el token de autenticación contra el backend de FeathersJS (3030 / 3031)
  */
+const API_URL = process.env.API_URL || 'http://localhost:3030';
+
 export async function getUserAuth(page: Page, credentials: { email: string; password: string }) {
-  const res = await page.request.post('http://localhost:3031/authentication', {
+  const res = await page.request.post(`${API_URL}/authentication`, {
     data: {
       strategy: 'local',
       email: credentials.email,
@@ -45,7 +47,7 @@ export async function getUserAuth(page: Page, credentials: { email: string; pass
   if (!res.ok()) {
     // Si falla con la clave provista, reintentar con admin123 como fallback de compatibilidad
     if (credentials.password === 'password123') {
-      const fallbackRes = await page.request.post('http://localhost:3031/authentication', {
+      const fallbackRes = await page.request.post(`${API_URL}/authentication`, {
         data: {
           strategy: 'local',
           email: credentials.email,
@@ -81,10 +83,11 @@ export async function getAdminAuth(page: Page) {
  * para compatibilidad total con Nuxt 4 (SSR y cliente Pinia).
  */
 export async function injectSession(page: Page, auth: { token: string; session_id?: string; user: any }) {
+  const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
   await page.context().addCookies([
-    { name: 'session_token', value: auth.token, url: 'http://localhost:3001' },
-    { name: 'session_id', value: auth.session_id || '', url: 'http://localhost:3001' },
-    { name: 'token', value: auth.token, url: 'http://localhost:3001' },
+    { name: 'session_token', value: auth.token, url: BASE_URL },
+    { name: 'session_id', value: auth.session_id || '', url: BASE_URL },
+    { name: 'token', value: auth.token, url: BASE_URL },
   ]);
 
   await page.addInitScript(({ token, user, session_id }) => {

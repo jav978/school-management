@@ -81,3 +81,6 @@ agent/
 .hermes/
 .kimi-code/
 backend/storage/
+
+# Datos reales de nómina (PII)
+backend/scripts/nomina-*.json

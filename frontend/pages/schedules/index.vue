@@ -429,6 +429,7 @@
                           <button
                             v-if="canManage"
                             @click="openDeleteConfirm(getScheduleAt(day.id, slot.start))"
+                            data-testid="delete-schedule-btn"
                             type="button"
                             class="opacity-0 group-hover:opacity-100 text-rose-500 hover:text-rose-700 p-1 rounded-lg hover:bg-rose-500/10 transition-all print:hidden cursor-pointer"
                             title="Eliminar bloque de horario"
@@ -451,6 +452,7 @@
                         <button
                           v-if="canManage"
                           @click="openEditModal(getScheduleAt(day.id, slot.start))"
+                          data-testid="edit-schedule-btn"
                           type="button"
                           class="opacity-0 group-hover:opacity-100 text-amber-500 hover:text-amber-600 p-1 rounded-lg hover:bg-amber-500/10 transition-all print:hidden cursor-pointer"
                           title="Editar bloque de horario"

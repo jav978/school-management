@@ -74,12 +74,20 @@ app.set('authentication', {
 })
 
 // Root & Health Check Endpoint (soporta /, /api y /api/index.js)
+const describeDatabase = () => {
+  if (!process.env.DATABASE_URL) return 'unconfigured'
+  const url = process.env.DATABASE_URL
+  if (url.includes('neon.tech')) return 'connected (Neon Cloud)'
+  if (url.includes('insforge')) return 'connected (InsForge PostgreSQL)'
+  return 'connected (PostgreSQL)'
+}
+
 app.get(['/', '/api', '/api/index.js'], (req, res) => {
   res.json({
     status: 'online',
     name: 'Sistema de Gestión Escolar API',
     engine: 'Feathers.js 5',
-    database: process.env.DATABASE_URL ? 'connected (Neon Cloud)' : 'unconfigured',
+    database: describeDatabase(),
     timestamp: new Date().toISOString()
   })
 })

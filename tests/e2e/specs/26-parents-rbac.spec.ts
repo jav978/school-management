@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const API_URL = process.env.API_URL || 'http://localhost:3030';
 import {
   loginAsAdmin,
   loginAsControlEstudio,
@@ -14,16 +17,16 @@ test.describe('Módulo 3: Padres y Representantes (/parents) - Matriz RBAC y Seg
 
   test('TC-PAR-RBAC-01: Estudiante y Representante son redirigidos de /parents al intentar acceso directo por ruta', async ({ page }) => {
     await loginAsStudent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/parents');
+    await assertRbacForbidden(page, `${BASE_URL}/parents`);
 
     await loginAsParent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/parents');
+    await assertRbacForbidden(page, `${BASE_URL}/parents`);
   });
 
   test('TC-PAR-RBAC-02: Aislamiento en API: Estudiante recibe 403 al intentar consultar GET /parents', async ({ page }) => {
     const studentAuth = await loginAsStudent(page);
 
-    const res = await page.request.get('http://localhost:3031/parents', {
+    const res = await page.request.get(`${API_URL}/parents`, {
       headers: { Authorization: `Bearer ${studentAuth.token}` }
     });
     expect(res.status()).toBe(403);
@@ -33,7 +36,7 @@ test.describe('Módulo 3: Padres y Representantes (/parents) - Matriz RBAC y Seg
     const parentAuth = await loginAsParent(page);
     const parentEmail = parentAuth.user.email;
 
-    const findRes = await page.request.get('http://localhost:3031/parents', {
+    const findRes = await page.request.get(`${API_URL}/parents`, {
       headers: { Authorization: `Bearer ${parentAuth.token}` }
     });
     expect(findRes.ok()).toBeTruthy();
@@ -47,7 +50,7 @@ test.describe('Módulo 3: Padres y Representantes (/parents) - Matriz RBAC y Seg
     }
 
     // Y no puede consultar el ID de otro representante
-    const otherParentRes = await page.request.get('http://localhost:3031/parents/99999', {
+    const otherParentRes = await page.request.get(`${API_URL}/parents/99999`, {
       headers: { Authorization: `Bearer ${parentAuth.token}` }
     });
     expect(otherParentRes.status()).toBe(403);
@@ -75,7 +78,7 @@ test.describe('Módulo 3: Padres y Representantes (/parents) - Matriz RBAC y Seg
   test('TC-PAR-RBAC-05: Creación protegida en API: Docente recibe 403 al intentar POST /parents', async ({ page }) => {
     const teacherAuth = await loginAsTeacher(page);
 
-    const createRes = await page.request.post('http://localhost:3031/parents', {
+    const createRes = await page.request.post(`${API_URL}/parents`, {
       headers: { Authorization: `Bearer ${teacherAuth.token}` },
       data: {
         first_name: 'QA Hacking Parent',

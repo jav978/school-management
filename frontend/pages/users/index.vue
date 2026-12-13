@@ -367,6 +367,7 @@ import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useAuthStore } from '~/stores/auth'
 import { ROLES, ROLE_LABELS, formatRole, getRoleBadge } from '~/utils/roles'
+import { validators } from '~/utils/validators'
 
 const api = useApi()
 const toast = useToast()
@@ -499,6 +500,11 @@ const saveUser = async () => {
       })
       toast.success('Usuario actualizado exitosamente.')
     } else {
+      const passwordError = validators.password(userForm.value.password)
+      if (passwordError !== true) {
+        toast.error(passwordError)
+        return
+      }
       await api.post('users', {
         ...userForm.value,
         role: userForm.value.user_type

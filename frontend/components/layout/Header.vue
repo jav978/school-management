@@ -250,10 +250,11 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
             <span 
+              v-if="unreadMessagesCount > 0"
               data-testid="header-mail-badge"
               class="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 bg-amber-500 text-slate-950 font-black text-[10.5px] rounded-full flex items-center justify-center border-2 border-white dark:border-[#120b29] shadow-xs animate-pulse leading-none"
             >
-              1
+              {{ unreadMessagesCount }}
             </span>
           </button>
 
@@ -265,18 +266,45 @@
             <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-white/10">
               <div class="flex items-center gap-2">
                 <span class="font-bold text-slate-900 dark:text-white text-xs font-display">{{ t('recentMessages', 'Mensajes Recientes') }}</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-brand-gold">1 {{ t('newMessages', 'nuevo') }}</span>
+                <span 
+                  v-if="unreadMessagesCount > 0"
+                  class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-brand-gold"
+                >
+                  {{ unreadMessagesCount }} {{ t('newMessages', 'nuevo') }}
+                </span>
               </div>
-              <NuxtLink to="/communication" @click="isMessagesOpen = false" class="text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline">
+              <NuxtLink to="/messages" @click="isMessagesOpen = false" class="text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline">
                 {{ t('viewAll', 'Ver todos') }}
               </NuxtLink>
             </div>
 
             <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
+              <div v-if="messagesLoading" class="p-6 text-center">
+                <div class="inline-block animate-spin rounded-full h-5 w-5 border-2 border-slate-300 dark:border-white/20 border-t-amber-500"></div>
+                <p class="text-[11px] text-slate-400 mt-2">Cargando mensajes...</p>
+              </div>
+
+              <div v-else-if="messagesError" class="p-6 text-center">
+                <p class="text-[11px] text-rose-500 font-semibold">{{ messagesError }}</p>
+                <button 
+                  @click="fetchConversations"
+                  class="mt-2 text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline cursor-pointer"
+                >
+                  Reintentar
+                </button>
+              </div>
+
+              <div v-else-if="messagesList.length === 0" class="p-6 text-center">
+                <p class="text-[11px] text-slate-400 font-semibold">No tienes conversaciones</p>
+                <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Aquí verás tus mensajes con la comunidad educativa.</p>
+              </div>
+
               <div 
                 v-for="msg in messagesList" 
                 :key="msg.id"
                 class="p-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer flex gap-3 items-start"
+                :class="{ 'opacity-60': msg.read }"
+                @click="navigateTo('/messages')"
               >
                 <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-orange-500 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
                   {{ msg.senderInitials }}
@@ -316,10 +344,11 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
             <span 
+              v-if="unreadNotificationsCount > 0"
               data-testid="header-bell-badge"
               class="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 bg-rose-500 text-white font-black text-[10.5px] rounded-full flex items-center justify-center border-2 border-white dark:border-[#120b29] shadow-xs animate-pulse leading-none"
             >
-              3
+              {{ unreadNotificationsCount }}
             </span>
           </button>
 
@@ -331,26 +360,53 @@
             <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-white/10">
               <div class="flex items-center gap-2">
                 <span class="font-bold text-slate-900 dark:text-white text-xs font-display">{{ t('institutionalAlerts', 'Alertas Institucionales') }}</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400">3 {{ t('pendingAlerts', 'pendientes') }}</span>
+                <span 
+                  v-if="unreadNotificationsCount > 0"
+                  class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400"
+                >
+                  {{ unreadNotificationsCount }} {{ t('pendingAlerts', 'pendientes') }}
+                </span>
               </div>
-              <button class="text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline cursor-pointer">
+              <button 
+                v-if="unreadNotificationsCount > 0"
+                @click="markAllNotificationsRead"
+                class="text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline cursor-pointer"
+              >
                 {{ t('markAsRead', 'Marcar leídas') }}
               </button>
             </div>
 
             <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
+              <div v-if="notificationsLoading" class="p-6 text-center">
+                <div class="inline-block animate-spin rounded-full h-5 w-5 border-2 border-slate-300 dark:border-white/20 border-t-emerald-500"></div>
+                <p class="text-[11px] text-slate-400 mt-2">Cargando alertas...</p>
+              </div>
+
+              <div v-else-if="notificationsError" class="p-6 text-center">
+                <p class="text-[11px] text-rose-500 font-semibold">{{ notificationsError }}</p>
+                <button 
+                  @click="fetchNotifications"
+                  class="mt-2 text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline cursor-pointer"
+                >
+                  Reintentar
+                </button>
+              </div>
+
+              <div v-else-if="notificationsList.length === 0" class="p-6 text-center">
+                <p class="text-[11px] text-slate-400 font-semibold">No tienes alertas pendientes</p>
+                <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Aquí verás las comunicaciones dirigidas a ti.</p>
+              </div>
+
               <div 
                 v-for="notif in notificationsList" 
                 :key="notif.id"
                 class="p-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer flex gap-3 items-start"
+                :class="{ 'opacity-60': notif.read }"
+                @click="notif.actionUrl && navigateTo(notif.actionUrl)"
               >
                 <div 
                   class="w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0 text-xs shadow-xs"
-                  :class="{
-                    'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400': notif.type === 'grade',
-                    'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-brand-gold': notif.type === 'attendance',
-                    'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400': notif.type === 'circular'
-                  }"
+                  :class="notif.iconBg"
                 >
                   <svg v-if="notif.type === 'grade'" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -552,7 +608,7 @@
 
               <!-- Messages Shortcut -->
               <NuxtLink 
-                to="/communication" 
+                to="/messages" 
                 @click="isProfileOpen = false"
                 class="flex items-center justify-between px-4 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-colors"
               >
@@ -715,6 +771,7 @@ import { useInstitution } from '~/composables/useInstitution'
 import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 import { useFeedback } from '~/composables/useFeedback'
 import { useOmnisearch } from '~/composables/useOmnisearch'
+import { useApi } from '~/composables/useApi'
 
 const { currentLang, setLanguage, t } = useLanguage()
 const authStore = useAuthStore()
@@ -837,78 +894,116 @@ const userInitials = computed(() => {
 })
 
 // Messages state & handlers
-const messagesList = ref([
-  {
-    id: 1,
-    sender: 'Prof. Elena Vargas',
-    senderInitials: 'EV',
-    subject: 'Planificación de Lapso 2026',
-    preview: 'Ya están cargadas las ponderaciones de Matemáticas de 4to Año.',
-    time: 'Hace 10 min',
-    read: false
-  },
-  {
-    id: 2,
-    sender: 'Sra. Carmen Morales',
-    senderInitials: 'CM',
-    subject: 'Comprobante de Pago #8492',
-    preview: 'Adjunto la constancia de transferencia de la mensualidad de Sofía.',
-    time: 'Hace 45 min',
-    read: false
-  },
-  {
-    id: 3,
-    sender: 'Coordinación Pedagógica',
-    senderInitials: 'CP',
-    subject: 'Consejo Docente Extraordinario',
-    preview: 'Convocatoria para el viernes a las 2:00 pm en el Auditorio.',
-    time: 'Hace 2 horas',
-    read: false
+// Bandeja de conversaciones reales (aislada por participante en el backend).
+const messagesList = ref([])
+const messagesLoading = ref(false)
+const messagesError = ref('')
+
+const initialsOf = (text) => {
+  const parts = String(text || '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return 'SL'
+  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase()
+  return (parts[0][0] + parts[1][0]).toUpperCase()
+}
+
+const mapConversation = (conversation) => {
+  const label = conversation.group_name || conversation.subject || 'Conversación'
+  return {
+    id: conversation.id,
+    sender: label,
+    senderInitials: initialsOf(label),
+    subject: conversation.subject || label,
+    preview: conversation.unread_count > 0
+      ? `${conversation.unread_count} mensaje(s) sin leer`
+      : `${conversation.participant_count || 1} participante(s)`,
+    time: relativeTime(conversation.last_message_at || conversation.created_at),
+    read: !conversation.unread_count
   }
-])
+}
+
+const fetchConversations = async () => {
+  messagesLoading.value = true
+  messagesError.value = ''
+  try {
+    const res = await api.service('conversations').find({ $limit: 10 })
+    const rows = Array.isArray(res) ? res : res?.data || []
+    messagesList.value = rows.map(mapConversation)
+  } catch (error) {
+    messagesError.value = error?.data?.message || 'No fue posible cargar los mensajes.'
+  } finally {
+    messagesLoading.value = false
+  }
+}
+
 
 const unreadMessagesCount = computed(() => messagesList.value.filter(m => !m.read).length)
 
-const markAllMessagesRead = () => {
-  messagesList.value.forEach(m => m.read = true)
-}
+// El estado de lectura real vive en el backend (message_receipts) y se
+// actualiza al abrir cada hilo, por lo que aquí no se marca en local.
 
 // Notifications state & handlers
-const notificationsList = ref([
-  {
-    id: 1,
-    icon: '📄',
-    iconBg: 'bg-amber-100 dark:bg-amber-950/60 text-amber-700',
-    title: 'Nueva Boleta Emitida',
-    desc: 'Boleta de Juan Carlos Pérez (1er Año A) lista para revisión.',
-    time: 'Hace 15 min',
-    read: false
-  },
-  {
-    id: 2,
-    icon: '💳',
-    iconBg: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700',
-    title: 'Pago Conciliado',
-    desc: 'Transferencia confirmada por Bs. 1.250 en Tesorería.',
-    time: 'Hace 1 hora',
-    read: false
-  },
-  {
-    id: 3,
-    icon: '⚠️',
-    iconBg: 'bg-rose-100 dark:bg-rose-950/60 text-rose-700',
-    title: 'Alerta de Asistencia',
-    desc: '3 inasistencias consecutivas registradas en Química 3er Año.',
-    time: 'Hace 3 horas',
-    read: false
+// Las notificaciones provienen de la API y están aisladas por usuario:
+// el backend solo devuelve las del usuario autenticado.
+const api = useApi()
+const notificationsList = ref([])
+const notificationsLoading = ref(false)
+const notificationsError = ref('')
+
+const NOTIFICATION_STYLES = {
+  grade: { iconBg: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400' },
+  attendance: { iconBg: 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-brand-gold' },
+  circular: { iconBg: 'bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400' }
+}
+
+const relativeTime = (value) => {
+  if (!value) return ''
+  const diff = Date.now() - new Date(value).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 1) return 'Ahora'
+  if (minutes < 60) return `Hace ${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `Hace ${hours} h`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return `Hace ${days} d`
+  return new Date(value).toLocaleDateString('es-VE')
+}
+
+const mapNotification = (notification) => ({
+  id: notification.id,
+  title: notification.title,
+  text: notification.body || '',
+  time: relativeTime(notification.created_at),
+  read: Boolean(notification.is_read),
+  type: notification.type,
+  actionUrl: notification.action_url || null,
+  iconBg: (NOTIFICATION_STYLES[notification.type] || NOTIFICATION_STYLES.circular).iconBg
+})
+
+const fetchNotifications = async () => {
+  notificationsLoading.value = true
+  notificationsError.value = ''
+  try {
+    const res = await api.service('notifications').find({ $limit: 20 })
+    const rows = Array.isArray(res) ? res : res?.data || []
+    notificationsList.value = rows.map(mapNotification)
+  } catch (error) {
+    notificationsError.value = error?.data?.message || 'No fue posible cargar las alertas.'
+  } finally {
+    notificationsLoading.value = false
   }
-])
+}
+
+const markAllNotificationsRead = async () => {
+  try {
+    await api.service('notifications').custom('markAllRead', {})
+    notificationsList.value = notificationsList.value.map((n) => ({ ...n, read: true }))
+    await fetchNotifications()
+  } catch (error) {
+    notificationsError.value = error?.data?.message || 'No fue posible marcar las alertas como leídas.'
+  }
+}
 
 const unreadNotificationsCount = computed(() => notificationsList.value.filter(n => !n.read).length)
-
-const markAllNotificationsRead = () => {
-  notificationsList.value.forEach(n => n.read = true)
-}
 
 // Dropdown Toggles (Mutually Exclusive)
 const toggleLangDropdown = () => {
@@ -923,6 +1018,9 @@ const toggleMessagesDropdown = () => {
   isLangOpen.value = false
   isNotificationsOpen.value = false
   isProfileOpen.value = false
+  if (isMessagesOpen.value) {
+    fetchConversations()
+  }
 }
 
 const toggleNotificationsDropdown = () => {
@@ -930,6 +1028,10 @@ const toggleNotificationsDropdown = () => {
   isLangOpen.value = false
   isMessagesOpen.value = false
   isProfileOpen.value = false
+  // Las alertas se recargan al abrir el desplegable para reflejar el estado real.
+  if (isNotificationsOpen.value) {
+    fetchNotifications()
+  }
 }
 
 const toggleProfileDropdown = () => {

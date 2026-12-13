@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const API_URL = process.env.API_URL || 'http://localhost:3030';
 import {
   loginAsAdmin,
   loginAsControlEstudio,
@@ -14,16 +17,16 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
 
   test('TC-TEA-RBAC-01: Estudiante y Representante son redirigidos de /teachers al intentar acceso directo por ruta', async ({ page }) => {
     await loginAsStudent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/teachers');
+    await assertRbacForbidden(page, `${BASE_URL}/teachers`);
 
     await loginAsParent(page);
-    await assertRbacForbidden(page, 'http://localhost:3001/teachers');
+    await assertRbacForbidden(page, `${BASE_URL}/teachers`);
   });
 
   test('TC-TEA-RBAC-02: Protección de Salarios: Admin y Control de Estudios ven salarios, Coordinador y Docente NO', async ({ page }) => {
     // 1. Admin consulta /teachers y tiene acceso a datos salariales
     const adminAuth = await loginAsAdmin(page);
-    const adminRes = await page.request.get('http://localhost:3031/teachers?$limit=5', {
+    const adminRes = await page.request.get(`${API_URL}/teachers?$limit=5`, {
       headers: { Authorization: `Bearer ${adminAuth.token}` }
     });
     expect(adminRes.ok()).toBeTruthy();
@@ -34,7 +37,7 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
     const sampleTeacherId = adminTeachers[0].id;
 
     // Actualizamos con salario para prueba
-    await page.request.patch(`http://localhost:3031/teachers/${sampleTeacherId}`, {
+    await page.request.patch(`${API_URL}/teachers/${sampleTeacherId}`, {
       headers: { Authorization: `Bearer ${adminAuth.token}` },
       data: {
         salary: 850.50,
@@ -44,7 +47,7 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
 
     // 2. Coordinador consulta /teachers: NO debe recibir salary ni salary_currency
     const coordAuth = await loginAsCoordinator(page);
-    const coordRes = await page.request.get(`http://localhost:3031/teachers/${sampleTeacherId}`, {
+    const coordRes = await page.request.get(`${API_URL}/teachers/${sampleTeacherId}`, {
       headers: { Authorization: `Bearer ${coordAuth.token}` }
     });
     expect(coordRes.ok()).toBeTruthy();
@@ -55,7 +58,7 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
 
     // 3. Control de Estudios sí debe ver salary y salary_currency
     const ceAuth = await loginAsControlEstudio(page);
-    const ceRes = await page.request.get(`http://localhost:3031/teachers/${sampleTeacherId}`, {
+    const ceRes = await page.request.get(`${API_URL}/teachers/${sampleTeacherId}`, {
       headers: { Authorization: `Bearer ${ceAuth.token}` }
     });
     expect(ceRes.ok()).toBeTruthy();
@@ -66,7 +69,7 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
 
   test('TC-TEA-RBAC-03: Directorio Académico Seguro: Estudiante y Representante reciben solo perfil curricular público', async ({ page }) => {
     const adminAuth = await loginAsAdmin(page);
-    const listRes = await page.request.get('http://localhost:3031/teachers?$limit=1', {
+    const listRes = await page.request.get(`${API_URL}/teachers?$limit=1`, {
       headers: { Authorization: `Bearer ${adminAuth.token}` }
     });
     const listData = await listRes.json();
@@ -74,7 +77,7 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
 
     // Consulta por parte de un Estudiante
     const studentAuth = await loginAsStudent(page);
-    const studentRes = await page.request.get(`http://localhost:3031/teachers/${teacherId}`, {
+    const studentRes = await page.request.get(`${API_URL}/teachers/${teacherId}`, {
       headers: { Authorization: `Bearer ${studentAuth.token}` }
     });
     expect(studentRes.ok()).toBeTruthy();
@@ -121,7 +124,7 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
     const coordAuth = await loginAsCoordinator(page);
 
     // Intento de POST /teachers
-    const createRes = await page.request.post('http://localhost:3031/teachers', {
+    const createRes = await page.request.post(`${API_URL}/teachers`, {
       headers: { Authorization: `Bearer ${coordAuth.token}` },
       data: {
         first_name: 'Docente Hack',
@@ -132,7 +135,7 @@ test.describe('Módulo 4: Profesores (/teachers) - Matriz RBAC, Privacidad Salar
     expect(createRes.status()).toBe(403);
 
     // Intento de resetear contraseña administrativa
-    const resetRes = await page.request.post('http://localhost:3031/password-reset', {
+    const resetRes = await page.request.post(`${API_URL}/password-reset`, {
       headers: { Authorization: `Bearer ${coordAuth.token}` },
       data: {
         action: 'admin_reset_to_id',

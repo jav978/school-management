@@ -158,7 +158,7 @@ const allMenuItems = [
   { path: '/feedback', key: 'feedback', icon: icons.feedback, roles: ['admin', 'control_estudio', 'coordinator'] },
   { path: '/idcards', key: 'idcards', icon: icons.idcards, roles: ['admin', 'control_estudio', 'coordinator'] },
   { path: '/attendance', key: 'attendance', icon: icons.attendance, roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-  { path: '/finance', key: 'account', icon: icons.account, roles: ['admin', 'parent'] },
+  { path: '/finance', key: 'account', icon: icons.account, roles: ['admin', 'control_estudio', 'parent'] },
   { path: '/communication', key: 'notice', icon: icons.notice, roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
   { path: '/users', key: 'users', icon: icons.users, roles: ['admin'] },
   { path: '/backups', key: 'backups', icon: icons.backup, roles: ['admin'] },

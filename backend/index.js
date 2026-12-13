@@ -43,7 +43,6 @@ require('./src/services/academic-plannings')(app)
 // Attendance & Schedule services
 require('./src/services/attendance')(app)
 require('./src/services/schedules')(app)
-require('./src/services/schedule-templates')(app)
 
 // Financial & Identification services
 require('./src/services/payments')(app)
@@ -52,6 +51,7 @@ require('./src/services/id-cards')(app)
 
 // Communication services
 require('./src/services/messages')(app)
+require('./src/services/conversations')(app)
 require('./src/services/events')(app)
 require('./src/services/announcements')(app)
 require('./src/services/notifications')(app)

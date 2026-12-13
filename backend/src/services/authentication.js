@@ -52,7 +52,7 @@ async function enrichUserWithProfile(user, dbInstance) {
     } else if (user.role === 'teacher') {
       const teacher = await db('school.teachers')
         .where(function() {
-          this.where({ user_id: user.id }).orWhere({ email: user.email })
+          this.where({ user_id: user.id }).orWhere({ email_personal: user.email })
         })
         .first()
       if (teacher) {
@@ -61,7 +61,7 @@ async function enrichUserWithProfile(user, dbInstance) {
         user.full_name = `${teacher.first_name || ''} ${teacher.last_name || ''}`.trim()
         user.name = user.full_name
         user.avatar_url = teacher.photo_url || user.avatar_url
-        user.phone = teacher.phone || user.phone
+        user.phone = teacher.phone_mobile || user.phone
         user.profile_id = teacher.id
       }
     } else if (user.role === 'staff') {
@@ -76,12 +76,13 @@ async function enrichUserWithProfile(user, dbInstance) {
         user.full_name = `${staff.first_name || ''} ${staff.last_name || ''}`.trim()
         user.name = user.full_name
         user.avatar_url = staff.photo_url || user.avatar_url
+        user.phone = staff.phone_mobile || user.phone
         user.profile_id = staff.id
       }
     } else if (user.role === 'student') {
       const student = await db('school.students')
         .where(function() {
-          this.where({ user_id: user.id }).orWhere({ email: user.email })
+          this.where({ user_id: user.id }).orWhere({ email_personal: user.email })
         })
         .first()
       if (student) {
@@ -90,6 +91,7 @@ async function enrichUserWithProfile(user, dbInstance) {
         user.full_name = `${student.first_name || ''} ${student.last_name || ''}`.trim()
         user.name = user.full_name
         user.avatar_url = student.photo_url || user.avatar_url
+        user.phone = student.phone_mobile || user.phone
         user.profile_id = student.id
       }
     } else if (user.role === 'admin') {

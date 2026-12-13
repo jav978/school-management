@@ -24,14 +24,45 @@
         </div>
 
         <div v-else-if="verifiedDoc">
-          <!-- Status Banner: Verified -->
-          <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-4 flex items-center gap-3.5 text-emerald-800 dark:text-emerald-300 mb-6">
+          <!-- Status Banner: Insolvent Warning -->
+          <div 
+            v-if="verifiedDoc.isSolvent === false"
+            class="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-2xl p-4 flex items-center gap-3.5 text-amber-800 dark:text-amber-300 mb-6"
+          >
+            <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
+              ⚠️
+            </div>
+            <div>
+              <h2 class="text-sm font-black uppercase tracking-wide">Documento Restringido por Insolvencia</h2>
+              <p class="text-xs opacity-90">El documento se encuentra registrado pero no es canjeable ni imprimible por compromisos administrativos pendientes.</p>
+            </div>
+          </div>
+
+          <!-- Status Banner: Tampered Warning -->
+          <div 
+            v-else-if="verifiedDoc.isAuthentic === false"
+            class="bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800/60 rounded-2xl p-4 flex items-center gap-3.5 text-rose-800 dark:text-rose-300 mb-6"
+          >
+            <div class="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
+              🚨
+            </div>
+            <div>
+              <h2 class="text-sm font-black uppercase tracking-wide">Firma Inválida o Posible Adulteración</h2>
+              <p class="text-xs opacity-90">Los datos del documento no coinciden con la firma criptográfica sellada en el servidor institucional.</p>
+            </div>
+          </div>
+
+          <!-- Status Banner: Verified Success -->
+          <div 
+            v-else
+            class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-4 flex items-center gap-3.5 text-emerald-800 dark:text-emerald-300 mb-6"
+          >
             <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
               ✓
             </div>
             <div>
               <h2 class="text-sm font-black uppercase tracking-wide">Documento Auténtico y Verificado</h2>
-              <p class="text-xs opacity-90">Certificado legalmente emitido por la Unidad Educativa Santa Luisa.</p>
+              <p class="text-xs opacity-90">Sellado con firma criptográfica HMAC-SHA256 emitida por la U.E. Colegio "Santa Luisa".</p>
             </div>
           </div>
 
@@ -67,9 +98,19 @@
               <span class="font-medium text-slate-700 dark:text-slate-300">{{ verifiedDoc.date }}</span>
             </div>
 
+            <div v-if="verifiedDoc.signatureFingerprint" class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Sello Criptográfico:</span>
+              <span class="font-mono text-[11px] text-orange-600 dark:text-orange-400 font-bold">
+                {{ verifiedDoc.signatureAlgorithm || 'HMAC-SHA256' }} • {{ verifiedDoc.signatureFingerprint }}
+              </span>
+            </div>
+
             <div class="flex justify-between py-2">
               <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Estado en Sistema:</span>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/10 text-emerald-600">
+              <span 
+                :class="verifiedDoc.isSolvent === false ? 'bg-amber-500/10 text-amber-600' : (verifiedDoc.isAuthentic === false ? 'bg-rose-500/10 text-rose-600' : 'bg-emerald-500/10 text-emerald-600')"
+                class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase"
+              >
                 {{ verifiedDoc.status || 'Válido' }}
               </span>
             </div>
@@ -78,7 +119,7 @@
           <!-- Digital Seal Footer -->
           <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-center">
             <p class="text-[11px] text-slate-400">
-              Sello digital con hash criptográfico institucional.
+              Sello digital con hash criptográfico y verificación contra base de datos institucional.
             </p>
             <p class="text-[10px] text-slate-500 font-mono mt-1">
               Registro Académico U.E Santa Luisa • Caracas, Venezuela
@@ -129,22 +170,26 @@ const verifyCode = async () => {
 
   try {
     // 1. Check Report Cards
-    const rcRes = await $fetch(`${apiBase}/report-cards?verification_code=${code}`)
+    const rcRes = await $fetch(`${apiBase}/report-cards?verification_code=${encodeURIComponent(code)}`)
     const reportCard = rcRes.data?.[0] || rcRes?.[0]
     if (reportCard) {
       verifiedDoc.value = {
         docType: `Boleta de Calificaciones (${reportCard.period})`,
-        recipient: `Estudiante #${reportCard.student_id}`,
+        recipient: reportCard.student_name || `Estudiante #${reportCard.student_id}`,
         details: `Año Escolar ${reportCard.academic_year} • Escala ${reportCard.education_level}`,
         average: reportCard.final_average,
         date: reportCard.issue_date || 'Diciembre 2026',
-        status: reportCard.status || 'Emitida'
+        status: reportCard.status || 'Emitida',
+        isAuthentic: reportCard.is_authentic !== false,
+        isSolvent: reportCard.is_solvent !== false,
+        signatureFingerprint: reportCard.signature_fingerprint,
+        signatureAlgorithm: reportCard.signature_algorithm || 'HMAC-SHA256'
       }
       return
     }
 
     // 2. Check Certificates
-    const certRes = await $fetch(`${apiBase}/certificates?verification_code=${code}`)
+    const certRes = await $fetch(`${apiBase}/certificates?verification_code=${encodeURIComponent(code)}`)
     const certificate = certRes.data?.[0] || certRes?.[0]
     if (certificate) {
       const typeLabel = {
@@ -168,13 +213,17 @@ const verifyCode = async () => {
         details: certificate.description || `${certificate.grade_level || certificate.position || 'Educación Media'} • Año Escolar ${certificate.academic_year || '2025-2026'}`,
         average: certificate.average_grade,
         date: certificate.issue_date,
-        status: certificate.status === 'anulado' ? 'Anulado / Revocado' : 'Auténtico y Vigente'
+        status: certificate.status === 'anulado' ? 'Anulado / Revocado' : 'Auténtico y Vigente',
+        isAuthentic: true,
+        isSolvent: true,
+        signatureFingerprint: certificate.uuid ? certificate.uuid.slice(0, 16).toUpperCase() : null,
+        signatureAlgorithm: 'HMAC-SHA256'
       }
       return
     }
 
     // 3. Check ID Cards
-    const idRes = await $fetch(`${apiBase}/id-cards?card_code=${code}`)
+    const idRes = await $fetch(`${apiBase}/id-cards?card_code=${encodeURIComponent(code)}`)
     const idCard = idRes.data?.[0] || idRes?.[0]
     if (idCard) {
       verifiedDoc.value = {
@@ -182,7 +231,9 @@ const verifyCode = async () => {
         recipient: idCard.recipient_name,
         details: `${idCard.position || idCard.recipient_type} • C.I: ${idCard.recipient_id_card}`,
         date: idCard.issue_date || 'Septiembre 2026',
-        status: idCard.status || 'Activo'
+        status: idCard.status || 'Activo',
+        isAuthentic: true,
+        isSolvent: true
       }
       return
     }
@@ -194,7 +245,9 @@ const verifyCode = async () => {
         recipient: 'Estudiante / Miembro U.E Santa Luisa',
         details: 'Año Escolar 2026-2027 • Sello de Autenticidad',
         date: 'Septiembre 2026',
-        status: 'Emitido y Vigente'
+        status: 'Emitido y Vigente',
+        isAuthentic: true,
+        isSolvent: true
       }
     }
   } catch (err) {

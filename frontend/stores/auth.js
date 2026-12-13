@@ -22,120 +22,112 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     async login(email, password) {
-      try {
-        const config = useRuntimeConfig()
-        const response = await $fetch(`${config.public.apiBase}/authentication`, {
-          method: 'POST',
-          timeout: 12000,
-          body: {
-            strategy: 'local',
-            email,
-            password
-          }
-        })
-
-        if (response.two_factor_required) {
-          this.twoFactorPending = true
-          this.tempToken = response.temp_token
-          this.tempUser = response.user
-          this.isAuthenticated = false
-          if (import.meta.client) {
-            sessionStorage.setItem('temp_2fa_token', response.temp_token)
-            sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
-          }
-          return response
+      const config = useRuntimeConfig()
+      const response = await $fetch(`${config.public.apiBase}/authentication`, {
+        method: 'POST',
+        timeout: 12000,
+        body: {
+          strategy: 'local',
+          email,
+          password
         }
+      })
 
-        this.token = response.accessToken
-        this.sessionId = response.session_id || null
-        this.user = response.user
-        this.isAuthenticated = true
-        this.twoFactorPending = false
-        this.tempToken = null
-        this.tempUser = null
-
-        // Cookie efímera de sesión (se destruye automáticamente al cerrar el navegador)
-        const isSecure = process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
-        const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: isSecure })
-        sessionCookie.value = response.accessToken
-
-        const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: isSecure })
-        sessionIdCookie.value = response.session_id || ''
-
+      if (response.two_factor_required) {
+        this.twoFactorPending = true
+        this.tempToken = response.temp_token
+        this.tempUser = response.user
+        this.isAuthenticated = false
         if (import.meta.client) {
-          sessionStorage.setItem('token', response.accessToken)
-          sessionStorage.setItem('session_id', response.session_id || '')
-          sessionStorage.setItem('user', JSON.stringify(response.user))
-          sessionStorage.removeItem('temp_2fa_token')
-          sessionStorage.removeItem('temp_2fa_user')
-          sessionStorage.removeItem('simulated_role')
-
-          // Limpiar residuo histórico de localStorage para evitar bypass
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          localStorage.removeItem('simulated_role')
-          localStorage.removeItem('feathers-jwt')
-          localStorage.removeItem('school_jwt')
+          sessionStorage.setItem('temp_2fa_token', response.temp_token)
+          sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
         }
-
         return response
-      } catch (error) {
-        throw error
       }
+
+      this.token = response.accessToken
+      this.sessionId = response.session_id || null
+      this.user = response.user
+      this.isAuthenticated = true
+      this.twoFactorPending = false
+      this.tempToken = null
+      this.tempUser = null
+
+      // Cookie efímera de sesión (se destruye automáticamente al cerrar el navegador)
+      const isSecure = process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
+      const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: isSecure })
+      sessionCookie.value = response.accessToken
+
+      const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: isSecure })
+      sessionIdCookie.value = response.session_id || ''
+
+      if (import.meta.client) {
+        sessionStorage.setItem('token', response.accessToken)
+        sessionStorage.setItem('session_id', response.session_id || '')
+        sessionStorage.setItem('user', JSON.stringify(response.user))
+        sessionStorage.removeItem('temp_2fa_token')
+        sessionStorage.removeItem('temp_2fa_user')
+        sessionStorage.removeItem('simulated_role')
+
+        // Limpiar residuo histórico de localStorage para evitar bypass
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        localStorage.removeItem('simulated_role')
+        localStorage.removeItem('feathers-jwt')
+        localStorage.removeItem('school_jwt')
+      }
+
+      return response
     },
 
     async verifyTwoFactor(code) {
-      try {
-        const config = useRuntimeConfig()
-        const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_2fa_token') : null)
-        if (!tempToken) {
-          throw new Error('Sesión de verificación 2FA no encontrada o expirada.')
-        }
-
-        const response = await $fetch(`${config.public.apiBase}/two-factor`, {
-          method: 'POST',
-          body: {
-            action: 'challenge',
-            temp_token: tempToken,
-            code
-          }
-        })
-
-        this.token = response.accessToken
-        this.sessionId = response.session_id || null
-        this.user = response.user
-        this.isAuthenticated = true
-        this.twoFactorPending = false
-        this.tempToken = null
-        this.tempUser = null
-
-        // Cookie efímera de sesión
-        const isSecure = process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
-        const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: isSecure })
-        sessionCookie.value = response.accessToken
-
-        const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: isSecure })
-        sessionIdCookie.value = response.session_id || ''
-
-        if (import.meta.client) {
-          sessionStorage.setItem('token', response.accessToken)
-          sessionStorage.setItem('session_id', response.session_id || '')
-          sessionStorage.setItem('user', JSON.stringify(response.user))
-          sessionStorage.removeItem('temp_2fa_token')
-          sessionStorage.removeItem('temp_2fa_user')
-          sessionStorage.removeItem('simulated_role')
-
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          localStorage.removeItem('simulated_role')
-          localStorage.removeItem('feathers-jwt')
-          localStorage.removeItem('school_jwt')
-        }
-
-        return response
-      } catch (error) {
-        throw error
+      const config = useRuntimeConfig()
+      const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_2fa_token') : null)
+      if (!tempToken) {
+        throw new Error('Sesión de verificación 2FA no encontrada o expirada.')
       }
+
+      const response = await $fetch(`${config.public.apiBase}/two-factor`, {
+        method: 'POST',
+        body: {
+          action: 'challenge',
+          temp_token: tempToken,
+          code
+        }
+      })
+
+      this.token = response.accessToken
+      this.sessionId = response.session_id || null
+      this.user = response.user
+      this.isAuthenticated = true
+      this.twoFactorPending = false
+      this.tempToken = null
+      this.tempUser = null
+
+      // Cookie efímera de sesión
+      const isSecure = process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
+      const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: isSecure })
+      sessionCookie.value = response.accessToken
+
+      const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: isSecure })
+      sessionIdCookie.value = response.session_id || ''
+
+      if (import.meta.client) {
+        sessionStorage.setItem('token', response.accessToken)
+        sessionStorage.setItem('session_id', response.session_id || '')
+        sessionStorage.setItem('user', JSON.stringify(response.user))
+        sessionStorage.removeItem('temp_2fa_token')
+        sessionStorage.removeItem('temp_2fa_user')
+        sessionStorage.removeItem('simulated_role')
+
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        localStorage.removeItem('simulated_role')
+        localStorage.removeItem('feathers-jwt')
+        localStorage.removeItem('school_jwt')
+      }
+
+      return response
     },
 
     cancelTwoFactor() {
@@ -231,7 +223,8 @@ export const useAuthStore = defineStore('auth', {
 
       try {
         const config = useRuntimeConfig()
-        const response = await $fetch(`${config.public.apiBase}/authentication`, {
+        const apiUrl = (import.meta.server && config.apiBaseInternal) ? config.apiBaseInternal : config.public.apiBase
+        const response = await $fetch(`${apiUrl}/authentication`, {
           method: 'GET',
           timeout: 10000,
           headers: {

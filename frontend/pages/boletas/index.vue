@@ -990,7 +990,6 @@ const saveReportCard = async () => {
       return
     }
 
-    const code = `SL-BOL-2026-${String(reportCards.value.length + 1).padStart(3, '0')}`
     const defaultSubjects = [
       { subject_name: 'Matemáticas', score: 19, letter: 'A', observations: 'Excelente' },
       { subject_name: 'Castellano y Literatura', score: 18, letter: 'A', observations: 'Muy bueno' },
@@ -1002,7 +1001,6 @@ const saveReportCard = async () => {
     const payload = {
       ...modalForm.value,
       final_letter: getLetterFromScore(modalForm.value.final_average),
-      verification_code: code,
       status: 'emitida',
       issue_date: new Date().toISOString().split('T')[0],
       subject_grades: JSON.stringify(defaultSubjects)

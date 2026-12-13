@@ -451,7 +451,10 @@ const api = useApi()
 const { activeStudent, isCarlos, isMaria } = useActiveStudent()
 
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || '')
-const canManage = computed(() => ['admin', 'control_estudio', 'coordinator', 'teacher'].includes(currentRole.value))
+// Los permisos de gestión deben coincidir con el backend: publicar,
+// editar y retirar circulares está reservado a la dirección,
+// control de estudios y coordinación pedagógica.
+const canManage = computed(() => ['admin', 'control_estudio', 'coordinator'].includes(currentRole.value))
 const isParent = computed(() => currentRole.value === 'parent')
 
 // State

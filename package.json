@@ -11,6 +11,14 @@
     "start": "cd backend && PORT=3031 npm start",
     "migrate": "cd backend && npm run migrate",
     "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install",
+    "lint": "eslint frontend backend tests --ext .js,.vue,.ts --ignore-pattern \"**/node_modules/**\" --ignore-pattern \"frontend/.nuxt/**\" --ignore-pattern \"frontend/.output/**\" --ignore-pattern \"backend/storage/**\" --ignore-pattern \"backend/public/**\" --ignore-pattern \"playwright-report/**\"",
+    "test": "npm run test:unit",
+    "test:unit": "npm run test:unit:backend && npm run test:unit:frontend",
+    "test:unit:backend": "cd backend && npm run test:unit",
+    "test:unit:frontend": "cd frontend && npm run test:unit",
+    "verify:schema": "node backend/scripts/verify-schema.js",
+    "dump:schema": "./scripts/dump-schema.sh",
+    "seed:sample": "cd backend && npx knex seed:run --specific 001_sample_data.js",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:slow": "SLOWMO=900 playwright test --headed",
@@ -19,6 +27,13 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
-    "concurrently": "^8.2.0"
+    "@typescript-eslint/eslint-plugin": "^8.72.2",
+    "@typescript-eslint/parser": "^8.72.2",
+    "concurrently": "^8.2.0",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-nuxt": "^4.0.0",
+    "eslint-plugin-vue": "^9.33.0",
+    "prettier": "^3.10.1"
   }
 }

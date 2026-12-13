@@ -2,6 +2,7 @@ const { KnexService } = require('@feathersjs/knex')
 const { BadRequest } = require('@feathersjs/errors')
 const bcrypt = require('bcryptjs')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { buildTemporaryPassword } = require('../lib/password-policy')
 
 const ALLOWED_TEACHER_COLUMNS = new Set([
   'user_id', 'institution_id', 'employee_id', 'first_name', 'middle_name', 'last_name',
@@ -107,9 +108,7 @@ class TeachersService extends KnexService {
       if (existingUser) {
         userId = existingUser.id
       } else {
-        const rawInitialPass = data.national_id || employee_id || 'SantaLuisa2026*'
-        const cleanInitialPass = String(rawInitialPass).replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-        const initialPass = cleanInitialPass.length >= 4 ? cleanInitialPass : 'SantaLuisa2026*'
+        const initialPass = buildTemporaryPassword(data.national_id || employee_id)
         const hash = await bcrypt.hash(initialPass, 10)
         const newUser = await db('school.users').insert({
           institution_id: data.institution_id || 1,

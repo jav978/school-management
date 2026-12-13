@@ -1,6 +1,10 @@
 const crypto = require('crypto')
 const bcrypt = require('bcryptjs')
 const { BadRequest } = require('@feathersjs/errors')
+const { assertValidPassword, buildTemporaryPassword } = require('../lib/password-policy')
+const { sendMail, buildPasswordResetEmail } = require('../lib/mailer')
+
+const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex')
 
 class PasswordResetService {
   setup(app) {
@@ -71,8 +75,7 @@ class PasswordResetService {
         // Provisionar cuenta institucional si se localizó la ficha
         if (teacherRecord) {
           const userEmail = teacherRecord.email_personal || `${(teacherRecord.employee_id || 'prof').toLowerCase()}@santaluisa.edu.ve`
-          const cleanId = String(teacherRecord.national_id || national_id || teacherRecord.employee_id || 'SantaLuisa2026*').replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-          const initialPass = cleanId.length >= 4 ? cleanId : 'SantaLuisa2026*'
+          const initialPass = buildTemporaryPassword(teacherRecord.national_id || national_id || teacherRecord.employee_id)
           const hash = await bcrypt.hash(initialPass, 10)
 
           const [created] = await db('school.users').insert({
@@ -93,8 +96,7 @@ class PasswordResetService {
           await db('school.teachers').where({ id: teacherRecord.id }).update({ user_id: created.id, updated_at: db.fn.now() })
         } else if (parentRecord) {
           const userEmail = parentRecord.email_primary || `rep_${(parentRecord.id_number || parentRecord.national_id || 'padre').replace(/[^0-9a-zA-Z]/g, '')}@santaluisa.edu.ve`
-          const cleanId = String(parentRecord.id_number || parentRecord.national_id || national_id || 'SantaLuisa2026*').replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-          const initialPass = cleanId.length >= 4 ? cleanId : 'SantaLuisa2026*'
+          const initialPass = buildTemporaryPassword(parentRecord.id_number || parentRecord.national_id || national_id)
           const hash = await bcrypt.hash(initialPass, 10)
 
           const [created] = await db('school.users').insert({
@@ -141,11 +143,8 @@ class PasswordResetService {
         }
       }
 
-      // Normalizar cédula o clave por defecto
-      let cleanId = String(idToUse || '').replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-      if (!cleanId || cleanId.length < 4) {
-        cleanId = 'SantaLuisa2026*'
-      }
+      // Normalizar cédula o clave por defecto a una clave temporal válida
+      const cleanId = buildTemporaryPassword(idToUse)
 
       const passwordHash = await bcrypt.hash(cleanId, 10)
 
@@ -189,25 +188,32 @@ class PasswordResetService {
       .first()
 
     if (user) {
-      const token = crypto.randomBytes(32).toString('hex')
+      const rawToken = crypto.randomBytes(32).toString('hex')
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000) // 15 minutos
 
       await db('school.users')
         .where({ id: user.id })
         .update({
-          reset_token: token,
+          reset_token: hashToken(rawToken),
           reset_token_exp: expiresAt,
           updated_at: db.fn.now()
         })
 
-      console.log(`[PASSWORD RESET] Token generado para ${cleanEmail}: ${token} (Expira: ${expiresAt.toISOString()})`)
-      
-      // En un entorno de producción con servicio de correo SMTP configurado se despacha el email.
-      // Retornamos también el token_preview en caso de que estemos en demostración institucional.
-      return {
-        success: true,
-        message: 'Si el correo electrónico se encuentra registrado en el sistema, recibirá las instrucciones para restablecer su contraseña.',
-        reset_token: token // Para facilitar validación y pruebas directas
+      const baseUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '')
+      const resetUrl = `${baseUrl}/auth/reset-password?token=${rawToken}`
+      const emailContent = buildPasswordResetEmail({
+        name: user.first_name || user.username,
+        email: cleanEmail,
+        resetUrl
+      })
+
+      try {
+        const delivery = await sendMail({ to: cleanEmail, ...emailContent })
+        if (!delivery.sent) {
+          console.warn('[PASSWORD RESET] Servicio de correo no configurado; no se envió el enlace.')
+        }
+      } catch (err) {
+        console.error('[PASSWORD RESET] Error al enviar el correo de recuperación:', err.message)
       }
     }
 
@@ -226,7 +232,7 @@ class PasswordResetService {
 
     const db = this.app.get('knexClient')
     const user = await db('school.users')
-      .where({ reset_token: token, is_deleted: false })
+      .where({ reset_token: hashToken(token), is_deleted: false })
       .andWhere('reset_token_exp', '>', db.fn.now())
       .first()
 
@@ -249,13 +255,15 @@ class PasswordResetService {
     if (!token) {
       throw new BadRequest('El token de recuperación es requerido.')
     }
-    if (!password || password.length < 6) {
-      throw new BadRequest('La nueva contraseña debe tener al menos 6 caracteres.')
+    if (!password) {
+      throw new BadRequest('La nueva contraseña es requerida.')
     }
+    assertValidPassword(password)
 
     const db = this.app.get('knexClient')
+    const tokenHash = hashToken(token)
     const user = await db('school.users')
-      .where({ reset_token: token, is_deleted: false })
+      .where({ reset_token: tokenHash, is_deleted: false })
       .andWhere('reset_token_exp', '>', db.fn.now())
       .first()
 
@@ -265,9 +273,10 @@ class PasswordResetService {
 
     const passwordHash = await bcrypt.hash(password, 10)
 
-    // Actualizar contraseña y limpiar token
-    await db('school.users')
-      .where({ id: user.id })
+    // Actualizar contraseña y limpiar token en un solo paso atómico
+    const consumed = await db('school.users')
+      .where({ id: user.id, reset_token: tokenHash })
+      .andWhere('reset_token_exp', '>', db.fn.now())
       .update({
         password_hash: passwordHash,
         password_changed_at: db.fn.now(),
@@ -277,6 +286,11 @@ class PasswordResetService {
         locked_until: null,
         updated_at: db.fn.now()
       })
+      .returning('id')
+
+    if (!consumed || consumed.length === 0) {
+      throw new BadRequest('El token de recuperación es inválido o ha expirado.')
+    }
 
     // Revocar todas las sesiones activas anteriores del usuario
     await db('school.user_sessions')

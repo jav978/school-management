@@ -18,6 +18,7 @@
 
       <div class="flex items-center gap-3 w-full sm:w-auto">
         <button 
+          v-if="canCreate"
           data-testid="create-planning-btn"
           @click="openModal()" 
           type="button"
@@ -328,6 +329,7 @@
 
             <!-- Editar (Lápiz amarillo con ayuda contextual) -->
             <button 
+              v-if="canEdit(plan)"
               data-testid="edit-planning-btn"
               @click="editPlan(plan)"
               class="p-2 text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-xl transition-all cursor-pointer border border-transparent hover:border-amber-500/30"
@@ -340,6 +342,7 @@
 
             <!-- Eliminar (Papelera roja con ayuda contextual) -->
             <button 
+              v-if="canDelete(plan)"
               data-testid="delete-planning-btn"
               @click="openDeleteModal(plan)"
               class="p-2 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-all cursor-pointer border border-transparent hover:border-rose-500/30"
@@ -469,12 +472,15 @@
                     </label>
                     <select 
                       v-model="form.teacher_id" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      :disabled="isTeacher"
+                      :class="isTeacher ? 'opacity-70 bg-slate-100 dark:bg-white/5 cursor-not-allowed' : 'cursor-pointer'"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option v-for="t in teachersList" :key="t.id" :value="t.id">
                         {{ t.first_name ? `${t.first_name} ${t.last_name}` : t.name }}
                       </option>
                     </select>
+                    <p v-if="isTeacher" class="text-[10px] text-slate-400 mt-1">Autoría vinculada a tu perfil docente en sesión.</p>
                   </div>
 
                   <!-- Materia * -->
@@ -584,6 +590,7 @@
                       Estado del Plan
                     </label>
                     <select 
+                      v-if="canApprove"
                       v-model="form.status" 
                       class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
@@ -591,6 +598,13 @@
                       <option value="aprobada">Aprobada</option>
                       <option value="finalizada">Finalizada</option>
                     </select>
+                    <div 
+                      v-else
+                      class="px-3.5 py-2.5 text-xs bg-slate-100 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 font-semibold flex items-center justify-between"
+                    >
+                      <span class="capitalize">{{ form.status || 'borrador' }}</span>
+                      <span class="text-[10px] text-amber-500 font-bold uppercase">Sujeto a Coordinación</span>
+                    </div>
                   </div>
                 </div>
 
@@ -1248,14 +1262,43 @@
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const api = useApi()
 const toast = useToast()
+const authStore = useAuthStore()
+
+const userRole = computed(() => authStore.user?.role || '')
+const isStaff = computed(() => ['admin', 'control_estudio', 'coordinator'].includes(userRole.value))
+const isTeacher = computed(() => userRole.value === 'teacher')
 
 const plannings = ref([])
 const teachersList = ref([])
 const subjectsList = ref([])
 const studentsList = ref([])
+
+const currentTeacher = computed(() => {
+  if (!isTeacher.value) return null
+  const uId = authStore.user?.id
+  const uEmail = authStore.user?.email
+  return teachersList.value.find(t => (uId && t.user_id === uId) || (uEmail && t.email_personal === uEmail)) || null
+})
+const currentTeacherId = computed(() => currentTeacher.value?.id || null)
+
+const canCreate = computed(() => isStaff.value || isTeacher.value)
+const canApprove = computed(() => isStaff.value)
+
+const canEdit = (plan) => {
+  if (isStaff.value) return true
+  if (isTeacher.value && currentTeacherId.value && plan.teacher_id === currentTeacherId.value) return true
+  return false
+}
+
+const canDelete = (plan) => {
+  if (isStaff.value) return true
+  if (isTeacher.value && currentTeacherId.value && plan.teacher_id === currentTeacherId.value && plan.status === 'borrador') return true
+  return false
+}
 
 const loading = ref(true)
 const saving = ref(false)
@@ -1559,7 +1602,7 @@ const openModal = () => {
   activeTab.value = 'general'
   formErrors.value = {}
   form.value = {
-    teacher_id: teachersList.value[0]?.id || 1,
+    teacher_id: (isTeacher.value && currentTeacherId.value) ? currentTeacherId.value : (teachersList.value[0]?.id || 1),
     subject_id: subjectsList.value[0]?.id || 1,
     academic_year: '2025-2026',
     period: '1er lapso',
@@ -1623,10 +1666,22 @@ const savePlan = async () => {
     return
   }
 
+  if (form.value.status === 'aprobada' && totalEvaluationWeight.value !== 100) {
+    activeTab.value = 'evaluation'
+    toast.error(`Para aprobar la planificación, el plan de evaluación debe sumar exactamente el 100% (suma actual: ${totalEvaluationWeight.value}%)`)
+    return
+  }
+
+  if (totalEvaluationWeight.value > 100) {
+    activeTab.value = 'evaluation'
+    toast.error(`La ponderación total no puede superar el 100% (suma actual: ${totalEvaluationWeight.value}%)`)
+    return
+  }
+
   saving.value = true
   try {
     const payload = {
-      teacher_id: Number(form.value.teacher_id) || 1,
+      teacher_id: (isTeacher.value && currentTeacherId.value) ? currentTeacherId.value : (Number(form.value.teacher_id) || 1),
       subject_id: Number(form.value.subject_id) || 1,
       academic_year: form.value.academic_year || '2025-2026',
       period: form.value.period || '1er lapso',
@@ -1638,7 +1693,7 @@ const savePlan = async () => {
       weekly_planning: JSON.stringify(form.value.weekly_planning || []),
       general_objectives: JSON.stringify(form.value.general_objectives?.filter(Boolean) || []),
       evaluation_plan: JSON.stringify(form.value.evaluation_plan || []),
-      status: form.value.status || 'borrador'
+      status: isTeacher.value ? 'borrador' : (form.value.status || 'borrador')
     }
 
     if (isEditing.value) {

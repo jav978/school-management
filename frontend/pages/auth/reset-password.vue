@@ -75,9 +75,9 @@
                 v-model="newPassword"
                 type="password"
                 required
-                minlength="6"
+                minlength="8"
                 class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm transition-all"
-                placeholder="Mínimo 6 caracteres"
+                placeholder="Mínimo 8 caracteres, letras y números"
               />
             </div>
 
@@ -89,7 +89,7 @@
                 v-model="confirmPassword"
                 type="password"
                 required
-                minlength="6"
+                minlength="8"
                 class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm transition-all"
                 placeholder="Repite la contraseña"
               />
@@ -175,8 +175,18 @@ const handleResetPassword = async () => {
     return
   }
 
-  if (newPassword.value.length < 6) {
-    submitError.value = 'La contraseña debe tener al menos 6 caracteres.'
+  if (newPassword.value.length < 8) {
+    submitError.value = 'La contraseña debe tener al menos 8 caracteres.'
+    return
+  }
+
+  if (!/^[A-Za-z0-9]+$/.test(newPassword.value)) {
+    submitError.value = 'La contraseña solo puede contener letras y números, sin espacios ni símbolos.'
+    return
+  }
+
+  if (!/[A-Za-z]/.test(newPassword.value) || !/[0-9]/.test(newPassword.value)) {
+    submitError.value = 'La contraseña debe incluir al menos una letra y un número.'
     return
   }
 

@@ -70,7 +70,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
       '/reports': ['admin', 'control_estudio', 'coordinator', 'teacher'],
       '/feedback': ['admin', 'control_estudio', 'coordinator'],
       '/idcards': ['admin', 'control_estudio', 'coordinator'],
-      '/finance': ['admin', 'parent'],
+      '/finance': ['admin', 'control_estudio', 'parent'],
       '/documentation': ['admin', 'control_estudio', 'coordinator'],
       '/settings': ['admin'],
       '/users': ['admin'],

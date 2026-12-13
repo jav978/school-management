@@ -60,7 +60,7 @@ test.describe('Módulo 17: Comunicación y Cartelera de Avisos - Verificación T
     await expect(page.locator('[data-testid="announcement-title-input"]')).not.toBeVisible()
 
     // Verificación en la UI (tarjeta visible)
-    const card = page.locator('[data-testid="announcement-card"]', { hasText: TEST_TITLE })
+    const card = page.locator('[data-testid="announcement-card"]', { hasText: TEST_TITLE }).first()
     await expect(card).toBeVisible({ timeout: 10000 })
     await expect(card.locator('[data-testid="announcement-priority-badge"]')).toContainText('Urgente')
     await expect(card).toContainText('Destacado')

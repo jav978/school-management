@@ -66,6 +66,9 @@ services:
       DATABASE_URL: "postgresql://postgres:postgres@db:5432/school_management"
       JWT_SECRET: "school-management-secret-key"
       PORT: 3030
+    volumes:
+      - ./backend:/usr/src/app
+      - /usr/src/app/node_modules
     depends_on:
       - db
     networks:
@@ -81,6 +84,14 @@ services:
       - "3000:3000"
     environment:
       API_BASE: "http://localhost:3030"
+      NUXT_PUBLIC_API_BASE: "http://localhost:3030"
+      API_BASE_INTERNAL: "http://backend:3030"
+      PORT: 3000
+      HOST: "0.0.0.0"
+    volumes:
+      - ./frontend:/usr/src/app
+      - /usr/src/app/node_modules
+      - /usr/src/app/.nuxt
     depends_on:
       - backend
     networks:
