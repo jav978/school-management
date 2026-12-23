@@ -55,7 +55,7 @@
     </div>
 
     <!-- Toolbar Filters & Template Switcher (print:hidden) -->
-    <div class="bg-white dark:bg-[#170f33] border border-slate-100 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
+    <div class="bg-white dark:bg-[#111827] border border-slate-100 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
       <div class="flex flex-wrap items-center gap-4 w-full sm:w-auto">
         <!-- Selector de Plantilla de Diseño -->
         <div class="flex items-center gap-2">
@@ -124,7 +124,7 @@
         v-for="card in filteredCards" 
         :key="card.id"
         data-testid="id-card-item"
-        class="bg-white dark:bg-[#170f33] p-3.5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-sm print:p-0 print:border-none print:shadow-none single-card-wrapper"
+        class="bg-white dark:bg-[#111827] p-3.5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-sm print:p-0 print:border-none print:shadow-none single-card-wrapper"
       >
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4 print:hidden border-b border-slate-100 dark:border-white/10 pb-3">
           <div>
@@ -494,7 +494,7 @@
           <form @submit.prevent="saveCard" class="flex-1 flex flex-col min-h-0">
             <div class="flex-1 overflow-y-auto min-h-0 p-6 space-y-4">
               <!-- Opcional: Selección rápida de persona registrada según el rol -->
-              <div v-if="!isEditingCard && sourcePeople.length" class="p-3.5 bg-slate-50 dark:bg-[#110926] rounded-2xl border border-slate-200/80 dark:border-white/10 space-y-1.5">
+              <div v-if="!isEditingCard && sourcePeople.length" class="p-3.5 bg-slate-50 dark:bg-[#0F172A] rounded-2xl border border-slate-200/80 dark:border-white/10 space-y-1.5">
                 <div class="flex items-center justify-between">
                   <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     {{ sourcePeopleLabel }}
@@ -523,7 +523,7 @@
                     required 
                     data-testid="input-card-recipient-name"
                     :placeholder="cardForm.recipient_type === 'estudiante' ? 'Ej: Valentina Mendoza' : 'Ej: Prof. Marcos Paredes'"
-                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
                   />
                 </div>
                 <div class="min-w-0">
@@ -533,7 +533,7 @@
                     required 
                     data-testid="input-card-recipient-id"
                     :placeholder="cardForm.recipient_type === 'estudiante' ? 'Ej: V-33123456 o EST-001' : 'Ej: V-14567890'"
-                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono" 
+                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono" 
                   />
                 </div>
               </div>
@@ -545,7 +545,7 @@
                     v-model="cardForm.recipient_type"
                     @change="onRecipientTypeChange"
                     data-testid="select-card-recipient-type"
-                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
                   >
                     <option value="estudiante">Estudiante</option>
                     <option value="profesor">Profesor / Docente</option>
@@ -559,7 +559,7 @@
                     v-model="cardForm.position" 
                     data-testid="input-card-position"
                     :placeholder="cardForm.recipient_type === 'estudiante' ? '1er Año Sección A' : (cardForm.recipient_type === 'profesor' ? 'Docente de Ciencias' : 'Personal Institucional')"
-                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
                   />
                 </div>
               </div>
@@ -570,7 +570,7 @@
                   <input 
                     v-model="cardForm.blood_type" 
                     placeholder="O+, A+, B+, etc."
-                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
                   />
                 </div>
                 <div class="min-w-0">
@@ -578,7 +578,7 @@
                   <input 
                     v-model="cardForm.emergency_phone" 
                     placeholder="+58 414 123 4567"
-                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+                    class="w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
                   />
                 </div>
               </div>
@@ -591,7 +591,7 @@
             </div>
 
             <!-- Modal Footer Actions -->
-            <div class="p-4 bg-slate-50 dark:bg-[#110926] border-t border-slate-200 dark:border-white/10 flex justify-end gap-3">
+            <div class="p-4 bg-slate-50 dark:bg-[#0F172A] border-t border-slate-200 dark:border-white/10 flex justify-end gap-3">
               <button 
                 type="button" 
                 @click="isModalOpen = false" 
@@ -884,7 +884,7 @@
           </div>
 
           <!-- Batch Modal Footer -->
-          <div class="p-4 bg-slate-50 dark:bg-[#110926] border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div class="p-4 bg-slate-50 dark:bg-[#0F172A] border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
             <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
               Seleccionados para impresión: <strong class="text-brand-purple dark:text-brand-gold">{{ selectedBatchIds.length }}</strong>
             </span>

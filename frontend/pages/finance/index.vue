@@ -453,7 +453,7 @@
         @click.self="closeModal"
       >
         <div 
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-up"
           :style="modalSpatialStyle"
         >
           <!-- Institutional Header Banner -->
@@ -742,7 +742,7 @@
           </form>
 
           <!-- Elevated Standard Footer -->
-          <div class="px-6 py-4 border-t border-slate-200 dark:border-white/10 bg-slate-50/95 dark:bg-[#110926]/95 flex items-center justify-end gap-3 flex-shrink-0 shadow-xs">
+          <div class="px-6 py-4 border-t border-slate-200 dark:border-white/10 bg-slate-50/95 dark:bg-[#0F172A]/95 flex items-center justify-end gap-3 flex-shrink-0 shadow-xs">
             <button
               @click="closeModal"
               type="button"
@@ -778,7 +778,7 @@
         @click.self="isDeleteModalOpen = false"
       >
         <div 
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md overflow-hidden flex flex-col max-h-[85vh] transition-all animate-scale-up text-center"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md overflow-hidden flex flex-col max-h-[85vh] transition-all animate-scale-up text-center"
           :style="modalSpatialStyle"
         >
           <div class="p-6">
@@ -796,7 +796,7 @@
           </div>
 
           <!-- Permanent Sticky Footer -->
-          <div class="px-6 py-4 border-t border-slate-100 dark:border-white/10 bg-slate-50/95 dark:bg-[#110926]/95 flex items-center justify-center gap-3 flex-shrink-0">
+          <div class="px-6 py-4 border-t border-slate-100 dark:border-white/10 bg-slate-50/95 dark:bg-[#0F172A]/95 flex items-center justify-center gap-3 flex-shrink-0">
             <button
               @click="isDeleteModalOpen = false"
               type="button"
@@ -839,7 +839,7 @@
         @click.self="closeReceiptViewer"
       >
         <div 
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-up"
           :style="modalSpatialStyle"
         >
           <!-- Institutional Header Banner -->
@@ -932,7 +932,7 @@
           </div>
 
           <!-- Sticky Footer Actions: Admin verification actions + Close -->
-          <div class="px-6 py-4 border-t border-slate-200 dark:border-white/10 bg-slate-50/95 dark:bg-[#110926]/95 flex flex-wrap items-center justify-between gap-2 flex-shrink-0 shadow-xs">
+          <div class="px-6 py-4 border-t border-slate-200 dark:border-white/10 bg-slate-50/95 dark:bg-[#0F172A]/95 flex flex-wrap items-center justify-between gap-2 flex-shrink-0 shadow-xs">
             <!-- Left: Download or View Original -->
             <a 
               :href="selectedReceiptPayment?.receipt_image_url" 

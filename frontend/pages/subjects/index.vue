@@ -111,7 +111,7 @@
           :class="[
             activeGradeTab === tab.id
               ? 'bg-brand-primary text-white font-bold shadow-md shadow-brand-primary/25 border-brand-primary scale-[1.02]'
-              : 'bg-white dark:bg-[#170f33] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5',
+              : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5',
             'flex-1 min-w-fit px-3.5 sm:px-4 py-2 rounded-xl border text-xs flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer font-medium snap-start flex-shrink-0 active:scale-95'
           ]"
         >
@@ -158,7 +158,7 @@
             data-testid="subject-search-input"
             type="text" 
             placeholder="Buscar materia por nombre o código..." 
-            class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all"
+            class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all"
           />
         </div>
 
@@ -168,7 +168,7 @@
           <select 
             v-model="filterDepartment"
             data-testid="subject-department-filter"
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
           >
             <option value="">Todos los departamentos</option>
             <option v-for="dept in departmentsList" :key="dept" :value="dept">{{ dept }}</option>
@@ -177,7 +177,7 @@
           <!-- Teacher Select -->
           <select 
             v-model="filterTeacher"
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
           >
             <option value="">Todos los profesores</option>
             <option v-for="t in teachersList" :key="t" :value="t">{{ t }}</option>
@@ -191,7 +191,7 @@
             v-else
             v-model="filterLevel"
             data-testid="subject-level-filter"
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
           >
             <option value="">Todos los niveles</option>
             <option value="media">Media / Bachillerato</option>
@@ -200,10 +200,10 @@
           </select>
 
           <!-- View Mode Toggle (Grid / Table) -->
-          <div class="flex items-center bg-slate-100 dark:bg-[#110926] p-1 rounded-xl border border-slate-200 dark:border-white/10">
+          <div class="flex items-center bg-slate-100 dark:bg-[#0F172A] p-1 rounded-xl border border-slate-200 dark:border-white/10">
             <button 
               @click="switchViewMode('grid')" 
-              :class="[viewMode === 'grid' ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer']"
+              :class="[viewMode === 'grid' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer']"
               title="Vista en cuadrícula"
             >
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -212,7 +212,7 @@
             </button>
             <button 
               @click="switchViewMode('table')" 
-              :class="[viewMode === 'table' ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer']"
+              :class="[viewMode === 'table' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer']"
               title="Vista en lista / tabla"
             >
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -371,7 +371,7 @@
     <div v-else-if="viewMode === 'table'" class="glass-card rounded-2xl overflow-hidden shadow-sm">
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs sm:text-sm">
-          <thead class="bg-slate-50/80 dark:bg-[#110926] text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-slate-100 dark:border-white/10">
+          <thead class="bg-slate-50/80 dark:bg-[#0F172A] text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-slate-100 dark:border-white/10">
             <tr>
               <th class="py-3.5 px-4 sm:px-6">Código / Materia</th>
               <th class="py-3.5 px-4">Tipo Curricular</th>
@@ -464,7 +464,7 @@
       >
         <div 
           data-testid="subject-modal"
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
         >
           <!-- Institutional Header Banner -->
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
@@ -516,7 +516,7 @@
                       placeholder="Ej: MAT-M, CNAT-M" 
                       :class="[
                         formErrors.code ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono uppercase transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono uppercase transition-all'
                       ]"
                     />
                     <p v-if="formErrors.code" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -536,7 +536,7 @@
                       placeholder="Ej: Matemática, Ciencias Naturales" 
                       :class="[
                         formErrors.name ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
                       ]"
                     />
                     <p v-if="formErrors.name" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -554,7 +554,7 @@
                     <select 
                       v-model="form.grade_level" 
                       data-testid="subject-level-select"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="1er Año">1er Año (Media General)</option>
                       <option value="2do Año">2do Año (Media General)</option>
@@ -574,7 +574,7 @@
                     </label>
                     <select 
                       v-model="form.is_elective" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option :value="false">🏛️ Oficial del MPPE</option>
                       <option :value="true">⭐ Opcional / Electiva</option>
@@ -593,7 +593,7 @@
                         :class="[
                           form.is_active 
                             ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs' 
-                            : 'bg-slate-50 dark:bg-[#110926] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
+                            : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
                           'p-2 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer'
                         ]"
                       >
@@ -605,7 +605,7 @@
                         :class="[
                           !form.is_active 
                             ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-400 font-bold shadow-xs' 
-                            : 'bg-slate-50 dark:bg-[#110926] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
+                            : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
                           'p-2 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer'
                         ]"
                       >
@@ -635,7 +635,7 @@
                       type="text" 
                       placeholder="Ej: Ciencias Naturales y Exactas" 
                       list="departments-datalist"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                     <datalist id="departments-datalist">
                       <option v-for="d in departmentsList" :key="d" :value="d" />
@@ -650,7 +650,7 @@
                     <select 
                       v-model="form.teacher_name" 
                       data-testid="subject-teacher-select"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer font-medium"
                     >
                       <option value="">Seleccionar profesor (Opcional)</option>
                       <option v-for="teacher in teachersList" :key="teacher" :value="teacher">{{ teacher }}</option>
@@ -670,7 +670,7 @@
                       type="number" 
                       min="1" 
                       max="30"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                   </div>
 
@@ -686,7 +686,7 @@
                       min="0" 
                       max="20"
                       placeholder="0" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                   </div>
                 </div>
@@ -709,7 +709,7 @@
                     data-testid="subject-prerequisites-input"
                     type="text" 
                     placeholder="Ej: Matemática I, Física Básica (Opcional)" 
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                   />
                 </div>
 
@@ -723,7 +723,7 @@
                     data-testid="subject-description-input"
                     rows="3" 
                     placeholder="Descripción curricular y propósitos formativos de la asignatura en la U.E Santa Luisa..." 
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all resize-none"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all resize-none"
                   ></textarea>
                 </div>
               </div>
@@ -731,7 +731,7 @@
             </div>
 
             <!-- Sticky Modal Footer -->
-            <div class="flex-shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#110926] border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3">
+            <div class="flex-shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#0F172A] border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3">
               <button 
                 type="button" 
                 @click="closeModal" 
@@ -770,7 +770,7 @@
         class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs"
         @click.self="closeDeleteModal"
       >
-        <div class="bg-white dark:bg-[#170f33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up">
+        <div class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up">
           <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/50 dark:border-rose-900/40 text-rose-500 flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
             ⚠️
           </div>
@@ -782,7 +782,7 @@
             Estás a punto de eliminar <strong class="text-slate-900 dark:text-white">"{{ subjectToDelete?.name }}"</strong> ({{ subjectToDelete?.code }}).
           </p>
 
-          <div class="mt-3 p-3 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 text-left">
+          <div class="mt-3 p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 text-left">
             ℹ️ <strong>Nota Institucional:</strong> Se recomienda mantener la materia como "Inactiva" si existen calificaciones históricas o evaluaciones vinculadas.
           </div>
 

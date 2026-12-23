@@ -97,7 +97,7 @@
             data-testid="staff-search-input"
             type="text" 
             placeholder="Buscar por nombre, cédula, cargo, departamento o código..."
-            class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all"
+            class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all"
           />
           <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -109,7 +109,7 @@
           <select 
             v-model="selectedDepartment" 
             data-testid="staff-department-filter"
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
           >
             <option value="">Todos los Departamentos</option>
             <option v-for="dept in departmentsList" :key="dept" :value="dept">{{ dept }}</option>
@@ -118,7 +118,7 @@
           <select 
             v-model="selectedType" 
             data-testid="staff-type-filter"
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
           >
             <option value="">Todos los Roles</option>
             <option value="administrativo">Administrativo</option>
@@ -129,7 +129,7 @@
           <select 
             v-model="selectedStatus" 
             data-testid="staff-status-filter"
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer"
           >
             <option value="">Todos los Estados</option>
             <option value="activo">Activos</option>
@@ -322,7 +322,7 @@
       >
         <div 
           data-testid="staff-modal"
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
         >
           <!-- Institutional Header Banner -->
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
@@ -373,7 +373,7 @@
                       placeholder="STF-001"
                       :class="[
                         formErrors.staff_id ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all'
                       ]"
                     />
                     <p v-if="formErrors.staff_id" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -393,7 +393,7 @@
                       placeholder="V-12345678"
                       :class="[
                         formErrors.id_card ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all'
                       ]"
                     />
                     <p v-if="formErrors.id_card" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -409,7 +409,7 @@
                     <select 
                       v-model="form.staff_type" 
                       data-testid="staff-type-select"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="administrativo">Administrativo</option>
                       <option value="profesional">Profesional</option>
@@ -426,7 +426,7 @@
                       v-model="form.hire_date" 
                       data-testid="staff-hire-date-input"
                       type="date" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all font-sans"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all font-sans"
                     />
                   </div>
                 </div>
@@ -443,7 +443,7 @@
                       :class="[
                         form.status === 'activo' 
                           ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs' 
-                          : 'bg-slate-50 dark:bg-[#110926] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
+                          : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
                         'p-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer'
                       ]"
                     >
@@ -455,7 +455,7 @@
                       :class="[
                         form.status === 'licencia' 
                           ? 'bg-sky-500/15 border-sky-500 text-sky-700 dark:text-sky-400 font-bold shadow-xs' 
-                          : 'bg-slate-50 dark:bg-[#110926] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
+                          : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
                         'p-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer'
                       ]"
                     >
@@ -467,7 +467,7 @@
                       :class="[
                         form.status === 'inactivo' 
                           ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-400 font-bold shadow-xs' 
-                          : 'bg-slate-50 dark:bg-[#110926] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
+                          : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-white/10 text-slate-500 hover:border-slate-300',
                         'p-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer'
                       ]"
                     >
@@ -503,7 +503,7 @@
                       placeholder="Ej. Elena María"
                       :class="[
                         formErrors.first_name ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
                       ]"
                     />
                     <p v-if="formErrors.first_name" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -523,7 +523,7 @@
                       placeholder="Ej. Vargas Mendoza"
                       :class="[
                         formErrors.last_name ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
                       ]"
                     />
                     <p v-if="formErrors.last_name" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -542,7 +542,7 @@
                       v-model="form.date_of_birth" 
                       data-testid="staff-dob-input"
                       type="date" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all font-sans"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all font-sans"
                     />
                   </div>
 
@@ -553,7 +553,7 @@
                     <select 
                       v-model="form.gender" 
                       data-testid="staff-gender-select"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="">No especificado</option>
                       <option value="femenino">Femenino</option>
@@ -575,7 +575,7 @@
                       placeholder="Ej. Coordinador de Servicios / Asistente Administrativo"
                       :class="[
                         formErrors.position ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all'
                       ]"
                     />
                     <p v-if="formErrors.position" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -595,7 +595,7 @@
                         data-testid="staff-department-input"
                         type="text" 
                         placeholder="Ej. Control de Estudios, Mantenimiento..."
-                        class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                        class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                       />
                       <datalist id="institutional-departments">
                         <option value="Control de Estudios y Evaluación" />
@@ -634,7 +634,7 @@
                       data-testid="staff-email-input"
                       type="email" 
                       placeholder="correo@santaluisa.edu.ve"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                   </div>
 
@@ -648,7 +648,7 @@
                       data-testid="staff-phone-input"
                       type="text" 
                       placeholder="+58 414 123 4567"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                   </div>
                 </div>
@@ -661,7 +661,7 @@
                     </label>
                     <select 
                       v-model="form.blood_type" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="O+">O Positivo (O+)</option>
                       <option value="O-">O Negativo (O-)</option>
@@ -683,7 +683,7 @@
                       v-model="form.emergency_contact" 
                       type="text" 
                       placeholder="Ej. Carmen Vargas (Esposa)"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                   </div>
 
@@ -696,7 +696,7 @@
                       v-model="form.emergency_phone" 
                       type="text" 
                       placeholder="+58 412 987 6543"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                   </div>
                 </div>
@@ -710,7 +710,7 @@
                     v-model="form.address_line1" 
                     type="text" 
                     placeholder="Ej. Av. San Martín, Calle Los Andes, Casa N° 12, Caracas"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                   />
                 </div>
               </div>
@@ -727,7 +727,7 @@
                   class="p-4 rounded-2xl border transition-all"
                   :class="form.create_user_account 
                     ? 'bg-purple-500/5 dark:bg-purple-950/20 border-purple-500/30' 
-                    : 'bg-slate-50 dark:bg-[#110926] border-slate-200 dark:border-white/10'"
+                    : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-white/10'"
                 >
                   <div class="flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
@@ -800,7 +800,7 @@
                           data-testid="staff-user-password-input"
                           :type="showPassword ? 'text' : 'password'" 
                           :placeholder="form.user_id ? 'Dejar en blanco para conservar contraseña actual' : 'Ej. SantaLuisa.2026!*'"
-                          class="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all"
+                          class="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all"
                         />
                         <button 
                           type="button" 
@@ -815,7 +815,7 @@
                 </div>
 
                 <!-- Carnet Status Info Box -->
-                <div class="p-3.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-2xl flex items-center justify-between gap-3 text-xs">
+                <div class="p-3.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-2xl flex items-center justify-between gap-3 text-xs">
                   <div class="flex items-center gap-2.5">
                     <span class="text-xl">🪪</span>
                     <div>
@@ -841,7 +841,7 @@
             </div>
 
             <!-- Sticky Fixed Modal Footer -->
-            <div class="flex-shrink-0 px-6 py-4 bg-slate-50/95 dark:bg-[#110926]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3 shadow-xs">
+            <div class="flex-shrink-0 px-6 py-4 bg-slate-50/95 dark:bg-[#0F172A]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3 shadow-xs">
               <button 
                 type="button" 
                 @click="closeModal" 
@@ -882,7 +882,7 @@
       >
         <div 
           data-testid="staff-delete-modal"
-          class="bg-white dark:bg-[#170f33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
         >
           <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-brand-gold flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
             ⚠️
@@ -891,7 +891,7 @@
           <p class="text-xs text-slate-500 dark:text-slate-300 mt-2 leading-relaxed">
             Se dará de baja laboral/operativa a <strong>{{ personToDelete?.first_name }} {{ personToDelete?.last_name }}</strong> ({{ personToDelete?.staff_id }}).
           </p>
-          <div class="mt-3 p-3 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 text-left">
+          <div class="mt-3 p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 text-left">
             ℹ️ <strong>Conservación de Datos:</strong> Todos los registros laborales, asistencias y antecedentes se conservarán intactos en la base de datos. Podrás reactivar este miembro en cualquier momento.
           </div>
           <div class="flex items-center justify-center gap-3 mt-6">

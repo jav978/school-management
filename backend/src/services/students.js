@@ -1,6 +1,7 @@
 const { KnexService } = require('@feathersjs/knex')
 const { BadRequest } = require('@feathersjs/errors')
 const { authenticateHook, restrictToAdmin, restrictToRoles } = require('../hooks/auth')
+const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
 
 const VALID_BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown']
 
@@ -178,11 +179,15 @@ module.exports = function (app) {
       find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
       get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
       create: [restrictToRoles('admin', 'control_estudio')],
-      update: [restrictToRoles('admin', 'control_estudio')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'teacher')],
-      remove: [restrictToRoles('admin', 'control_estudio')]
+      update: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')],
+      patch: [restrictToRoles('admin', 'control_estudio', 'teacher'), capturePreviousState('students')],
+      remove: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')]
     },
     after: {
+      create: [recordAuditLog('students')],
+      update: [recordAuditLog('students')],
+      patch: [recordAuditLog('students')],
+      remove: [recordAuditLog('students')],
       all: [
         context => {
           const enrich = s => {

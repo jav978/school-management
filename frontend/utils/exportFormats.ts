@@ -66,12 +66,12 @@ export function exportToExcel(options: ExportOptions) {
   <Style ss:ID="HeaderTitle">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
    <Font ss:FontName="Calibri" ss:Size="14" ss:Bold="1" ss:Color="#FFFFFF"/>
-   <Interior ss:Color="#281470" ss:Pattern="Solid"/>
+   <Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="SubTitle">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
    <Font ss:FontName="Calibri" ss:Size="10" ss:Italic="1" ss:Color="#F8FAFC"/>
-   <Interior ss:Color="#3E229C" ss:Pattern="Solid"/>
+   <Interior ss:Color="#1D4ED8" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="MetaLabel">
    <Font ss:FontName="Calibri" ss:Size="9" ss:Bold="1" ss:Color="#475569"/>
@@ -84,12 +84,12 @@ export function exportToExcel(options: ExportOptions) {
   <Style ss:ID="TableHeader">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
    <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#281470"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1E3A8A"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
     <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
    </Borders>
-   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#281470"/>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#1E3A8A"/>
    <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="TableCell">
@@ -213,7 +213,7 @@ export function exportToWord(options: ExportOptions) {
   }
 
   let tableHeaderHtml = columns.map(c => `
-    <th style="background-color: #281470; color: #ffffff; padding: 8px 10px; font-size: 11px; text-align: left; border: 1px solid #1e114f;">
+    <th style="background-color: #1E3A8A; color: #ffffff; padding: 8px 10px; font-size: 11px; text-align: left; border: 1px solid #1e114f;">
       ${escapeXml(c.label)}
     </th>
   `).join('')
@@ -249,13 +249,13 @@ export function exportToWord(options: ExportOptions) {
     </head>
     <body>
       <!-- Membrete Institucional -->
-      <table style="width: 100%; border-bottom: 2px solid #281470; padding-bottom: 12px; margin-bottom: 16px; border: none;">
+      <table style="width: 100%; border-bottom: 2px solid #1E3A8A; padding-bottom: 12px; margin-bottom: 16px; border: none;">
         <tr>
           <td style="border: none; vertical-align: middle;">
             <p style="font-size: 9px; text-transform: uppercase; color: #64748b; margin: 0; font-weight: bold;">
               REPÚBLICA BOLIVARIANA DE VENEZUELA • MPPE
             </p>
-            <h1 style="font-size: 16px; color: #281470; font-weight: bold; margin: 2px 0;">
+            <h1 style="font-size: 16px; color: #1E3A8A; font-weight: bold; margin: 2px 0;">
               ${escapeXml(institutionName)}
             </h1>
             <p style="font-size: 10px; color: #475569; margin: 0;">

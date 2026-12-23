@@ -13,7 +13,7 @@
           </div>
         </div>
 
-        <div class="flex flex-col md:flex-row items-center justify-between p-5 bg-slate-50 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-6">
+        <div class="flex flex-col md:flex-row items-center justify-between p-5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-6">
           <!-- Sello Preview Visualizer -->
           <div class="flex items-center gap-5">
             <div class="relative flex-shrink-0">
@@ -130,7 +130,7 @@
           <div 
             v-for="(sig, idx) in signaturesList" 
             :key="idx"
-            class="p-4 bg-slate-50 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-2xl flex flex-col justify-between space-y-3"
+            class="p-4 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl flex flex-col justify-between space-y-3"
           >
             <!-- Header of Signer Card -->
             <div>

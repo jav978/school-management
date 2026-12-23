@@ -5,7 +5,7 @@
       class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
       @click.self="$emit('close')"
     >
-      <div class="bg-white dark:bg-[#170f33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-up">
+      <div class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-up">
         
         <!-- Header -->
         <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-slate-50/70 dark:bg-white/5">
@@ -113,7 +113,7 @@
                   max="20"
                   v-model.number="minGrade"
                   data-testid="input-batch-min-grade"
-                  class="w-full px-3 py-2 bg-white dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl font-mono font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/40"
+                  class="w-full px-3 py-2 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl font-mono font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/40"
                 />
               </div>
 
@@ -126,7 +126,7 @@
                   max="20"
                   v-model.number="maxGrade"
                   data-testid="input-batch-max-grade"
-                  class="w-full px-3 py-2 bg-white dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl font-mono font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/40"
+                  class="w-full px-3 py-2 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl font-mono font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/40"
                 />
               </div>
 
@@ -134,7 +134,7 @@
                 <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Filtrar Grado / Año</label>
                 <select 
                   v-model="selectedGradeLevel"
-                  class="w-full px-3 py-2 bg-white dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/40 cursor-pointer"
+                  class="w-full px-3 py-2 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/40 cursor-pointer"
                 >
                   <option value="all">Todos los Grados</option>
                   <option value="1er Año">1er Año de Educación Media General</option>
@@ -236,7 +236,7 @@
               <span class="text-[11px] font-bold text-slate-500">Fecha de Emisión:</span>
               <input 
                 v-model="issueDate" 
-                class="px-2.5 py-1 text-xs bg-white dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-lg text-slate-800 dark:text-slate-100 font-medium"
+                class="px-2.5 py-1 text-xs bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-lg text-slate-800 dark:text-slate-100 font-medium"
               />
             </div>
           </div>
@@ -324,7 +324,7 @@
                     <td class="p-2.5" @click.stop>
                       <select 
                         v-model="cand.cert_type"
-                        class="px-2 py-1 text-[11px] bg-white dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-lg font-medium text-slate-800 dark:text-slate-200"
+                        class="px-2 py-1 text-[11px] bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-lg font-medium text-slate-800 dark:text-slate-200"
                       >
                         <option value="excelencia_academica">Excelencia Académica</option>
                         <option value="mejor_promedio">Mejor Promedio</option>
@@ -347,7 +347,7 @@
         </div>
 
         <!-- Footer -->
-        <div class="px-6 py-4 bg-slate-50/95 dark:bg-[#110926]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3 shadow-xs">
+        <div class="px-6 py-4 bg-slate-50/95 dark:bg-[#0F172A]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3 shadow-xs">
           <div class="text-xs text-slate-500 font-medium">
             <strong class="text-amber-600 dark:text-amber-400">{{ selectedCandidates.length }}</strong> diplomas listos para generar
           </div>

@@ -215,7 +215,7 @@
     </div>
 
     <!-- Student Attendance Roster Card -->
-    <div class="bg-white dark:bg-[#170f33] border border-slate-100 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden">
+    <div class="bg-white dark:bg-[#111827] border border-slate-100 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden">
       <!-- Card Subheader with Filter and Search -->
       <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50 dark:bg-white/5">
         <div class="relative flex-1 max-w-md">
@@ -459,7 +459,7 @@
         <div 
           v-for="student in filteredStudents" 
           :key="'mob-att-' + student.id"
-          class="p-4 space-y-3 bg-white dark:bg-[#170f33] transition-colors"
+          class="p-4 space-y-3 bg-white dark:bg-[#111827] transition-colors"
         >
           <!-- Student Header -->
           <div class="flex items-center justify-between gap-2.5">

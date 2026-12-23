@@ -284,45 +284,67 @@ async function restoreBackup(db, filename, adminUser, password) {
   let restoredTablesCount = 0
   let totalRestoredRecords = 0
 
+  // Inspect writable columns (skip PostgreSQL GENERATED ALWAYS columns) & serial PKs
+  const colRows = await db('information_schema.columns')
+    .where({ table_schema: 'school' })
+    .select('table_name', 'column_name', 'data_type', 'is_generated', 'column_default')
+
+  const writableCols = {}
+  const jsonCols = {}
+  const serialTables = new Set()
+  for (const r of colRows) {
+    if (r.is_generated === 'ALWAYS') continue
+    if (!writableCols[r.table_name]) writableCols[r.table_name] = new Set()
+    writableCols[r.table_name].add(r.column_name)
+    if (r.data_type === 'jsonb' || r.data_type === 'json') {
+      if (!jsonCols[r.table_name]) jsonCols[r.table_name] = new Set()
+      jsonCols[r.table_name].add(r.column_name)
+    }
+    if (r.column_name === 'id' && r.column_default && r.column_default.includes('nextval')) {
+      serialTables.add(r.table_name)
+    }
+  }
+
   await db.transaction(async trx => {
     // Suppress triggers and FK constraints during restore
     await trx.raw("SET session_replication_role = 'replica';")
 
     try {
       const dumpData = backupPayload.data
-      const tableNames = Object.keys(dumpData)
+      const tableNames = Object.keys(dumpData).filter(t => writableCols[t])
 
       // A. Truncate tables present in dump
       for (const t of tableNames) {
-        try {
-          await trx.raw(`TRUNCATE TABLE school.${trx.client.customFormatter ? trx.client.customFormatter(t) : t} CASCADE;`)
-        } catch (tErr) {
-          console.warn(`[Backups] Notice truncating school.${t}:`, tErr.message)
-        }
+        await trx.raw(`TRUNCATE TABLE school."${t}" CASCADE;`)
       }
 
       // B. Insert rows table by table
       for (const t of tableNames) {
         const rows = dumpData[t]
         if (Array.isArray(rows) && rows.length > 0) {
-          // Batch insert in chunks of 500 to avoid query size limits
-          const CHUNK_SIZE = 500
-          for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
-            const chunk = rows.slice(i, i + CHUNK_SIZE)
-            await trx(`school.${t}`).insert(chunk)
+          const valid = writableCols[t]
+          const jCols = jsonCols[t] || new Set()
+          const sanitized = rows.map(row => {
+            const clean = {}
+            for (const [k, v] of Object.entries(row)) {
+              if (!valid.has(k)) continue
+              clean[k] = (jCols.has(k) && v !== null && typeof v === 'object') ? JSON.stringify(v) : v
+            }
+            return clean
+          })
+          const CHUNK_SIZE = 200
+          for (let i = 0; i < sanitized.length; i += CHUNK_SIZE) {
+            await trx(`school.${t}`).insert(sanitized.slice(i, i + CHUNK_SIZE))
           }
           restoredTablesCount++
-          totalRestoredRecords += rows.length
+          totalRestoredRecords += sanitized.length
         }
 
-        // Reset sequence if table has serial 'id'
-        try {
+        if (serialTables.has(t)) {
           await trx.raw(`
             SELECT setval(pg_get_serial_sequence('school.${t}', 'id'), COALESCE(MAX(id), 1))
-            FROM school.${t};
+            FROM school."${t}";
           `)
-        } catch (seqErr) {
-          // Some tables have UUID or lack serial sequence; ignore safely
         }
       }
 

@@ -19,7 +19,7 @@
         <button 
           @click="navigateTo('/students/enrollment-form')" 
           type="button"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white dark:bg-[#170f33] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-800 dark:text-slate-100 font-bold py-2.5 px-4 rounded-2xl text-xs sm:text-sm shadow-xs border border-slate-200 dark:border-white/10 active:scale-[0.98] transition-all cursor-pointer"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-800 dark:text-slate-100 font-bold py-2.5 px-4 rounded-2xl text-xs sm:text-sm shadow-xs border border-slate-200 dark:border-white/10 active:scale-[0.98] transition-all cursor-pointer"
         >
           <span>📄</span>
           <span>{{ $t('enrollmentFormBtn', 'Planilla de Matrícula') }}</span>
@@ -114,7 +114,7 @@
           v-model="search"
           type="text" 
           :placeholder="$t('searchStudentPlaceholder', 'Buscar por nombre, cédula o matrícula...')" 
-          class="w-full pl-10 pr-4 py-2 bg-slate-100 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+          class="w-full pl-10 pr-4 py-2 bg-slate-100 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
         />
       </div>
 
@@ -122,7 +122,7 @@
         <!-- Grade Filter -->
         <select 
           v-model="filterGrade"
-          class="w-full sm:w-auto px-3 py-2 bg-slate-100 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+          class="w-full sm:w-auto px-3 py-2 bg-slate-100 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
         >
           <option value="">{{ $t('allGrades', 'Todos los Grados') }}</option>
           <option v-for="g in availableGrades" :key="g" :value="g">{{ g }}</option>
@@ -131,7 +131,7 @@
         <!-- Status Filter -->
         <select 
           v-model="filterStatus"
-          class="w-full sm:w-auto px-3 py-2 bg-slate-100 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+          class="w-full sm:w-auto px-3 py-2 bg-slate-100 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
         >
           <option value="">{{ $t('allStatuses', 'Todos los Estados') }}</option>
           <option value="active">{{ $t('actives', 'Activos') }}</option>
@@ -139,10 +139,10 @@
         </select>
 
         <!-- View Switcher -->
-        <div class="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start bg-slate-100 dark:bg-[#110926] p-1 rounded-xl border border-slate-200/80 dark:border-white/10">
+        <div class="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start bg-slate-100 dark:bg-[#0F172A] p-1 rounded-xl border border-slate-200/80 dark:border-white/10">
           <button 
             @click="viewMode = 'grid'" 
-            :class="[viewMode === 'grid' ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold shadow-xs font-bold' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer flex-1 sm:flex-none flex items-center justify-center']"
+            :class="[viewMode === 'grid' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold shadow-xs font-bold' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer flex-1 sm:flex-none flex items-center justify-center']"
             :title="$t('gridView', 'Vista en tarjetas')"
           >
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -151,7 +151,7 @@
           </button>
           <button 
             @click="viewMode = 'table'" 
-            :class="[viewMode === 'table' ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold shadow-xs font-bold' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer flex-1 sm:flex-none flex items-center justify-center']"
+            :class="[viewMode === 'table' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold shadow-xs font-bold' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200', 'p-1.5 rounded-lg transition-all cursor-pointer flex-1 sm:flex-none flex items-center justify-center']"
             :title="$t('tableView', 'Vista en tabla')"
           >
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -353,7 +353,7 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="border-b border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-[#110926] text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+            <tr class="border-b border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-[#0F172A] text-slate-400 text-[10px] font-bold uppercase tracking-wider">
               <th class="py-3.5 pl-5">{{ $t('studentNameCol', 'Estudiante') }}</th>
               <th class="py-3.5 px-4">{{ $t('studentIdCol', 'Matrícula ID') }}</th>
               <th class="py-3.5 px-4">{{ $t('gradeSectionCol', 'Grado & Sección') }}</th>
@@ -440,7 +440,7 @@
     <Teleport to="body">
       <div 
         v-if="showDrawer" 
-        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#0c081e]/80 backdrop-blur-xs overflow-y-auto"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#0B1120]/80 backdrop-blur-xs overflow-y-auto"
         @click.self="closeDrawer"
       >
         <!-- Modal Container: Centered with bounded max-height -->
@@ -474,7 +474,7 @@
           </div>
 
           <!-- Drawer Navigation Tabs -->
-          <div class="px-6 py-2.5 bg-slate-50 dark:bg-[#110926] border-b border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto flex-shrink-0 scrollbar-none">
+          <div class="px-6 py-2.5 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto flex-shrink-0 scrollbar-none">
             <button 
               v-for="tab in drawerTabs" 
               :key="tab.id"
@@ -482,7 +482,7 @@
               type="button"
               :class="[
                 activeTab === tab.id 
-                  ? 'bg-white dark:bg-[#1b1145] text-brand-primary dark:text-white font-bold shadow-xs border border-slate-200 dark:border-white/15' 
+                  ? 'bg-white dark:bg-[#111827] text-brand-primary dark:text-white font-bold shadow-xs border border-slate-200 dark:border-white/15' 
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 border border-transparent',
                 'px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap'
               ]"
@@ -509,7 +509,7 @@
                       type="text" 
                       placeholder="Ej: EST-2026-1001" 
                       :class="[
-                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all',
+                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all',
                         errors.student_id ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10'
                       ]"
                     />
@@ -524,7 +524,7 @@
                     <input 
                       v-model="form.admission_date" 
                       type="date" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
                     />
                   </div>
 
@@ -536,7 +536,7 @@
                     <select 
                       v-model="form.grade" 
                       :class="[
-                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer',
+                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer',
                         errors.grade ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10'
                       ]"
                     >
@@ -552,7 +552,7 @@
                     </label>
                     <select 
                       v-model="form.section" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
                     >
                       <option value="A">Sección A</option>
                       <option value="B">Sección B</option>
@@ -568,7 +568,7 @@
                     </label>
                     <select 
                       v-model="form.status" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
                     >
                       <option value="active">Activo (Cursante)</option>
                       <option value="inactive">Inactivo / En Reserva</option>
@@ -582,7 +582,7 @@
                     </label>
                     <select 
                       v-model="form.scholarship" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
                     >
                       <option :value="false">Sin beca (Regular)</option>
                       <option :value="true">Becado</option>
@@ -599,7 +599,7 @@
                     v-model="form.notes" 
                     rows="2"
                     placeholder="Detalles sobre historial previo, colegios anteriores, etc."
-                    class="w-full px-3.5 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                    class="w-full px-3.5 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                   ></textarea>
                 </div>
               </div>
@@ -617,7 +617,7 @@
                       type="text" 
                       placeholder="Ej: Alejandro" 
                       :class="[
-                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all',
+                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all',
                         errors.first_name ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10'
                       ]"
                     />
@@ -633,7 +633,7 @@
                       v-model="form.middle_name" 
                       type="text" 
                       placeholder="Ej: José" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                     />
                   </div>
 
@@ -647,7 +647,7 @@
                       type="text" 
                       placeholder="Ej: Paredes Mendoza" 
                       :class="[
-                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all',
+                        'w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all',
                         errors.last_name ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10'
                       ]"
                     />
@@ -663,7 +663,7 @@
                       v-model="form.national_id" 
                       type="text" 
                       placeholder="Ej: V-32.456.789" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                     />
                   </div>
 
@@ -675,7 +675,7 @@
                     <input 
                       v-model="form.date_of_birth" 
                       type="date" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
                     />
                   </div>
 
@@ -686,7 +686,7 @@
                     </label>
                     <select 
                       v-model="form.gender" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
                     >
                       <option value="male">Masculino</option>
                       <option value="female">Femenino</option>
@@ -703,7 +703,7 @@
                       v-model="form.phone_mobile" 
                       type="tel" 
                       placeholder="Ej: 0414-1234567" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                     />
                   </div>
 
@@ -716,7 +716,7 @@
                       v-model="form.email_personal" 
                       type="email" 
                       placeholder="alumno@ejemplo.com" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                     />
                   </div>
                 </div>
@@ -730,7 +730,7 @@
                     v-model="form.address_line1" 
                     type="text" 
                     placeholder="Calle, avenida, edificio o urbanización" 
-                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                   />
                 </div>
               </div>
@@ -745,7 +745,7 @@
                     </label>
                     <select 
                       v-model="form.blood_type" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer font-mono text-xs"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer font-mono text-xs"
                     >
                       <option value="O+">O Positivo (O+)</option>
                       <option value="O-">O Negativo (O-)</option>
@@ -768,7 +768,7 @@
                       v-model="form.doctor_phone" 
                       type="tel" 
                       placeholder="Ej: 0412-5551234" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                     />
                   </div>
                 </div>
@@ -782,7 +782,7 @@
                     v-model="form.allergies" 
                     type="text" 
                     placeholder="Ej: Penicilina, mariscos, polen (o 'Ninguna')" 
-                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                   />
                 </div>
 
@@ -795,7 +795,7 @@
                     v-model="form.medical_conditions" 
                     rows="2"
                     placeholder="Ej: Asma bronquial, rinitis alérgica, etc."
-                    class="w-full px-3.5 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                    class="w-full px-3.5 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                   ></textarea>
                 </div>
 
@@ -808,7 +808,7 @@
                     v-model="form.medications" 
                     type="text" 
                     placeholder="Ej: Salbutamol inhalador si presenta crisis" 
-                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                   />
                 </div>
               </div>
@@ -825,7 +825,7 @@
                       v-model="form.emergency_contact_name" 
                       type="text" 
                       placeholder="Ej: María Mendoza" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                     />
                   </div>
 
@@ -836,7 +836,7 @@
                     </label>
                     <select 
                       v-model="form.emergency_contact_rel" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all cursor-pointer"
                     >
                       <option value="Madre">Madre</option>
                       <option value="Padre">Padre</option>
@@ -856,7 +856,7 @@
                       v-model="form.emergency_contact_phone" 
                       type="tel" 
                       placeholder="Ej: 0424-9876543" 
-                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
+                      class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all"
                     />
                   </div>
                 </div>
@@ -896,8 +896,8 @@
 
     <!-- SOFT DELETE / INACTIVATION CONFIRMATION MODAL -->
     <Teleport to="body">
-      <div v-if="studentToDisable" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0c081e]/80 backdrop-blur-xs">
-        <div class="relative w-full max-w-md bg-white dark:bg-[#1b1145] border border-amber-400/40 shadow-2xl rounded-3xl p-6 text-center animate-fade-in">
+      <div v-if="studentToDisable" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0B1120]/80 backdrop-blur-xs">
+        <div class="relative w-full max-w-md bg-white dark:bg-[#111827] border border-amber-400/40 shadow-2xl rounded-3xl p-6 text-center animate-fade-in">
           <div class="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-center mx-auto text-2xl mb-4 text-amber-600 dark:text-brand-gold shadow-inner">
             ⚠️
           </div>

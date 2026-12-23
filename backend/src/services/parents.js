@@ -234,6 +234,47 @@ class ParentsService extends KnexService {
       version: 1
     }
 
+    // Upsert deduplication by national_id / id_number when requested (prevents duplicate parents on enrollment-form re-saves)
+    if (data.upsert && (nationalId || idNumber)) {
+      const existingParent = await db('school.parents')
+        .where({ is_deleted: false })
+        .andWhere(function () {
+          if (nationalId) this.where('national_id', nationalId)
+          if (idNumber) this.orWhere('id_number', idNumber)
+        })
+        .first()
+
+      if (existingParent) {
+        const [updatedParent] = await db('school.parents')
+          .where({ id: existingParent.id })
+          .update({
+            first_name: data.first_name ? data.first_name.trim() : existingParent.first_name,
+            last_name: data.last_name ? data.last_name.trim() : existingParent.last_name,
+            phone_mobile: data.phone_mobile || existingParent.phone_mobile,
+            occupation: data.occupation || existingParent.occupation,
+            employer: data.employer || existingParent.employer,
+            education_level: data.education_level || existingParent.education_level,
+            photo_url: data.photo_url || existingParent.photo_url,
+            updated_at: new Date()
+          })
+          .returning('*')
+
+        if (data.student_id) {
+          await db('school.student_parents')
+            .insert({
+              student_id: Number(data.student_id),
+              parent_id: existingParent.id,
+              relationship: relationship || 'Representante',
+              is_primary: true
+            })
+            .onConflict(['student_id', 'parent_id'])
+            .ignore()
+            .catch(() => {})
+        }
+        return updatedParent
+      }
+    }
+
     const [inserted] = await db('school.parents').insert(payload).returning('*')
 
     // If student_id is provided, link them

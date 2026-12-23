@@ -1,6 +1,6 @@
 import { useAuthStore } from '~/stores/auth'
 
-export default defineNuxtRouteMiddleware(async (to, from) => {
+export default defineNuxtRouteMiddleware(async (to) => {
   const authStore = useAuthStore()
 
   // Bypass middleware for server API routes and uploads
@@ -13,26 +13,23 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     await authStore.checkAuth()
   }
 
-  const isPublicRoute = 
-    to.path === '/auth/login' || 
+  const isPublicRoute =
+    to.path === '/auth/login' ||
     to.path === '/auth/forgot-password' ||
     to.path === '/auth/reset-password' ||
     to.path === '/auth/onboarding' ||
     to.path === '/auth/callback' ||
-    to.path === '/auth/2fa-challenge' || 
-    to.path === '/404' || 
+    to.path === '/auth/2fa-challenge' ||
+    to.path === '/404' ||
     to.path.startsWith('/verificar-boleta') ||
     to.path.startsWith('/supplies')
 
-  // Root redirect: '/' -> '/dashboard' if logged in, else '/auth/login'
+  // Root redirect
   if (to.path === '/') {
-    if (authStore.isLoggedIn) {
-      return navigateTo('/dashboard')
-    }
-    return navigateTo('/auth/login')
+    return navigateTo(authStore.isLoggedIn ? '/dashboard' : '/auth/login')
   }
 
-  // 1. If 2FA challenge is currently pending, lock user exclusively to the 2FA challenge page
+  // 1. Lock pending 2FA users exclusively to challenge screen
   if (authStore.is2FAPending) {
     if (to.path !== '/auth/2fa-challenge') {
       return navigateTo('/auth/2fa-challenge')
@@ -40,7 +37,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     return
   }
 
-  // 2. If user is NOT logged in and attempts to access any private route, redirect to login
+  // 2. Redirect unauthenticated users from private routes
   if (!authStore.isLoggedIn) {
     if (!isPublicRoute) {
       return navigateTo(`/auth/login?redirect=${encodeURIComponent(to.fullPath)}`)
@@ -48,35 +45,39 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     return
   }
 
-  // 3. If user IS logged in and tries to go to login or 2FA challenge, send to dashboard
-  if (authStore.isLoggedIn) {
-    if (to.path === '/auth/login' || to.path === '/auth/2fa-challenge') {
+  // 3. Redirect authenticated users away from auth pages
+  if (to.path === '/auth/login' || to.path === '/auth/2fa-challenge') {
+    return navigateTo('/dashboard')
+  }
+
+  // 4. Synchronized RBAC Matrix (matches Sidebar.vue & backend service hooks)
+  const userRole = authStore.userRole || 'student'
+  if (userRole === 'admin') return
+
+  const restrictedRoutes: Record<string, string[]> = {
+    '/students': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+    '/teachers': ['admin', 'control_estudio', 'coordinator'],
+    '/staff': ['admin', 'control_estudio', 'coordinator'],
+    '/parents': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+    '/classrooms': ['admin', 'control_estudio', 'coordinator'],
+    '/academic-years': ['admin', 'control_estudio', 'coordinator'],
+    '/planning': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+    '/exams': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+    '/certificates': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+    '/idcards': ['admin', 'control_estudio', 'coordinator'],
+    '/reports': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+    '/finance': ['admin', 'control_estudio', 'coordinator', 'parent'],
+    '/feedback': ['admin', 'control_estudio', 'coordinator'],
+    '/documentation': ['admin', 'control_estudio', 'coordinator'],
+    '/audit-logs': ['admin', 'control_estudio', 'coordinator'],
+    '/settings': ['admin', 'coordinator'],
+    '/users': ['admin'],
+    '/backups': ['admin']
+  }
+
+  for (const [routePrefix, allowedRoles] of Object.entries(restrictedRoutes)) {
+    if (to.path.startsWith(routePrefix) && !allowedRoles.includes(userRole)) {
       return navigateTo('/dashboard')
-    }
-
-    // 4. Role-Based Access Control (RBAC) Matrix
-    const userRole = authStore.userRole || 'student'
-
-    const restrictedRoutes: Record<string, string[]> = {
-      '/teachers': ['admin', 'coordinator', 'control_estudio'],
-      '/staff': ['admin', 'coordinator', 'control_estudio'],
-      '/reports': ['admin', 'coordinator', 'control_estudio'],
-      '/academic-planning': ['admin', 'coordinator', 'teacher'],
-      '/classes': ['admin', 'coordinator', 'control_estudio', 'teacher'],
-      '/feedback': ['admin', 'coordinator', 'control_estudio'],
-      '/settings': ['admin'],
-      '/users': ['admin'],
-      '/backups': ['admin']
-    }
-
-    for (const [routePrefix, allowedRoles] of Object.entries(restrictedRoutes)) {
-      if (to.path.startsWith(routePrefix)) {
-        if (!allowedRoles.includes(userRole)) {
-          // Unauthorized role: redirect to safe dashboard
-          return navigateTo('/dashboard')
-        }
-      }
     }
   }
 })
-

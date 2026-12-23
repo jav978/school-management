@@ -1,5 +1,6 @@
 const { KnexService } = require('@feathersjs/knex')
 const { BadRequest, NotFound } = require('@feathersjs/errors')
+const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 
 class SystemFeedbackService extends KnexService {
   async find(params) {
@@ -172,4 +173,14 @@ module.exports = function (app) {
   }
 
   app.use('system-feedback', new SystemFeedbackService(options, app))
+
+  app.service('system-feedback').hooks({
+    before: {
+      find: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio')],
+      get: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio')],
+      create: [authenticateHook],
+      patch: [authenticateHook, restrictToRoles('admin', 'coordinator')],
+      remove: [authenticateHook, restrictToRoles('admin')]
+    }
+  })
 }

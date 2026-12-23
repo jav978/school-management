@@ -30,7 +30,7 @@
         <button
           @click="windowPrint"
           type="button"
-          class="inline-flex items-center justify-center gap-2 bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 font-bold py-2.5 px-4 rounded-2xl text-xs sm:text-sm shadow-xs transition-all cursor-pointer"
+          class="inline-flex items-center justify-center gap-2 bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 font-bold py-2.5 px-4 rounded-2xl text-xs sm:text-sm shadow-xs transition-all cursor-pointer"
           title="Imprimir horario oficial en 1 hoja horizontal"
         >
           <svg class="w-4 h-4 text-brand-purple dark:text-brand-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -156,17 +156,17 @@
       <!-- Administration / Teacher Controls -->
       <template v-else>
         <!-- Tabs Switcher: Por Sección vs. Por Profesor Especialista -->
-        <div class="flex items-center gap-1 bg-slate-100 dark:bg-[#110926] p-1 rounded-xl border border-slate-200 dark:border-white/10">
+        <div class="flex items-center gap-1 bg-slate-100 dark:bg-[#0F172A] p-1 rounded-xl border border-slate-200 dark:border-white/10">
           <button
             @click="viewMode = 'section'"
-            :class="viewMode === 'section' ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'"
+            :class="viewMode === 'section' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'"
             class="px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
           >
             <span>🏫 Por Grado / Sección</span>
           </button>
           <button
             @click="viewMode = 'specialist'"
-            :class="viewMode === 'specialist' ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'"
+            :class="viewMode === 'specialist' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'"
             class="px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
           >
             <span>👨‍🏫 Por Docente Especialista</span>
@@ -189,7 +189,7 @@
               <select
                 v-model="educationLevel"
                 @change="handleLevelChange"
-                class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-bold"
+                class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-bold"
               >
                 <option value="primaria">Primaria (1° a 6°)</option>
                 <option value="media">Media General (1er a 5to Año)</option>
@@ -198,13 +198,13 @@
               <!-- Grade selector -->
               <select
                 v-model="selectedGrade"
-                class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-semibold"
+                class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-semibold"
               >
                 <option v-for="g in currentGradesList" :key="g" :value="g">{{ g }}</option>
               </select>
 
               <!-- Section selector (Sección U y Sección A) -->
-              <div class="flex items-center bg-slate-100 dark:bg-[#110926] p-1 rounded-xl border border-slate-200 dark:border-white/10">
+              <div class="flex items-center bg-slate-100 dark:bg-[#0F172A] p-1 rounded-xl border border-slate-200 dark:border-white/10">
                 <button
                   @click="selectedSection = 'U'"
                   :class="selectedSection === 'U' ? 'bg-brand-primary text-white font-bold shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'"
@@ -227,7 +227,7 @@
           <template v-else>
             <select
               v-model="selectedTeacherId"
-              class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-semibold min-w-[200px]"
+              class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-semibold min-w-[200px]"
             >
               <option :value="null">Seleccionar Docente...</option>
               <option v-for="t in teachersList" :key="t.id" :value="t.id">
@@ -245,7 +245,7 @@
     <!-- ============================================================== -->
     <div class="md:hidden print:hidden space-y-4">
       <!-- Day Selector Pill Tabs -->
-      <div class="flex items-center gap-1.5 p-1.5 bg-slate-200/60 dark:bg-[#110926] rounded-2xl border border-slate-200 dark:border-white/10 overflow-x-auto scrollbar-none shadow-inner">
+      <div class="flex items-center gap-1.5 p-1.5 bg-slate-200/60 dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-white/10 overflow-x-auto scrollbar-none shadow-inner">
         <button
           v-for="day in weekDays"
           :key="day.id"
@@ -340,7 +340,7 @@
             </div>
 
             <!-- Unassigned Slot -->
-            <div v-else class="py-3 text-center border border-dashed border-slate-200 dark:border-white/10 rounded-xl bg-slate-50/50 dark:bg-[#110926]/30">
+            <div v-else class="py-3 text-center border border-dashed border-slate-200 dark:border-white/10 rounded-xl bg-slate-50/50 dark:bg-[#0F172A]/30">
               <p class="text-xs text-slate-400 font-medium italic">Sin materia asignada en este bloque</p>
               <button
                 v-if="canManage"
@@ -377,7 +377,7 @@
         <table class="w-full text-left border-collapse min-w-[760px] print:min-w-0 print:w-full">
           <!-- Day of the Week Columns -->
           <thead>
-            <tr class="bg-slate-50/80 dark:bg-[#110926] text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px] font-bold border-b border-slate-200 dark:border-white/10">
+            <tr class="bg-slate-50/80 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px] font-bold border-b border-slate-200 dark:border-white/10">
               <th class="p-3 w-36 text-center border-r border-slate-200 dark:border-white/10 schedule-time-col">Hora / Bloque</th>
               <th v-for="day in weekDays" :key="day.id" class="p-3 text-center border-r border-slate-200 dark:border-white/10 last:border-r-0">
                 <span class="block text-slate-900 dark:text-white font-extrabold text-xs sm:text-sm">{{ day.label }}</span>
@@ -404,7 +404,7 @@
               <!-- Standard Academic Block Row (45 mins) -->
               <tr v-else class="hover:bg-slate-50/50 dark:hover:bg-white/5 transition-colors">
                 <!-- Time Block Header -->
-                <td class="p-3 text-center font-mono font-bold text-slate-700 dark:text-slate-300 bg-slate-50/40 dark:bg-[#110926]/40 border-r border-slate-200 dark:border-white/10 schedule-time-col">
+                <td class="p-3 text-center font-mono font-bold text-slate-700 dark:text-slate-300 bg-slate-50/40 dark:bg-[#0F172A]/40 border-r border-slate-200 dark:border-white/10 schedule-time-col">
                   <div class="text-xs text-slate-900 dark:text-white font-extrabold">{{ slot.start }} - {{ slot.end }}</div>
                   <div class="text-[10px] text-brand-purple dark:text-brand-secondary font-bold">Bloque {{ slot.blockNum }} (45m)</div>
                 </td>
@@ -553,7 +553,7 @@
       >
         <div 
           data-testid="schedule-modal"
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
         >
           <!-- Institutional Header Banner -->
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
@@ -600,7 +600,7 @@
                     <select
                       data-testid="schedule-grade-select"
                       v-model="form.grade"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option v-for="g in [...primariaGrades, ...mediaGrades]" :key="g" :value="g">{{ g }}</option>
                     </select>
@@ -613,7 +613,7 @@
                     <select
                       data-testid="schedule-section-select"
                       v-model="form.section"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="U">Sección U (Única)</option>
                     </select>
@@ -629,7 +629,7 @@
                     <select
                       data-testid="schedule-day-select"
                       v-model="form.day_of_week"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option v-for="day in weekDays" :key="day.id" :value="day.id">{{ day.label }}</option>
                     </select>
@@ -644,7 +644,7 @@
                       data-testid="schedule-start-time-select"
                       v-model="form.start_time"
                       @change="updateEndTime"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono"
                     >
                       <option v-for="slot in activeAcademicSlots" :key="slot.start" :value="slot.start">
                         {{ slot.start }} - {{ slot.end }} (Bloque {{ slot.blockNum }})
@@ -670,7 +670,7 @@
                     v-model="form.subject_id"
                     :class="[
                       formErrors.subject_id ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                      'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium'
+                      'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium'
                     ]"
                   >
                     <option :value="null">Seleccionar Materia...</option>
@@ -702,7 +702,7 @@
                       v-model="form.teacher_id"
                       :class="[
                         formErrors.teacher_id ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium'
                       ]"
                     >
                       <option :value="null">Seleccionar Docente...</option>
@@ -723,7 +723,7 @@
                     <select
                       data-testid="schedule-classroom-select"
                       v-model="form.classroom_id"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option v-for="room in classroomsList" :key="room.id" :value="room.id">
                         {{ room.name || room.id }} ({{ room.room_number || room.id }})
@@ -736,7 +736,7 @@
             </div>
 
             <!-- Sticky Fixed Modal Footer -->
-            <div class="flex-shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#110926] border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3">
+            <div class="flex-shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#0F172A] border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3">
               <button
                 @click="closeModal"
                 type="button"
@@ -776,7 +776,7 @@
       >
         <div 
           data-testid="schedule-delete-modal"
-          class="bg-white dark:bg-[#170f33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
         >
           <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/50 dark:border-rose-900/40 text-rose-500 flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
             ⚠️

@@ -197,7 +197,7 @@
     </div>
 
     <!-- Table View (Desktop & Tablet: md+) -->
-    <div v-else-if="viewMode === 'table'" class="hidden md:block bg-white dark:bg-[#170f33] border border-slate-100 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden">
+    <div v-else-if="viewMode === 'table'" class="hidden md:block bg-white dark:bg-[#111827] border border-slate-100 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
@@ -318,7 +318,7 @@
       <div 
         v-for="grade in filteredGrades" 
         :key="'mob-' + grade.id"
-        class="bg-white dark:bg-[#170f33] border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col justify-between"
+        class="bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col justify-between"
       >
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-white/10">
           <div class="flex items-center gap-2 min-w-0">
@@ -468,7 +468,7 @@
         @click.self="closeModal"
       >
         <div 
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-scale-up"
           :style="modalSpatialStyle"
         >
           <!-- Institutional Header Banner -->
@@ -508,7 +508,7 @@
                   data-testid="select-grade-exam"
                   :disabled="isEditing"
                   required
-                  class="w-full bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:opacity-60 cursor-pointer"
+                  class="w-full bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:opacity-60 cursor-pointer"
                 >
                   <option v-for="exam in examsList" :key="exam.id" :value="exam.id">
                     {{ exam.title }} ({{ exam.subject_name || 'Materia' }})
@@ -526,7 +526,7 @@
                   data-testid="select-grade-student"
                   :disabled="isEditing"
                   required
-                  class="w-full bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:opacity-60 cursor-pointer"
+                  class="w-full bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:opacity-60 cursor-pointer"
                 >
                   <option v-for="student in studentsList" :key="student.id" :value="student.id">
                     {{ student.last_name }}, {{ student.first_name }} ({{ student.student_id || 'ALU' }})
@@ -549,7 +549,7 @@
                     max="100"
                     required
                     placeholder="Ej. 18.5"
-                    class="w-full bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                    class="w-full bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                   />
                 </div>
                 <div>
@@ -563,7 +563,7 @@
                     min="1"
                     max="100"
                     required
-                    class="w-full bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                    class="w-full bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                   />
                 </div>
               </div>
@@ -578,13 +578,13 @@
                   data-testid="input-grade-remarks"
                   rows="3"
                   placeholder="Comentarios sobre fortalezas o aspectos por reforzar..."
-                  class="w-full bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl p-3 text-xs sm:text-sm text-slate-850 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 resize-none"
+                  class="w-full bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl p-3 text-xs sm:text-sm text-slate-850 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 resize-none"
                 ></textarea>
               </div>
             </div>
 
             <!-- Elevated Standard Footer -->
-            <div class="flex-shrink-0 px-6 py-4 bg-slate-50/95 dark:bg-[#110926]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3 shadow-xs">
+            <div class="flex-shrink-0 px-6 py-4 bg-slate-50/95 dark:bg-[#0F172A]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3 shadow-xs">
               <button
                 @click="closeModal"
                 type="button"
@@ -620,7 +620,7 @@
         @click.self="isDeleteModalOpen = false"
       >
         <div 
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md overflow-hidden flex flex-col max-h-[85vh] transition-all animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md overflow-hidden flex flex-col max-h-[85vh] transition-all animate-scale-up"
           :style="modalSpatialStyle"
         >
           <div class="p-6 text-center">
@@ -639,7 +639,7 @@
           </div>
 
           <!-- Permanent Sticky Footer -->
-          <div class="px-6 py-4 border-t border-slate-100 dark:border-white/10 bg-slate-50/95 dark:bg-[#110926]/95 flex items-center justify-center gap-3 flex-shrink-0">
+          <div class="px-6 py-4 border-t border-slate-100 dark:border-white/10 bg-slate-50/95 dark:bg-[#0F172A]/95 flex items-center justify-center gap-3 flex-shrink-0">
             <button
               @click="isDeleteModalOpen = false"
               type="button"

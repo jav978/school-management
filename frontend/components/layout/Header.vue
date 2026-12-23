@@ -1,733 +1,443 @@
 <template>
-  <header class="bg-white/95 dark:bg-[#120b29]/95 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200/80 dark:border-white/10 transition-colors duration-200">
-    <div class="max-w-[1720px] mx-auto w-full flex items-center justify-between px-4 sm:px-6 lg:px-8 py-3 gap-4">
-      
-      <!-- Left: Mobile Menu & Clean Branding on mobile -->
-      <div class="flex items-center gap-2.5">
-        <button 
-          @click="$emit('toggle-sidebar')" 
-          type="button" 
-          class="lg:hidden w-10 h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-slate-100 active:scale-95 transition-all cursor-pointer flex items-center justify-center border border-slate-200/60 dark:border-white/10 shadow-xs"
-          title="Abrir menú"
+  <header class="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-sm sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1600px] mx-auto w-full h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
+      <!-- Left: Mobile menu toggle & logo -->
+      <div class="flex items-center gap-2.5 lg:hidden">
+        <button
+          type="button"
+          aria-label="Abrir menú"
+          @click="$emit('toggle-sidebar')"
+          class="w-9 h-9 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer"
         >
-          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+          <ui-icon name="menu" size="md" />
         </button>
-        <div class="lg:hidden w-10 h-10 rounded-xl bg-white dark:bg-white/10 p-1 border border-slate-200 dark:border-white/15 flex items-center justify-center flex-shrink-0 shadow-xs">
-          <img :src="resolvePhotoUrl(institution.logo_url) || '/logocolegio.png'" :alt="institution.name || 'U.E Santa Luisa'" class="w-full h-full object-contain" />
+        <div class="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0">
+          <img :src="resolvePhotoUrl(institution.logo_url) || '/logocolegio.png'" :alt="institution.name || 'U.E. Santa Luisa'" class="w-full h-full object-contain" />
         </div>
       </div>
 
-      <!-- Center-Left: Aligned Search Bar with Omnisearch (Desktop / Tablet) -->
+      <!-- Center-Left: Omnisearch (Desktop / Tablet) -->
       <div class="hidden sm:block flex-1 max-w-md mr-auto relative" ref="searchContainerRef">
+        <label for="header-omnisearch" class="sr-only">Buscar en el sistema</label>
         <div class="relative w-full">
-          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <ui-icon name="search" size="sm" />
           </div>
-          <input 
+          <input
+            id="header-omnisearch"
             ref="desktopSearchInputRef"
-            v-model="searchQuery" 
+            v-model="searchQuery"
             @focus="isDesktopSearchFocused = true"
-            type="text" 
+            type="text"
             data-testid="header-omnisearch-input"
-            :placeholder="t('searchPlaceholder', 'Buscar alumnos, cédulas, materias, módulos... (Ctrl+K)')" 
-            class="w-full pl-10 pr-12 py-2 text-xs sm:text-sm bg-slate-100/80 dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 transition-all shadow-xs"
+            :placeholder="t('searchPlaceholder', 'Buscar alumnos, cédulas, materias, módulos...')"
+            class="w-full pl-9 pr-14 py-2 text-sm bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 dark:focus:ring-blue-500/30 focus:border-blue-900 dark:focus:border-blue-500 text-slate-900 dark:text-slate-100 placeholder-slate-400 transition-colors"
           />
-          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-            <kbd class="hidden md:inline-block font-mono text-[9px] font-bold text-slate-400 dark:text-slate-500 bg-slate-200/80 dark:bg-white/10 px-1.5 py-0.5 rounded border border-slate-300/50 dark:border-white/10">
-              ⌘K
+          <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
+            <kbd class="hidden md:inline-block font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+              Ctrl K
             </kbd>
           </div>
         </div>
 
-        <!-- Desktop Omnisearch Results Dropdown -->
-        <div 
+        <!-- Omnisearch Results Popover -->
+        <div
           v-if="isDesktopSearchFocused && searchQuery.trim().length >= 1"
-          class="absolute top-full left-0 mt-2 w-full max-w-lg bg-white dark:bg-[#1a1238] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 py-3 z-50 animate-fade-in overflow-hidden"
+          class="absolute top-full left-0 mt-1.5 w-full max-w-lg bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50 overflow-hidden"
         >
-          <div class="px-4 pb-2 border-b border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px] font-bold text-slate-400">
-            <span class="flex items-center gap-1.5">
-              <span>⚡</span>
-              <span>Búsqueda Inteligente Omnisearch</span>
-            </span>
-            <span class="text-[10px] font-mono bg-amber-500/10 text-amber-700 dark:text-brand-gold px-2 py-0.5 rounded-full font-bold">
-              {{ searchResults.total }} resultado{{ searchResults.total !== 1 ? 's' : '' }}
-            </span>
+          <div class="px-3.5 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span class="font-medium">Búsqueda rápida</span>
+            <span class="tabular-nums font-medium">{{ searchResults.total }} resultado{{ searchResults.total !== 1 ? 's' : '' }}</span>
           </div>
 
-          <div class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 p-1.5">
-            <!-- Módulos del Sistema -->
+          <div class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 p-1.5">
             <div v-if="searchResults.modules.length > 0" class="py-1">
-              <p class="px-3 py-1 text-[10px] font-black text-amber-700 dark:text-brand-gold uppercase tracking-wider">
-                Módulos del Sistema
-              </p>
+              <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Módulos</p>
               <button
                 v-for="item in searchResults.modules"
                 :key="item.id"
+                type="button"
                 @mousedown.prevent="handleSelectSearchResult(item)"
-                class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer group"
+                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="text-base flex-shrink-0">{{ item.icon }}</span>
-                  <div class="min-w-0">
-                    <p class="text-xs font-bold text-slate-800 dark:text-white truncate group-hover:text-amber-600 dark:group-hover:text-brand-gold">
-                      {{ item.title }}
-                    </p>
-                    <p class="text-[10px] text-slate-400 truncate">{{ item.subtitle }}</p>
-                  </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ item.subtitle }}</p>
                 </div>
-                <span class="text-xs text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">Ir →</span>
+                <ui-icon name="arrowRight" size="sm" class="text-slate-400 flex-shrink-0" />
               </button>
             </div>
 
-            <!-- Estudiantes -->
             <div v-if="searchResults.students.length > 0" class="py-1">
-              <p class="px-3 py-1 text-[10px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-                Estudiantes Matriculados
-              </p>
+              <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Estudiantes</p>
               <button
                 v-for="item in searchResults.students"
                 :key="item.id"
+                type="button"
                 @mousedown.prevent="handleSelectSearchResult(item)"
-                class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer group"
+                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-7 h-7 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                    {{ item.icon }}
-                  </span>
-                  <div class="min-w-0">
-                    <p class="text-xs font-bold text-slate-800 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-sky-400">
-                      {{ item.title }}
-                    </p>
-                    <p class="text-[10px] text-slate-400 truncate font-mono">{{ item.subtitle }}</p>
-                  </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">{{ item.subtitle }}</p>
                 </div>
-                <span class="text-[10px] font-bold text-sky-600 bg-sky-50 dark:bg-sky-950/50 px-2 py-0.5 rounded-md flex-shrink-0">
-                  Ver Alumno
-                </span>
+                <span class="text-xs font-medium text-blue-800 dark:text-blue-400">Ver</span>
               </button>
             </div>
 
-            <!-- Docentes -->
             <div v-if="searchResults.teachers.length > 0" class="py-1">
-              <p class="px-3 py-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                Cuerpo Docente
-              </p>
+              <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Docentes</p>
               <button
                 v-for="item in searchResults.teachers"
                 :key="item.id"
+                type="button"
                 @mousedown.prevent="handleSelectSearchResult(item)"
-                class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer group"
+                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-7 h-7 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                    {{ item.icon }}
-                  </span>
-                  <div class="min-w-0">
-                    <p class="text-xs font-bold text-slate-800 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
-                      {{ item.title }}
-                    </p>
-                    <p class="text-[10px] text-slate-400 truncate">{{ item.subtitle }}</p>
-                  </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ item.subtitle }}</p>
                 </div>
-                <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md flex-shrink-0">
-                  Ver Docente
-                </span>
+                <span class="text-xs font-medium text-blue-800 dark:text-blue-400">Ver</span>
               </button>
             </div>
 
-            <!-- Sin resultados -->
-            <div v-if="searchResults.total === 0" class="p-6 text-center text-xs text-slate-400">
-              <p class="text-lg mb-1">🔍</p>
-              <p class="font-bold text-slate-600 dark:text-slate-300">Sin coincidencias para "{{ searchQuery }}"</p>
-              <p class="text-[11px] mt-0.5">Prueba buscando por nombre, cédula (V-...), materia o módulo.</p>
+            <div v-if="searchResults.total === 0" class="p-5 text-center text-xs text-slate-500 dark:text-slate-400">
+              <p class="font-medium text-slate-700 dark:text-slate-200">Sin coincidencias para "{{ searchQuery }}"</p>
+              <p class="mt-0.5">Prueba buscando por nombre, cédula, materia o módulo.</p>
             </div>
-          </div>
-
-          <div class="px-4 pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Resultados instantáneos de la U.E Santa Luisa</span>
-            <span>Esc para cerrar</span>
           </div>
         </div>
       </div>
 
-      <!-- Right: Actions & Profile - Ultra clean on mobile (no overflow) -->
-      <div class="flex items-center space-x-2 sm:space-x-3">
-        
-        <!-- Mobile Search Toggle Button (Shows on mobile only) -->
-        <button 
-          @click="isSearchMobileOpen = true"
-          type="button" 
-          class="sm:hidden w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-amber-600 dark:hover:text-brand-gold active:scale-95 transition-all border border-slate-200/60 dark:border-white/10 shadow-xs cursor-pointer flex items-center justify-center flex-shrink-0"
-          title="Buscar en el sistema"
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Mobile Search Toggle -->
+        <button
+          type="button"
+          aria-label="Buscar"
+          @click="isSearchMobileOpen = !isSearchMobileOpen"
+          class="sm:hidden w-9 h-9 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer"
         >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
+          <ui-icon name="search" size="sm" />
         </button>
-        
-        <!-- Language Switcher (EN / ES) - Desktop/Tablet Only -->
+
+        <!-- Language Switcher -->
         <div class="hidden md:block relative" ref="langDropdownRef">
-          <button 
+          <button
+            type="button"
             @click="toggleLangDropdown"
-            type="button" 
-            class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-amber-600 dark:hover:text-brand-gold active:scale-95 transition-all border border-slate-200/60 dark:border-white/10 shadow-xs flex items-center gap-1.5 cursor-pointer font-bold text-xs"
-            title="Cambiar idioma del sistema"
+            class="h-9 px-2.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer text-xs font-medium"
+            title="Cambiar idioma"
           >
-            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
-            </svg>
-            <span class="uppercase font-extrabold text-[11px]">{{ (currentLang || 'es').toUpperCase() }}</span>
-            <svg class="w-3 h-3 text-slate-400 transition-transform" :class="{ 'rotate-180': isLangOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-            </svg>
+            <ui-icon name="globe" size="sm" />
+            <span>{{ (currentLang || 'es').toUpperCase() }}</span>
           </button>
 
-          <!-- Language Dropdown -->
-          <div 
-            v-if="isLangOpen" 
-            class="absolute right-0 mt-2 w-32 bg-white dark:bg-[#1a1238] rounded-2xl shadow-xl border border-slate-200 dark:border-white/15 py-1.5 z-50 text-xs font-medium animate-fade-in"
+          <div
+            v-if="isLangOpen"
+            class="absolute right-0 mt-1.5 w-32 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50 text-xs"
           >
-            <button 
-              @click="changeLang('es')" 
-              class="w-full text-left px-3.5 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
-              :class="currentLang === 'es' ? 'text-amber-600 dark:text-brand-gold font-bold' : 'text-slate-600 dark:text-slate-300'"
+            <button
+              type="button"
+              @click="changeLang('es')"
+              class="w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              :class="currentLang === 'es' ? 'text-blue-900 dark:text-blue-400 font-semibold' : 'text-slate-600 dark:text-slate-300'"
             >
-              <span>Español (ES)</span>
-              <span v-if="currentLang === 'es'">✓</span>
+              <span>Español</span>
+              <ui-icon v-if="currentLang === 'es'" name="check" size="xs" />
             </button>
-            <button 
-              @click="changeLang('en')" 
-              class="w-full text-left px-3.5 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
-              :class="currentLang === 'en' ? 'text-amber-600 dark:text-brand-gold font-bold' : 'text-slate-600 dark:text-slate-300'"
+            <button
+              type="button"
+              @click="changeLang('en')"
+              class="w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              :class="currentLang === 'en' ? 'text-blue-900 dark:text-blue-400 font-semibold' : 'text-slate-600 dark:text-slate-300'"
             >
-              <span>English (EN)</span>
-              <span v-if="currentLang === 'en'">✓</span>
+              <span>English</span>
+              <ui-icon v-if="currentLang === 'en'" name="check" size="xs" />
             </button>
           </div>
         </div>
 
-        <!-- Dark / Light Mode Switcher - Desktop / Tablet Only -->
-        <button 
-          @click="toggleTheme" 
-          type="button" 
-          class="hidden sm:flex p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-amber-600 dark:hover:text-brand-gold active:scale-95 transition-all border border-slate-200/60 dark:border-white/10 shadow-xs cursor-pointer items-center justify-center"
+        <!-- Theme Switcher -->
+        <button
+          type="button"
+          @click="toggleTheme"
+          class="hidden sm:flex w-9 h-9 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer items-center justify-center"
           :title="colorMode.value === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          :aria-label="colorMode.value === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
         >
-          <!-- Sun icon when dark -->
-          <svg v-if="colorMode.value === 'dark'" class="w-4 h-4 text-brand-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-          <!-- Moon icon when light -->
-          <svg v-else class="w-4 h-4 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
+          <ui-icon :name="colorMode.value === 'dark' ? 'sun' : 'moon'" size="sm" />
         </button>
 
-        <!-- System Feedback Button - Desktop Only -->
-        <button 
+        <!-- System Feedback -->
+        <button
+          type="button"
           @click="openFeedback('general')"
-          type="button" 
-          class="hidden md:flex p-2 sm:px-2.5 sm:py-2 rounded-xl text-amber-600 dark:text-brand-gold bg-amber-500/10 hover:bg-amber-500/20 active:scale-95 transition-all border border-amber-500/20 shadow-xs items-center gap-1.5 cursor-pointer font-bold text-xs"
-          title="Calificar la plataforma y enviar sugerencias"
+          class="hidden md:inline-flex h-9 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 items-center gap-1.5 cursor-pointer text-xs font-medium"
+          title="Enviar sugerencia o calificación"
         >
-          <span class="text-xs">⭐</span>
-          <span class="inline text-[11px] font-bold">Feedback</span>
+          <ui-icon name="feedback" size="sm" />
+          <span>Feedback</span>
         </button>
 
-        <!-- Messages Button & Dropdown - Desktop Only -->
+        <!-- Real Messages Dropdown -->
         <div class="hidden sm:block relative" ref="messagesDropdownRef">
-          <button 
+          <button
+            type="button"
             @click="toggleMessagesDropdown"
-            type="button" 
-            class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-amber-600 dark:hover:text-brand-gold active:scale-95 transition-all relative border border-slate-200/60 dark:border-white/10 shadow-xs cursor-pointer"
-            title="Mensajes y Correspondencia Escolar"
+            class="w-9 h-9 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 relative border border-slate-200 dark:border-slate-700 cursor-pointer flex items-center justify-center"
+            title="Mensajes escolares"
+            aria-label="Mensajes escolares"
           >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-            <span 
+            <ui-icon name="mail" size="sm" />
+            <span
+              v-if="unreadMessagesCount > 0"
               data-testid="header-mail-badge"
-              class="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 bg-amber-500 text-slate-950 font-black text-[10.5px] rounded-full flex items-center justify-center border-2 border-white dark:border-[#120b29] shadow-xs animate-pulse leading-none"
+              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-blue-900 dark:bg-blue-500 text-white font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
             >
-              1
+              {{ unreadMessagesCount }}
             </span>
           </button>
 
-          <!-- Messages Dropdown -->
-          <div 
-            v-if="isMessagesOpen" 
-            class="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-sm sm:w-96 bg-white dark:bg-[#1a1238] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 py-3 z-50 animate-fade-in"
+          <div
+            v-if="isMessagesOpen"
+            class="absolute right-0 mt-1.5 w-80 sm:w-96 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50"
           >
-            <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-white/10">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-slate-900 dark:text-white text-xs font-display">{{ t('recentMessages', 'Mensajes Recientes') }}</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-brand-gold">1 {{ t('newMessages', 'nuevo') }}</span>
-              </div>
-              <NuxtLink to="/communication" @click="isMessagesOpen = false" class="text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline">
+            <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="font-semibold text-slate-900 dark:text-white text-xs">{{ t('recentMessages', 'Mensajes recientes') }}</span>
+              <NuxtLink to="/communication" @click="isMessagesOpen = false" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline">
                 {{ t('viewAll', 'Ver todos') }}
               </NuxtLink>
             </div>
 
-            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
-              <div 
-                v-for="msg in messagesList" 
-                :key="msg.id"
-                class="p-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer flex gap-3 items-start"
-              >
-                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-orange-500 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
-                  {{ msg.senderInitials }}
-                </div>
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between">
-                    <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ msg.sender }}</p>
-                    <span class="text-[10px] text-slate-400 font-medium">{{ msg.time }}</span>
-                  </div>
-                  <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 truncate">{{ msg.subject }}</p>
-                  <p class="text-[10px] text-slate-400 dark:text-slate-400 line-clamp-1 mt-0.5">{{ msg.preview }}</p>
-                </div>
+            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+              <div v-if="messagesList.length === 0" class="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                No tienes mensajes recientes.
               </div>
-            </div>
-
-            <div class="pt-2 px-3 border-t border-slate-100 dark:border-white/10 text-center">
-              <NuxtLink 
-                to="/communication" 
+              <NuxtLink
+                v-for="msg in messagesList"
+                :key="msg.id"
+                to="/communication"
                 @click="isMessagesOpen = false"
-                class="inline-block w-full py-1.5 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-amber-500 hover:text-slate-950 dark:hover:bg-brand-gold dark:hover:text-slate-950 text-slate-700 dark:text-white text-xs font-bold transition-all text-center"
+                class="block px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
               >
-                {{ t('mailbox', 'Ir al Buzón Escolar') }}
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">{{ msg.sender_username || msg.sender_email || 'Dirección' }}</p>
+                  <span class="text-[11px] text-slate-400 tabular-nums flex-shrink-0">{{ formatShortDate(msg.created_at) }}</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mt-0.5">{{ msg.body }}</p>
               </NuxtLink>
             </div>
           </div>
         </div>
 
-        <!-- Notifications Bell & Dropdown -->
+        <!-- Real Notifications Dropdown -->
         <div class="relative" ref="notificationsDropdownRef">
-          <button 
+          <button
+            type="button"
             @click="toggleNotificationsDropdown"
-            type="button" 
-            class="w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-amber-600 dark:hover:text-brand-gold active:scale-95 transition-all relative border border-slate-200/60 dark:border-white/10 shadow-xs cursor-pointer flex items-center justify-center flex-shrink-0"
-            title="Notificaciones y Alertas Escolares"
+            class="w-9 h-9 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 relative border border-slate-200 dark:border-slate-700 cursor-pointer flex items-center justify-center"
+            title="Notificaciones"
+            aria-label="Notificaciones"
           >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-            <span 
+            <ui-icon name="bell" size="sm" />
+            <span
+              v-if="unreadNotificationsCount > 0"
               data-testid="header-bell-badge"
-              class="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 bg-rose-500 text-white font-black text-[10.5px] rounded-full flex items-center justify-center border-2 border-white dark:border-[#120b29] shadow-xs animate-pulse leading-none"
+              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
             >
-              3
+              {{ unreadNotificationsCount }}
             </span>
           </button>
 
-          <!-- Notifications Dropdown -->
-          <div 
-            v-if="isNotificationsOpen" 
-            class="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-sm sm:w-96 bg-white dark:bg-[#1a1238] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 py-3 z-50 animate-fade-in"
+          <div
+            v-if="isNotificationsOpen"
+            class="absolute right-0 mt-1.5 w-80 sm:w-96 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50"
           >
-            <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-white/10">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-slate-900 dark:text-white text-xs font-display">{{ t('institutionalAlerts', 'Alertas Institucionales') }}</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400">3 {{ t('pendingAlerts', 'pendientes') }}</span>
-              </div>
-              <button class="text-[11px] font-bold text-amber-600 dark:text-brand-gold hover:underline cursor-pointer">
+            <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="font-semibold text-slate-900 dark:text-white text-xs">{{ t('institutionalAlerts', 'Notificaciones') }}</span>
+              <button
+                v-if="unreadNotificationsCount > 0"
+                type="button"
+                @click="markAllNotificationsRead"
+                class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline cursor-pointer"
+              >
                 {{ t('markAsRead', 'Marcar leídas') }}
               </button>
             </div>
 
-            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
-              <div 
-                v-for="notif in notificationsList" 
+            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+              <div v-if="notificationsList.length === 0" class="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                Estás al día. No hay alertas pendientes.
+              </div>
+              <div
+                v-for="notif in notificationsList"
                 :key="notif.id"
-                class="p-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer flex gap-3 items-start"
+                class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                :class="!notif.is_read ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''"
               >
-                <div 
-                  class="w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0 text-xs shadow-xs"
-                  :class="{
-                    'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400': notif.type === 'grade',
-                    'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-brand-gold': notif.type === 'attendance',
-                    'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400': notif.type === 'circular'
-                  }"
-                >
-                  <svg v-if="notif.type === 'grade'" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <svg v-else-if="notif.type === 'attendance'" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <svg v-else class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
-                  </svg>
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">{{ notif.title }}</p>
+                  <span class="text-[11px] text-slate-400 tabular-nums flex-shrink-0">{{ formatShortDate(notif.created_at) }}</span>
                 </div>
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between">
-                    <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ notif.title }}</p>
-                    <span class="text-[10px] text-slate-400 font-medium">{{ notif.time }}</span>
-                  </div>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{{ notif.text }}</p>
-                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mt-0.5">{{ notif.body }}</p>
               </div>
             </div>
-
-            <div class="pt-2 px-3 border-t border-slate-100 dark:border-white/10 text-center">
-              <NuxtLink 
-                to="/communication" 
-                @click="isNotificationsOpen = false"
-                class="inline-block w-full py-1.5 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-amber-500 hover:text-slate-950 dark:hover:bg-brand-gold dark:hover:text-slate-950 text-slate-700 dark:text-white text-xs font-bold transition-all text-center"
-              >
-                Ver Todas las Alertas
-              </NuxtLink>
-            </div>
           </div>
         </div>
 
-        <!-- Student Selector for Parents (Representante) -->
-        <div v-if="currentRole === 'parent' && representedStudents.length > 0" class="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 dark:bg-brand-gold/10 border border-amber-500/30 dark:border-brand-gold/30 rounded-2xl shadow-xs">
-          <span class="text-[10px] font-black uppercase text-amber-700 dark:text-brand-gold tracking-wider">
-            Hijo:
-          </span>
-          <div class="flex items-center gap-1">
-            <button
-              v-for="student in representedStudents"
-              :key="student.id"
-              @click="setActiveStudent(student.key)"
-              type="button"
-              class="flex items-center gap-1 px-2 py-0.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
-              :class="activeStudentKey === student.key 
-                ? 'bg-amber-500 text-slate-950 dark:bg-brand-gold dark:text-slate-950 shadow-xs scale-105' 
-                : 'text-slate-600 dark:text-slate-300 hover:bg-amber-500/20 dark:hover:bg-brand-gold/20'"
-            >
-              <img 
-                :src="student.avatar" 
-                :alt="student.first_name" 
-                class="w-4 h-4 rounded-full object-cover border border-slate-950/20"
-                @error="student.avatar = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=120'"
-              />
-              <span>{{ student.first_name }}</span>
-              <span class="text-[10px] font-normal opacity-80">({{ student.grade }})</span>
-            </button>
-          </div>
-        </div>
-
-        <div v-if="currentRole === 'parent'" class="h-6 w-[1px] bg-slate-200 dark:bg-white/10 mx-1 hidden sm:block"></div>
-
-        <!-- User Profile Avatar & Interactive Dropdown -->
-        <div class="relative" ref="profileDropdownRef">
-          <button 
-            @click.stop="toggleProfileDropdown"
+        <!-- Parent Student Selector -->
+        <div v-if="currentRole === 'parent' && representedStudents.length > 0" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Representado:</span>
+          <button
+            v-for="student in representedStudents"
+            :key="student.id"
             type="button"
-            data-testid="header-user-menu-btn"
-            class="flex items-center gap-2.5 p-1 sm:px-2 sm:py-1 rounded-2xl hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer border border-transparent hover:border-slate-200 dark:hover:border-white/10"
-            title="Menú de cuenta y usuario"
+            @click="setActiveStudent(student.key)"
+            class="px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer"
+            :class="activeStudentKey === student.key
+              ? 'bg-blue-900 text-white dark:bg-blue-600'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'"
           >
-            <!-- Avatar with Initials Fallback -->
-            <div class="relative flex items-center justify-center">
-              <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-amber-500/70 dark:border-brand-gold shadow-xs bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white font-black text-xs sm:text-sm select-none flex-shrink-0">
-                <img 
-                  v-if="userAvatarUrl && !avatarError" 
-                  :src="userAvatarUrl" 
-                  :alt="userDisplayName" 
-                  class="w-full h-full object-cover"
-                  @error="avatarError = true"
-                />
-                <span v-else>{{ userInitials }}</span>
-              </div>
+            {{ student.first_name }}
+          </button>
+        </div>
+
+        <!-- User Profile Menu -->
+        <div class="relative" ref="profileDropdownRef">
+          <button
+            type="button"
+            @click.stop="toggleProfileDropdown"
+            data-testid="header-user-menu-btn"
+            class="flex items-center gap-2.5 p-1 sm:px-2 sm:py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            title="Menú de usuario"
+          >
+            <div class="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 bg-blue-900 dark:bg-blue-600 flex items-center justify-center text-white font-semibold text-xs select-none flex-shrink-0">
+              <img
+                v-if="userAvatarUrl && !avatarError"
+                :src="userAvatarUrl"
+                :alt="userDisplayName"
+                class="w-full h-full object-cover"
+                @error="avatarError = true"
+              />
+              <span v-else>{{ userInitials }}</span>
             </div>
 
-            <!-- Name and Role (Desktop) -->
             <div class="hidden sm:block text-left">
-              <p class="text-xs font-bold text-slate-800 dark:text-white leading-tight flex items-center gap-1">
-                <span>{{ userDisplayName }}</span>
-                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                </svg>
+              <p class="text-xs font-semibold text-slate-900 dark:text-white leading-tight flex items-center gap-1">
+                <span class="max-w-[140px] truncate">{{ userDisplayName }}</span>
+                <ui-icon name="chevronDown" size="xs" class="text-slate-400" />
               </p>
-              <p class="text-[10px] font-bold text-amber-600 dark:text-brand-gold uppercase tracking-wider">
-                {{ userRoleName }}
-              </p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ userRoleName }}</p>
             </div>
           </button>
 
-          <!-- User Profile Dropdown Menu -->
-          <div 
-            v-if="isProfileOpen" 
-            class="absolute right-0 mt-2 w-64 bg-white dark:bg-[#1a1238] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 py-2 z-50 animate-fade-in text-xs"
+          <div
+            v-if="isProfileOpen"
+            class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs"
           >
-            <!-- User Info Header -->
-            <div class="px-4 py-3 border-b border-slate-100 dark:border-white/10">
-              <p class="font-bold text-slate-900 dark:text-white text-sm">{{ userDisplayName }}</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{{ userEmail }}</p>
-              <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-brand-gold border border-amber-300/60 dark:border-amber-700/40">
+            <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
+              <p class="font-semibold text-slate-900 dark:text-white text-sm truncate">{{ userDisplayName }}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ userEmail }}</p>
+              <span class="inline-block mt-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                 {{ userRoleName }}
               </span>
             </div>
 
-            <!-- Menu Navigation Links -->
             <div class="py-1">
-              <NuxtLink 
-                to="/profile" 
-                @click="isProfileOpen = false"
-                class="flex items-center gap-3 px-4 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-colors"
-              >
-                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                <span>Mi Perfil</span>
+              <NuxtLink to="/profile" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+                <ui-icon name="user" size="sm" class="text-slate-400" />
+                <span>Mi perfil</span>
               </NuxtLink>
-
-              <!-- Only show Configuración for Admin / Coordinator -->
-              <NuxtLink 
-                v-if="['admin', 'coordinator'].includes(currentRole)"
-                to="/settings" 
-                @click="isProfileOpen = false"
-                class="flex items-center gap-3 px-4 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-colors"
-              >
-                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
+              <NuxtLink v-if="['admin', 'coordinator'].includes(currentRole)" to="/settings" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+                <ui-icon name="settings" size="sm" class="text-slate-400" />
                 <span>{{ t('settings', 'Configuración') }}</span>
               </NuxtLink>
-
-              <NuxtLink 
-                to="/documentation" 
-                @click="isProfileOpen = false"
-                class="flex items-center gap-3 px-4 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-colors"
-              >
-                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
-                <span>{{ t('documentation', 'Documentación del Sistema') }}</span>
+              <NuxtLink to="/documentation" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+                <ui-icon name="documentation" size="sm" class="text-slate-400" />
+                <span>{{ t('documentation', 'Documentación') }}</span>
               </NuxtLink>
             </div>
 
-            <!-- Mobile-only Quick Controls (Language, Dark Mode, Feedback, Messages) -->
-            <div class="sm:hidden py-1 border-t border-slate-100 dark:border-white/10">
-              <p class="px-4 py-1 text-[10px] font-black uppercase text-slate-400 tracking-wider">
-                Accesos Rápidos
-              </p>
-
-              <!-- Dark / Light Mode Toggle -->
-              <button 
-                @click="toggleTheme" 
-                type="button" 
-                class="w-full flex items-center justify-between px-4 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-colors cursor-pointer"
-              >
-                <div class="flex items-center gap-3">
-                  <span class="text-base">{{ colorMode.value === 'dark' ? '☀️' : '🌙' }}</span>
-                  <span>{{ colorMode.value === 'dark' ? 'Modo Claro' : 'Modo Oscuro' }}</span>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-                  {{ colorMode.value === 'dark' ? 'Activo: Oscuro' : 'Activo: Claro' }}
+            <div class="sm:hidden py-1 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" @click="toggleTheme" class="w-full flex items-center justify-between px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                <span class="flex items-center gap-2.5">
+                  <ui-icon :name="colorMode.value === 'dark' ? 'sun' : 'moon'" size="sm" class="text-slate-400" />
+                  <span>{{ colorMode.value === 'dark' ? 'Modo claro' : 'Modo oscuro' }}</span>
                 </span>
               </button>
-
-              <!-- Language Switch -->
-              <button 
-                @click="changeLang(currentLang === 'es' ? 'en' : 'es')" 
-                type="button" 
-                class="w-full flex items-center justify-between px-4 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-colors cursor-pointer"
-              >
-                <div class="flex items-center gap-3">
-                  <span class="text-base">🌐</span>
-                  <span>Idioma / Language</span>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-brand-gold uppercase">
-                  {{ (currentLang || 'es').toUpperCase() }}
+              <button type="button" @click="changeLang(currentLang === 'es' ? 'en' : 'es')" class="w-full flex items-center justify-between px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                <span class="flex items-center gap-2.5">
+                  <ui-icon name="globe" size="sm" class="text-slate-400" />
+                  <span>Idioma</span>
                 </span>
+                <span class="font-semibold">{{ (currentLang || 'es').toUpperCase() }}</span>
               </button>
-
-              <!-- Feedback -->
-              <button 
-                @click="isProfileOpen = false; openFeedback('mobile')" 
-                type="button" 
-                class="w-full flex items-center gap-3 px-4 py-2.5 text-amber-600 dark:text-brand-gold hover:bg-amber-500/10 font-bold transition-colors cursor-pointer"
-              >
-                <span class="text-base">⭐</span>
-                <span>Calificar y Enviar Feedback</span>
-              </button>
-
-              <!-- Messages Shortcut -->
-              <NuxtLink 
-                to="/communication" 
-                @click="isProfileOpen = false"
-                class="flex items-center justify-between px-4 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-medium transition-colors"
-              >
-                <div class="flex items-center gap-3">
-                  <span class="text-base">✉️</span>
-                  <span>Mensajes Escolares</span>
-                </div>
-                <span class="min-w-[18px] h-[18px] px-1 bg-amber-500 text-slate-950 font-black text-[10px] rounded-full flex items-center justify-center">
-                  1
-                </span>
-              </NuxtLink>
             </div>
 
-            <!-- Logout Link -->
-            <div class="py-1 border-t border-slate-100 dark:border-white/10">
-              <button 
-                @click="handleLogout"
+            <div class="py-1 border-t border-slate-100 dark:border-slate-800">
+              <button
                 type="button"
                 data-testid="header-logout-btn"
-                class="w-full flex items-center gap-3 px-4 py-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-bold transition-colors cursor-pointer"
+                @click="handleLogout"
+                class="w-full flex items-center gap-2.5 px-4 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium cursor-pointer"
               >
-                <svg class="w-4 h-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
+                <ui-icon name="logout" size="sm" />
                 <span>{{ t('logout', 'Cerrar sesión') }}</span>
               </button>
             </div>
           </div>
         </div>
-
       </div>
     </div>
 
-    <!-- Expandable Mobile Search Row with Live Omnisearch -->
-    <div 
-      v-if="isSearchMobileOpen" 
-      class="sm:hidden px-3 pb-3 pt-1 border-t border-slate-100 dark:border-white/10 bg-white/95 dark:bg-[#120b29]/95 animate-fade-in"
-    >
-      <div class="relative w-full">
+    <!-- Mobile Search Expandable Row -->
+    <div v-if="isSearchMobileOpen" class="sm:hidden px-4 pb-3 pt-1 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-[#111827]">
+      <label for="header-mobile-omnisearch" class="sr-only">Buscar en el sistema</label>
+      <div class="relative">
         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
+          <ui-icon name="search" size="sm" />
         </div>
-        <input 
-          v-model="searchQuery" 
-          type="text" 
-          autofocus
+        <input
+          id="header-mobile-omnisearch"
+          v-model="searchQuery"
+          type="text"
           data-testid="header-mobile-omnisearch-input"
-          :placeholder="t('searchPlaceholder', 'Buscar estudiantes, materias, cédulas...')" 
-          class="w-full pl-9 pr-8 py-2 text-xs bg-slate-100 dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 text-slate-800 dark:text-white placeholder-slate-400 shadow-inner"
+          :placeholder="t('searchPlaceholder', 'Buscar estudiantes, materias, cédulas...')"
+          class="w-full pl-9 pr-8 py-2 text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
         />
-        <button 
-          @click="isSearchMobileOpen = false" 
-          type="button" 
-          class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
-        >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+        <button type="button" aria-label="Cerrar búsqueda" @click="isSearchMobileOpen = false" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400">
+          <ui-icon name="x" size="sm" />
         </button>
-      </div>
-
-      <!-- Live Mobile Omnisearch Results Dropdown -->
-      <div 
-        v-if="searchQuery.trim().length >= 1" 
-        class="mt-2 max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 rounded-2xl bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/15 p-1.5 shadow-xl"
-      >
-        <!-- Módulos -->
-        <div v-if="searchResults.modules.length > 0" class="py-1">
-          <p class="px-2.5 py-1 text-[10px] font-black text-amber-700 dark:text-brand-gold uppercase tracking-wider">
-            Módulos del Sistema
-          </p>
-          <button
-            v-for="item in searchResults.modules"
-            :key="item.id"
-            @click="handleSelectSearchResult(item)"
-            class="w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-base flex-shrink-0">{{ item.icon }}</span>
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ item.title }}</p>
-                <p class="text-[10px] text-slate-400 truncate">{{ item.subtitle }}</p>
-              </div>
-            </div>
-            <span class="text-xs text-slate-400 flex-shrink-0">Ir →</span>
-          </button>
-        </div>
-
-        <!-- Estudiantes -->
-        <div v-if="searchResults.students.length > 0" class="py-1">
-          <p class="px-2.5 py-1 text-[10px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-            Estudiantes Matriculados
-          </p>
-          <button
-            v-for="item in searchResults.students"
-            :key="item.id"
-            @click="handleSelectSearchResult(item)"
-            class="w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-[10px] flex-shrink-0">
-                {{ item.icon }}
-              </span>
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ item.title }}</p>
-                <p class="text-[10px] text-slate-400 truncate font-mono">{{ item.subtitle }}</p>
-              </div>
-            </div>
-            <span class="text-[9px] font-bold text-sky-600 bg-sky-50 dark:bg-sky-950/50 px-1.5 py-0.5 rounded-md flex-shrink-0">
-              Ver
-            </span>
-          </button>
-        </div>
-
-        <!-- Docentes -->
-        <div v-if="searchResults.teachers.length > 0" class="py-1">
-          <p class="px-2.5 py-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-            Cuerpo Docente
-          </p>
-          <button
-            v-for="item in searchResults.teachers"
-            :key="item.id"
-            @click="handleSelectSearchResult(item)"
-            class="w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-[10px] flex-shrink-0">
-                {{ item.icon }}
-              </span>
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ item.title }}</p>
-                <p class="text-[10px] text-slate-400 truncate">{{ item.subtitle }}</p>
-              </div>
-            </div>
-            <span class="text-[9px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded-md flex-shrink-0">
-              Ver
-            </span>
-          </button>
-        </div>
-
-        <!-- Sin resultados -->
-        <div v-if="searchResults.total === 0" class="p-4 text-center text-xs text-slate-400">
-          <p class="text-base mb-0.5">🔍</p>
-          <p class="font-bold text-slate-600 dark:text-slate-300">Sin coincidencias para "{{ searchQuery }}"</p>
-        </div>
       </div>
     </div>
   </header>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useLanguage } from '~/composables/useLanguage'
 import { useAuthStore } from '~/stores/auth'
-import { useColorMode } from '#imports'
-import { useActiveStudent } from '~/composables/useActiveStudent'
+import { useLanguage } from '~/composables/useLanguage'
 import { useInstitution } from '~/composables/useInstitution'
-import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
-import { useFeedback } from '~/composables/useFeedback'
+import { useActiveStudent } from '~/composables/useActiveStudent'
 import { useOmnisearch } from '~/composables/useOmnisearch'
+import { useFeedback } from '~/composables/useFeedback'
+import { useApi } from '~/composables/useApi'
+import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
-const { currentLang, setLanguage, t } = useLanguage()
+defineEmits(['toggle-sidebar'])
+
 const authStore = useAuthStore()
 const colorMode = useColorMode()
-const { representedStudents, activeStudentKey, setActiveStudent } = useActiveStudent()
+const api = useApi()
+const { t, currentLang, setLanguage } = useLanguage()
 const { institution } = useInstitution()
+const { representedStudents, activeStudentKey, setActiveStudent } = useActiveStudent()
+const { searchQuery, searchResults, preloadIndex, selectResult } = useOmnisearch()
 const { openFeedback } = useFeedback()
-const { query: searchQuery, searchResults, preloadIndex, selectResult } = useOmnisearch()
 
 const isDesktopSearchFocused = ref(false)
-const searchContainerRef = ref(null)
-const desktopSearchInputRef = ref(null)
-
 const isSearchMobileOpen = ref(false)
 const isLangOpen = ref(false)
 const isMessagesOpen = ref(false)
@@ -735,47 +445,83 @@ const isNotificationsOpen = ref(false)
 const isProfileOpen = ref(false)
 const avatarError = ref(false)
 
-const handleSelectSearchResult = (item) => {
-  isDesktopSearchFocused.value = false
-  isSearchMobileOpen.value = false
-  selectResult(item)
+const desktopSearchInputRef = ref<HTMLInputElement | null>(null)
+const searchContainerRef = ref<HTMLElement | null>(null)
+const langDropdownRef = ref<HTMLElement | null>(null)
+const messagesDropdownRef = ref<HTMLElement | null>(null)
+const notificationsDropdownRef = ref<HTMLElement | null>(null)
+const profileDropdownRef = ref<HTMLElement | null>(null)
+
+const messagesList = ref<any[]>([])
+const notificationsList = ref<any[]>([])
+const unreadNotificationsCount = ref(0)
+
+const unreadMessagesCount = computed(() => messagesList.value.filter(m => !m.is_read).length)
+
+const fetchHeaderFeeds = async () => {
+  if (!authStore.isLoggedIn) return
+  try {
+    const [msgRes, notifRes]: any = await Promise.all([
+      api.service('messages').find({ $limit: 5 }).catch(() => ({ data: [] })),
+      api.service('notifications').find({ $limit: 8 }).catch(() => ({ data: [], unread_count: 0 }))
+    ])
+    messagesList.value = Array.isArray(msgRes) ? msgRes : (msgRes?.data || [])
+    notificationsList.value = Array.isArray(notifRes) ? notifRes : (notifRes?.data || [])
+    unreadNotificationsCount.value = notifRes?.unread_count ?? notificationsList.value.filter(n => !n.is_read).length
+  } catch (_) {}
 }
 
-const handleGlobalKeydown = (e) => {
+const markAllNotificationsRead = async () => {
+  try {
+    await api.patch('notifications/mark-all-read', {})
+    notificationsList.value = notificationsList.value.map(n => ({ ...n, is_read: true }))
+    unreadNotificationsCount.value = 0
+  } catch (_) {}
+}
+
+const formatShortDate = (iso?: string) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('es-VE', { day: '2-digit', month: 'short' })
+}
+
+const handleSelectSearchResult = (item: any) => {
+  isDesktopSearchFocused.value = false
+  isSearchMobileOpen.value = false
+  if (typeof selectResult === 'function') {
+    selectResult(item)
+  } else if (item?.path) {
+    navigateTo(item.path)
+  }
+}
+
+const handleGlobalKeydown = (e: KeyboardEvent) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
-    if (typeof window !== 'undefined' && window.innerWidth >= 640 && desktopSearchInputRef.value) {
-      desktopSearchInputRef.value.focus()
+    if (window.innerWidth >= 640) {
       isDesktopSearchFocused.value = true
+      desktopSearchInputRef.value?.focus()
     } else {
       isSearchMobileOpen.value = true
     }
   } else if (e.key === 'Escape') {
     isDesktopSearchFocused.value = false
     isSearchMobileOpen.value = false
+    isLangOpen.value = false
+    isMessagesOpen.value = false
+    isNotificationsOpen.value = false
+    isProfileOpen.value = false
   }
 }
 
-const langDropdownRef = ref(null)
-const messagesDropdownRef = ref(null)
-const notificationsDropdownRef = ref(null)
-const profileDropdownRef = ref(null)
-
-// Theme Management
-const applyThemeToDom = (theme) => {
+const applyThemeToDom = (theme: string) => {
   if (typeof document === 'undefined') return
   const isDark = theme === 'dark'
-  if (isDark) {
-    document.documentElement.classList.add('dark')
-    document.documentElement.classList.remove('light')
-    document.documentElement.setAttribute('data-theme', 'dark')
-    document.documentElement.style.colorScheme = 'dark'
-  } else {
-    document.documentElement.classList.remove('dark')
-    document.documentElement.classList.add('light')
-    document.documentElement.setAttribute('data-theme', 'light')
-    document.documentElement.style.colorScheme = 'light'
-  }
+  document.documentElement.classList.toggle('dark', isDark)
+  document.documentElement.classList.toggle('light', !isDark)
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
+  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
 }
 
 const toggleTheme = () => {
@@ -784,162 +530,54 @@ const toggleTheme = () => {
   applyThemeToDom(next)
 }
 
-// User details and initials computation
 const userDisplayName = computed(() => {
-  if (authStore.user?.full_name) {
-    return authStore.user.full_name
-  }
-  if (authStore.user?.first_name || authStore.user?.last_name) {
-    return `${authStore.user.first_name || ''} ${authStore.user.last_name || ''}`.trim()
-  }
-  if (authStore.user?.name) {
-    return authStore.user.name
-  }
-  if (authStore.user?.username) {
-    return authStore.user.username
-  }
-  return authStore.userRole === 'parent' ? 'Representante' : authStore.userRole === 'teacher' ? 'Docente' : 'Administrador'
-})
-
-const userEmail = computed(() => {
-  return authStore.user?.email || ''
-})
-
-const currentRole = computed(() => {
-  return authStore.userRole || authStore.user?.role || ''
-})
-
-const userRoleName = computed(() => {
-  const r = currentRole.value
-  if (r === 'admin') return 'Administrador'
-  if (r === 'teacher') return 'Docente Titular'
-  if (r === 'coordinator') return 'Coordinador'
-  if (r === 'control_estudio') return 'Control de Estudios'
-  if (r === 'parent') return 'Representante'
-  if (r === 'student') return 'Estudiante'
+  const u = authStore.user
+  if (u?.full_name) return u.full_name
+  if (u?.first_name || u?.last_name) return `${u.first_name || ''} ${u.last_name || ''}`.trim()
+  if (u?.name) return u.name
+  if (u?.username) return u.username
   return 'Usuario'
 })
 
+const userEmail = computed(() => authStore.user?.email || '')
+const currentRole = computed(() => authStore.userRole || authStore.user?.role || '')
+
+const userRoleName = computed(() => {
+  const map: Record<string, string> = {
+    admin: 'Administrador',
+    teacher: 'Docente',
+    coordinator: 'Coordinación',
+    control_estudio: 'Control de Estudios',
+    parent: 'Representante',
+    student: 'Estudiante'
+  }
+  return map[currentRole.value] || 'Usuario'
+})
 
 const userAvatarUrl = computed(() => {
-  return authStore.user?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120'
+  const raw = authStore.user?.avatar_url || authStore.user?.avatar
+  return raw ? resolvePhotoUrl(raw) : ''
 })
 
 const userInitials = computed(() => {
   const parts = userDisplayName.value.trim().split(/\s+/)
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase()
-  }
-  if (parts.length === 1 && parts[0].length > 0) {
-    return parts[0].substring(0, 2).toUpperCase()
-  }
-  return 'SL'
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
+  return userDisplayName.value.slice(0, 2).toUpperCase() || 'SL'
 })
 
-// Messages state & handlers
-const messagesList = ref([
-  {
-    id: 1,
-    sender: 'Prof. Elena Vargas',
-    senderInitials: 'EV',
-    subject: 'Planificación de Lapso 2026',
-    preview: 'Ya están cargadas las ponderaciones de Matemáticas de 4to Año.',
-    time: 'Hace 10 min',
-    read: false
-  },
-  {
-    id: 2,
-    sender: 'Sra. Carmen Morales',
-    senderInitials: 'CM',
-    subject: 'Comprobante de Pago #8492',
-    preview: 'Adjunto la constancia de transferencia de la mensualidad de Sofía.',
-    time: 'Hace 45 min',
-    read: false
-  },
-  {
-    id: 3,
-    sender: 'Coordinación Pedagógica',
-    senderInitials: 'CP',
-    subject: 'Consejo Docente Extraordinario',
-    preview: 'Convocatoria para el viernes a las 2:00 pm en el Auditorio.',
-    time: 'Hace 2 horas',
-    read: false
-  }
-])
-
-const unreadMessagesCount = computed(() => messagesList.value.filter(m => !m.read).length)
-
-const markAllMessagesRead = () => {
-  messagesList.value.forEach(m => m.read = true)
-}
-
-// Notifications state & handlers
-const notificationsList = ref([
-  {
-    id: 1,
-    icon: '📄',
-    iconBg: 'bg-amber-100 dark:bg-amber-950/60 text-amber-700',
-    title: 'Nueva Boleta Emitida',
-    desc: 'Boleta de Juan Carlos Pérez (1er Año A) lista para revisión.',
-    time: 'Hace 15 min',
-    read: false
-  },
-  {
-    id: 2,
-    icon: '💳',
-    iconBg: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700',
-    title: 'Pago Conciliado',
-    desc: 'Transferencia confirmada por Bs. 1.250 en Tesorería.',
-    time: 'Hace 1 hora',
-    read: false
-  },
-  {
-    id: 3,
-    icon: '⚠️',
-    iconBg: 'bg-rose-100 dark:bg-rose-950/60 text-rose-700',
-    title: 'Alerta de Asistencia',
-    desc: '3 inasistencias consecutivas registradas en Química 3er Año.',
-    time: 'Hace 3 horas',
-    read: false
-  }
-])
-
-const unreadNotificationsCount = computed(() => notificationsList.value.filter(n => !n.read).length)
-
-const markAllNotificationsRead = () => {
-  notificationsList.value.forEach(n => n.read = true)
-}
-
-// Dropdown Toggles (Mutually Exclusive)
-const toggleLangDropdown = () => {
-  isLangOpen.value = !isLangOpen.value
+const closeAllDropdowns = () => {
+  isLangOpen.value = false
   isMessagesOpen.value = false
   isNotificationsOpen.value = false
   isProfileOpen.value = false
 }
 
-const toggleMessagesDropdown = () => {
-  isMessagesOpen.value = !isMessagesOpen.value
-  isLangOpen.value = false
-  isNotificationsOpen.value = false
-  isProfileOpen.value = false
-}
+const toggleLangDropdown = () => { const v = !isLangOpen.value; closeAllDropdowns(); isLangOpen.value = v }
+const toggleMessagesDropdown = () => { const v = !isMessagesOpen.value; closeAllDropdowns(); isMessagesOpen.value = v }
+const toggleNotificationsDropdown = () => { const v = !isNotificationsOpen.value; closeAllDropdowns(); isNotificationsOpen.value = v }
+const toggleProfileDropdown = () => { const v = !isProfileOpen.value; closeAllDropdowns(); isProfileOpen.value = v }
 
-const toggleNotificationsDropdown = () => {
-  isNotificationsOpen.value = !isNotificationsOpen.value
-  isLangOpen.value = false
-  isMessagesOpen.value = false
-  isProfileOpen.value = false
-}
-
-const toggleProfileDropdown = () => {
-  isProfileOpen.value = !isProfileOpen.value
-  isLangOpen.value = false
-  isMessagesOpen.value = false
-  isNotificationsOpen.value = false
-}
-
-const changeLang = (lang) => {
+const changeLang = (lang: 'es' | 'en') => {
   setLanguage(lang)
   isLangOpen.value = false
 }
@@ -950,28 +588,25 @@ const handleLogout = () => {
   navigateTo('/auth/login')
 }
 
-// Global click-outside listener
-const handleGlobalClick = (e) => {
-  if (langDropdownRef.value && !langDropdownRef.value.contains(e.target)) isLangOpen.value = false
-  if (messagesDropdownRef.value && !messagesDropdownRef.value.contains(e.target)) isMessagesOpen.value = false
-  if (notificationsDropdownRef.value && !notificationsDropdownRef.value.contains(e.target)) isNotificationsOpen.value = false
-  if (profileDropdownRef.value && !profileDropdownRef.value.contains(e.target)) isProfileOpen.value = false
-  if (searchContainerRef.value && !searchContainerRef.value.contains(e.target)) isDesktopSearchFocused.value = false
+const handleGlobalClick = (e: MouseEvent) => {
+  const target = e.target as Node
+  if (langDropdownRef.value && !langDropdownRef.value.contains(target)) isLangOpen.value = false
+  if (messagesDropdownRef.value && !messagesDropdownRef.value.contains(target)) isMessagesOpen.value = false
+  if (notificationsDropdownRef.value && !notificationsDropdownRef.value.contains(target)) isNotificationsOpen.value = false
+  if (profileDropdownRef.value && !profileDropdownRef.value.contains(target)) isProfileOpen.value = false
+  if (searchContainerRef.value && !searchContainerRef.value.contains(target)) isDesktopSearchFocused.value = false
 }
 
 onMounted(() => {
   applyThemeToDom(colorMode.value)
   preloadIndex()
-  if (typeof window !== 'undefined') {
-    window.addEventListener('click', handleGlobalClick)
-    window.addEventListener('keydown', handleGlobalKeydown)
-  }
+  fetchHeaderFeeds()
+  window.addEventListener('click', handleGlobalClick)
+  window.addEventListener('keydown', handleGlobalKeydown)
 })
 
 onUnmounted(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('click', handleGlobalClick)
-    window.removeEventListener('keydown', handleGlobalKeydown)
-  }
+  window.removeEventListener('click', handleGlobalClick)
+  window.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>

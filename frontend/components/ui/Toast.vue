@@ -70,7 +70,7 @@ const { toasts, removeToast } = useToast()
 
 const styleMap = {
   success: {
-    container: 'bg-white/95 dark:bg-[#1b1145]/95 border-emerald-500/40 dark:border-emerald-400/40 shadow-emerald-500/10',
+    container: 'bg-white/95 dark:bg-[#111827]/95 border-emerald-500/40 dark:border-emerald-400/40 shadow-emerald-500/10',
     iconBox: 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400',
     icon: '✅',
     defaultTitle: 'Operación Exitosa',
@@ -78,7 +78,7 @@ const styleMap = {
     badge: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
   },
   warning: {
-    container: 'bg-white/95 dark:bg-[#1b1145]/95 border-amber-500/50 dark:border-brand-gold/50 shadow-amber-500/10',
+    container: 'bg-white/95 dark:bg-[#111827]/95 border-amber-500/50 dark:border-brand-gold/50 shadow-amber-500/10',
     iconBox: 'bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-brand-gold',
     icon: '⚠️',
     defaultTitle: 'Aviso',
@@ -86,7 +86,7 @@ const styleMap = {
     badge: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-brand-gold border-amber-200 dark:border-amber-800'
   },
   error: {
-    container: 'bg-white/95 dark:bg-[#1b1145]/95 border-red-500/50 dark:border-red-400/50 shadow-red-500/10',
+    container: 'bg-white/95 dark:bg-[#111827]/95 border-red-500/50 dark:border-red-400/50 shadow-red-500/10',
     iconBox: 'bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400',
     icon: '❌',
     defaultTitle: 'Error',
@@ -94,7 +94,7 @@ const styleMap = {
     badge: 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800'
   },
   info: {
-    container: 'bg-white/95 dark:bg-[#1b1145]/95 border-brand-purple/40 dark:border-brand-secondary/40 shadow-brand-purple/10',
+    container: 'bg-white/95 dark:bg-[#111827]/95 border-brand-purple/40 dark:border-brand-secondary/40 shadow-brand-purple/10',
     iconBox: 'bg-purple-50 dark:bg-brand-purple/30 border border-brand-purple/30 text-brand-primary dark:text-brand-secondary',
     icon: 'ℹ️',
     defaultTitle: 'Información',

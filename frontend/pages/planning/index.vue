@@ -96,7 +96,7 @@
             v-model="searchQuery"
             type="text" 
             placeholder="Buscar por profesor, materia, tema o grado..."
-            class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all"
+            class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all"
           />
           <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -107,7 +107,7 @@
         <div class="flex flex-wrap items-center gap-2.5">
           <select 
             v-model="selectedPeriod" 
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
           >
             <option value="">Todos los Lapsos</option>
             <option value="1er lapso">1er Lapso</option>
@@ -117,7 +117,7 @@
 
           <select 
             v-model="selectedStatus" 
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
           >
             <option value="">Todos los Estados</option>
             <option value="aprobada">Aprobada</option>
@@ -127,7 +127,7 @@
 
           <select 
             v-model="selectedGrade" 
-            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
+            class="text-xs px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple cursor-pointer font-medium"
           >
             <option value="">Todos los Grados</option>
             <option v-for="g in gradesList" :key="g" :value="g">{{ g }}</option>
@@ -205,7 +205,7 @@
             </div>
 
             <!-- TEMA INDISPENSABLE BOX -->
-            <div class="p-3 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200/80 dark:border-white/10">
+            <div class="p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200/80 dark:border-white/10">
               <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-400 mb-1">
                 TEMA INDISPENSABLE
               </p>
@@ -245,7 +245,7 @@
               <div 
                 v-for="(w, idx) in getArray(plan.weekly_planning)" 
                 :key="idx"
-                class="p-3 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-xs"
+                class="p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-xs"
               >
                 <div class="flex items-center justify-between text-xs font-bold text-brand-purple dark:text-brand-gold mb-1">
                   <span>Semana {{ w.week || idx + 1 }} {{ w.dates ? `(${w.dates})` : '' }}</span>
@@ -273,7 +273,7 @@
             </h4>
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden">
-                <thead class="bg-slate-50 dark:bg-[#110926] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/10 font-bold text-[10px] uppercase">
+                <thead class="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/10 font-bold text-[10px] uppercase">
                   <tr>
                     <th class="p-2.5">Estrategia / Evaluación</th>
                     <th class="p-2.5">Fecha</th>
@@ -363,7 +363,7 @@
       >
         <div 
           data-testid="planning-modal"
-          class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden animate-scale-up"
         >
           <!-- Institutional Header Banner -->
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
@@ -391,13 +391,13 @@
           </div>
 
           <!-- 4 TABS NAVIGATION (Matches Screenshots 2, 3, 4, 5) -->
-          <div class="flex-shrink-0 px-6 pt-3 bg-slate-50 dark:bg-[#110926] border-b border-slate-200 dark:border-white/10 flex items-center gap-2 overflow-x-auto">
+          <div class="flex-shrink-0 px-6 pt-3 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-white/10 flex items-center gap-2 overflow-x-auto">
             <button 
               type="button"
               @click="activeTab = 'general'"
               :class="[
                 activeTab === 'general' 
-                  ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
+                  ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200',
                 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap'
               ]"
@@ -410,7 +410,7 @@
               @click="activeTab = 'weekly'"
               :class="[
                 activeTab === 'weekly' 
-                  ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
+                  ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200',
                 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap'
               ]"
@@ -426,7 +426,7 @@
               @click="activeTab = 'evaluation'"
               :class="[
                 activeTab === 'evaluation' 
-                  ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
+                  ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200',
                 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap'
               ]"
@@ -442,7 +442,7 @@
               @click="activeTab = 'students'"
               :class="[
                 activeTab === 'students' 
-                  ? 'bg-white dark:bg-[#201646] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
+                  ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold border-t-2 border-brand-primary dark:border-brand-gold font-bold shadow-xs' 
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200',
                 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap'
               ]"
@@ -469,7 +469,7 @@
                     </label>
                     <select 
                       v-model="form.teacher_id" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option v-for="t in teachersList" :key="t.id" :value="t.id">
                         {{ t.first_name ? `${t.first_name} ${t.last_name}` : t.name }}
@@ -484,7 +484,7 @@
                     </label>
                     <select 
                       v-model="form.subject_id" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option v-for="s in subjectsList" :key="s.id" :value="s.id">
                         {{ s.name }} ({{ s.code }})
@@ -507,7 +507,7 @@
                       placeholder="2025-2026"
                       :class="[
                         formErrors.academic_year ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all'
+                        'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-mono transition-all'
                       ]"
                     />
                     <p v-if="formErrors.academic_year" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -523,7 +523,7 @@
                     <select 
                       data-testid="planning-period-select"
                       v-model="form.period" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="1er lapso">1er Lapso</option>
                       <option value="2do lapso">2do Lapso</option>
@@ -539,7 +539,7 @@
                     <select 
                       data-testid="planning-grade-select"
                       v-model="form.grade" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option v-for="g in gradesList" :key="g" :value="g">{{ g }}</option>
                     </select>
@@ -553,7 +553,7 @@
                     <select 
                       data-testid="planning-section-select"
                       v-model="form.section" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="A">Sección A</option>
                       <option value="B">Sección B</option>
@@ -574,7 +574,7 @@
                       v-model="form.group_schedule" 
                       type="text"
                       placeholder="Ej: Martes 4:30pm - 6:00pm"
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 transition-all"
                     />
                   </div>
 
@@ -585,7 +585,7 @@
                     </label>
                     <select 
                       v-model="form.status" 
-                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                      class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                     >
                       <option value="borrador">En Borrador</option>
                       <option value="aprobada">Aprobada</option>
@@ -606,7 +606,7 @@
                     placeholder="Ej: DEFENSA Y PRESERVACIÓN DE LA VIDA"
                     :class="[
                       formErrors.indispensable_theme ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 dark:border-white/10',
-                      'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 uppercase font-semibold transition-all'
+                      'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 uppercase font-semibold transition-all'
                     ]"
                   />
                   <p v-if="formErrors.indispensable_theme" class="text-rose-500 text-[11px] font-bold mt-1">
@@ -624,7 +624,7 @@
                     v-model="form.project_theme" 
                     type="text"
                     placeholder="Ej: SOMOS DEFENSORES DE VIDA"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 uppercase font-semibold transition-all"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 uppercase font-semibold transition-all"
                   />
                 </div>
 
@@ -643,7 +643,7 @@
                     </button>
                   </div>
 
-                  <div v-if="form.general_objectives.length === 0" class="p-3 bg-slate-50 dark:bg-[#110926] rounded-xl border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-400">
+                  <div v-if="form.general_objectives.length === 0" class="p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-400">
                     No has agregado objetivos generales. Haz clic en "+ Agregar" para añadir uno.
                   </div>
 
@@ -658,7 +658,7 @@
                         v-model="form.general_objectives[idx]" 
                         type="text"
                         placeholder="Escribe un objetivo pedagógico..."
-                        class="flex-1 px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                        class="flex-1 px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                       />
                       <button 
                         type="button" 
@@ -689,7 +689,7 @@
                   </button>
                 </div>
 
-                <div v-if="form.weekly_planning.length === 0" class="p-8 text-center bg-slate-50 dark:bg-[#110926] rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-xs text-slate-400">
+                <div v-if="form.weekly_planning.length === 0" class="p-8 text-center bg-slate-50 dark:bg-[#0F172A] rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-xs text-slate-400">
                   No hay semanas registradas aún. Haz clic en "+ Agregar Semana" para comenzar.
                 </div>
 
@@ -697,7 +697,7 @@
                   <div 
                     v-for="(w, idx) in form.weekly_planning" 
                     :key="idx" 
-                    class="p-4 bg-slate-50/70 dark:bg-[#110926] rounded-2xl border border-slate-200 dark:border-white/10 space-y-3 relative"
+                    class="p-4 bg-slate-50/70 dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-white/10 space-y-3 relative"
                   >
                     <!-- Week Header & Delete -->
                     <div class="flex items-center justify-between">
@@ -724,7 +724,7 @@
                           v-model="w.dates" 
                           type="text"
                           placeholder="Ej: 07/10/2024 al 11/10/2024"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                         />
                       </div>
                       <div>
@@ -735,7 +735,7 @@
                           v-model="w.generator_theme" 
                           type="text"
                           placeholder="Defensa y preservación de la vida"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                         />
                       </div>
                     </div>
@@ -749,7 +749,7 @@
                         v-model="w.theoretical_referent" 
                         type="text"
                         placeholder="Ej: Historia de la Informática y de la Computación"
-                        class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                        class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                       />
                     </div>
 
@@ -762,7 +762,7 @@
                         v-model="w.content" 
                         rows="2"
                         placeholder="Detalle de los contenidos curriculares a abordar..."
-                        class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 resize-none"
+                        class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 resize-none"
                       ></textarea>
                     </div>
 
@@ -776,7 +776,7 @@
                           v-model="w.evaluative_activity" 
                           type="text"
                           placeholder="Ej: Actividad investigación"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                         />
                       </div>
                       <div>
@@ -787,7 +787,7 @@
                           v-model="w.evaluation_instrument" 
                           type="text"
                           placeholder="Ej: Lista de cotejo / Rúbrica"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                         />
                       </div>
                       <div>
@@ -797,7 +797,7 @@
                         <input 
                           v-model="w.delivery_date" 
                           type="date"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                         />
                       </div>
                     </div>
@@ -829,7 +829,7 @@
                   </div>
                 </div>
 
-                <div v-if="form.evaluation_plan.length === 0" class="p-8 text-center bg-slate-50 dark:bg-[#110926] rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-xs text-slate-400">
+                <div v-if="form.evaluation_plan.length === 0" class="p-8 text-center bg-slate-50 dark:bg-[#0F172A] rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-xs text-slate-400">
                   No hay evaluaciones configuradas. Haz clic en "+ Agregar Evaluación" para registrar actividades.
                 </div>
 
@@ -837,7 +837,7 @@
                   <div 
                     v-for="(ev, idx) in form.evaluation_plan" 
                     :key="idx" 
-                    class="p-4 bg-slate-50/70 dark:bg-[#110926] rounded-2xl border border-slate-200 dark:border-white/10 space-y-3"
+                    class="p-4 bg-slate-50/70 dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-white/10 space-y-3"
                   >
                     <!-- Evaluation Header & Delete -->
                     <div class="flex items-center justify-between">
@@ -863,7 +863,7 @@
                         <input 
                           v-model="ev.date" 
                           type="date"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                         />
                       </div>
                       <div>
@@ -876,7 +876,7 @@
                           min="1"
                           max="100"
                           placeholder="30"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-bold text-brand-purple dark:text-brand-gold"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-bold text-brand-purple dark:text-brand-gold"
                         />
                       </div>
                       <div>
@@ -888,7 +888,7 @@
                           type="number"
                           min="1"
                           placeholder="6"
-                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-bold"
+                          class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-bold"
                         />
                       </div>
                     </div>
@@ -902,7 +902,7 @@
                         v-model="ev.description" 
                         type="text"
                         placeholder="Ej: Historia de la Informática y la Computación"
-                        class="w-full px-3 py-2 text-xs bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
+                        class="w-full px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 font-medium"
                       />
                     </div>
                   </div>
@@ -927,7 +927,7 @@
                     v-model="studentSearchInModal" 
                     type="text" 
                     placeholder="Filtrar por nombre o cédula..." 
-                    class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                    class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
                   />
                   <span class="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
                 </div>
@@ -935,7 +935,7 @@
                 <!-- Students Table / List -->
                 <div class="border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden max-h-72 overflow-y-auto">
                   <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 dark:bg-[#110926] text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase border-b border-slate-200 dark:border-white/10 sticky top-0">
+                    <thead class="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase border-b border-slate-200 dark:border-white/10 sticky top-0">
                       <tr>
                         <th class="p-3">Estudiante</th>
                         <th class="p-3">Identificación</th>
@@ -969,7 +969,7 @@
             </div>
 
             <!-- Sticky Fixed Modal Footer -->
-            <div class="flex-shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#110926] border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+            <div class="flex-shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#0F172A] border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
               <div>
                 <button 
                   v-if="isEditing && currentPlan" 
@@ -1209,7 +1209,7 @@
       >
         <div 
           data-testid="planning-delete-modal"
-          class="bg-white dark:bg-[#170f33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
+          class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
         >
           <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/50 dark:border-rose-900/40 text-rose-500 flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
             ⚠️

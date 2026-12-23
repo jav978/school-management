@@ -45,10 +45,18 @@ require('./src/services/attendance')(app)
 require('./src/services/schedules')(app)
 require('./src/services/schedule-templates')(app)
 
-// Financial & Identification services
+// Financial, Identification & Solvency services
 require('./src/services/payments')(app)
+require('./src/services/fee-types')(app)
+require('./src/services/student-fees')(app)
+require('./src/services/exchange-rates')(app)
 require('./src/services/certificates')(app)
 require('./src/services/id-cards')(app)
+
+// Convivencia, Analytics & Audit services
+require('./src/services/disciplinary-incidents')(app)
+require('./src/services/dashboard-stats')(app)
+require('./src/services/audit-logs')(app)
 
 // Communication services
 require('./src/services/messages')(app)

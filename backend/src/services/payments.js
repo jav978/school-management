@@ -2,6 +2,7 @@ const { KnexService } = require('@feathersjs/knex')
 const { BadRequest } = require('@feathersjs/errors')
 const crypto = require('crypto')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
 
 const ALLOWED_COLUMNS = [
   'id', 'payer_first_name', 'payer_last_name', 'payer_id_card',
@@ -188,9 +189,15 @@ module.exports = function (app) {
       find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'parent', 'staff')],
       get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'parent', 'staff')],
       create: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'parent')],
-      update: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      remove: [restrictToRoles('admin', 'control_estudio')]
+      update: [restrictToRoles('admin', 'control_estudio', 'coordinator'), capturePreviousState('payments')],
+      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator'), capturePreviousState('payments')],
+      remove: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('payments')]
+    },
+    after: {
+      create: [recordAuditLog('payments')],
+      update: [recordAuditLog('payments')],
+      patch: [recordAuditLog('payments')],
+      remove: [recordAuditLog('payments')]
     }
   })
 }

@@ -23,7 +23,7 @@
         <button 
           @click="fetchData"
           type="button" 
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-all shadow-xs cursor-pointer"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-all shadow-xs cursor-pointer"
           title="Actualizar datos del sistema"
         >
           <svg class="w-4 h-4 text-amber-600 dark:text-brand-gold" :class="{ 'animate-spin': loading }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -159,7 +159,7 @@
       <div 
         v-for="mod in reportModules" 
         :key="mod.key"
-        class="bg-white dark:bg-[#170f33] rounded-3xl border border-slate-200/80 dark:border-white/10 p-5 sm:p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between border-t-4"
+        class="bg-white dark:bg-[#111827] rounded-3xl border border-slate-200/80 dark:border-white/10 p-5 sm:p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between border-t-4"
         :class="mod.borderTopClass"
       >
         <div>
@@ -206,7 +206,7 @@
       v-if="isReportModalOpen" 
       class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/75 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static"
     >
-      <div class="bg-white dark:bg-[#170f33] text-slate-800 dark:text-slate-100 rounded-3xl p-5 sm:p-7 max-w-6xl w-full shadow-2xl border border-slate-200 dark:border-white/10 my-auto print:border-none print:shadow-none print:p-0 print:max-w-none">
+      <div class="bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-100 rounded-3xl p-5 sm:p-7 max-w-6xl w-full shadow-2xl border border-slate-200 dark:border-white/10 my-auto print:border-none print:shadow-none print:p-0 print:max-w-none">
         
         <!-- Modal Toolbar (print:hidden) -->
         <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-white/10 gap-4 print:hidden">
@@ -293,7 +293,7 @@
         </div>
 
         <!-- BARRA DE FILTROS AVANZADOS (print:hidden) -->
-        <div class="bg-slate-50 dark:bg-[#110926] p-4 rounded-2xl border border-slate-200 dark:border-white/10 mb-4 print:hidden space-y-3">
+        <div class="bg-slate-50 dark:bg-[#0F172A] p-4 rounded-2xl border border-slate-200 dark:border-white/10 mb-4 print:hidden space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold uppercase text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
               <span>🔍</span>
@@ -319,7 +319,7 @@
             <!-- Filtro 1: Sexo / Género -->
             <div>
               <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Sexo / Género:</label>
-              <select v-model="filterGender" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
+              <select v-model="filterGender" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
                 <option value="todos">Todos</option>
                 <option value="M">Varones / Hombres</option>
                 <option value="F">Hembras / Mujeres</option>
@@ -329,7 +329,7 @@
             <!-- Filtro 2: Rango de Edad -->
             <div>
               <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Rango de Edad:</label>
-              <select v-model="filterAgeRange" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
+              <select v-model="filterAgeRange" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
                 <option value="todos">Todas las edades</option>
                 <option value="menores12">Menores de 12 años</option>
                 <option value="12a14">12 a 14 años</option>
@@ -341,7 +341,7 @@
             <!-- Filtro 3: Grado o Nivel -->
             <div>
               <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Grado / Nivel:</label>
-              <select v-model="filterGrade" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
+              <select v-model="filterGrade" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
                 <option value="todos">Todos los Grados</option>
                 <option value="1er Año">1er Año</option>
                 <option value="2do Año">2do Año</option>
@@ -355,7 +355,7 @@
             <!-- Filtro 4: Tiempo de Servicio / Antigüedad (para personal y docentes) -->
             <div>
               <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Tiempo Servicio:</label>
-              <select v-model="filterServiceTime" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
+              <select v-model="filterServiceTime" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
                 <option value="todos">Cualquier tiempo</option>
                 <option value="1a3">1 a 3 años</option>
                 <option value="4a7">4 a 7 años</option>
@@ -367,7 +367,7 @@
             <!-- Filtro 5: Ubicación / Zona Residencial -->
             <div>
               <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Ubicación / Parroquia:</label>
-              <select v-model="filterLocation" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
+              <select v-model="filterLocation" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
                 <option value="todos">Todas las Zonas</option>
                 <option value="Prado de María">Prado de María</option>
                 <option value="El Valle">El Valle</option>
@@ -380,7 +380,7 @@
             <!-- Filtro 6: Estado / Solvencia / Rendimiento -->
             <div>
               <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Solvencia / Estatus:</label>
-              <select v-model="filterStatus" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1a1238] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
+              <select v-model="filterStatus" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100">
                 <option value="todos">Todos los Estatus</option>
                 <option value="solvente">Solvente / Activo</option>
                 <option value="pendiente">Pendiente / Con Deuda</option>

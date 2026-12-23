@@ -81,7 +81,7 @@
     </div>
 
     <!-- Template Selector & Modality Control Bar (print:hidden) -->
-    <div class="bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs space-y-4 print:hidden">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs space-y-4 print:hidden">
       
       <!-- Top Row: 3 Design Templates Tabs -->
       <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/5 pb-3">
@@ -145,7 +145,7 @@
         <!-- Recipient Filter Tabs & Selector -->
         <div class="flex flex-wrap items-center gap-3">
           <!-- Modality Pills -->
-          <div class="flex items-center p-1 bg-slate-100 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-xs">
+          <div class="flex items-center p-1 bg-slate-100 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-xs">
             <button 
               type="button"
               data-testid="filter-modality-all"
@@ -185,7 +185,7 @@
             <select 
               v-model="selectedCertId" 
               data-testid="select-certificate"
-              class="px-3.5 py-1.5 text-xs bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100 cursor-pointer max-w-[280px] truncate"
+              class="px-3.5 py-1.5 text-xs bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100 cursor-pointer max-w-[280px] truncate"
             >
               <option v-for="c in filteredCertificates" :key="c.id" :value="c.id">
                 {{ c.recipient_name }} ({{ formatCertType(c.certificate_type) }})
@@ -275,7 +275,7 @@
       <p class="text-xs text-slate-400 mt-2">Cargando certificados...</p>
     </div>
 
-    <div v-else-if="!isBatchMode && (!activeCert || filteredCertificates.length === 0)" class="bg-white dark:bg-[#170f33] rounded-2xl p-12 text-center border border-slate-200 dark:border-white/10">
+    <div v-else-if="!isBatchMode && (!activeCert || filteredCertificates.length === 0)" class="bg-white dark:bg-[#111827] rounded-2xl p-12 text-center border border-slate-200 dark:border-white/10">
       <p class="text-4xl mb-2">📜</p>
       <h3 class="text-base font-bold text-slate-700 dark:text-slate-200">No hay certificados para esta modalidad</h3>
       <p class="text-xs text-slate-400 mt-1">Presione "Emitir Diploma" o cambie el filtro a "Todos".</p>
@@ -322,7 +322,7 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
         @click.self="isModalOpen = false"
       >
-        <div class="bg-white dark:bg-[#170f33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-xl flex flex-col overflow-hidden animate-scale-up">
+        <div class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-xl flex flex-col overflow-hidden animate-scale-up">
           
           <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-slate-50/70 dark:bg-white/5">
             <div class="flex items-center gap-3">
@@ -382,7 +382,7 @@
                 data-testid="input-cert-recipient-name"
                 required
                 placeholder="Ej. Pedro José Pérez Gómez"
-                class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-bold text-slate-850 dark:text-white"
+                class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-bold text-slate-850 dark:text-white"
               />
             </div>
 
@@ -393,7 +393,7 @@
                 <select 
                   v-model="certForm.certificate_type"
                   data-testid="select-cert-type"
-                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-bold text-amber-600 cursor-pointer"
+                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-bold text-amber-600 cursor-pointer"
                 >
                   <option value="excelencia_academica">Excelencia Académica</option>
                   <option value="mejor_promedio">Mejor Promedio</option>
@@ -408,7 +408,7 @@
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Plantilla Visual</label>
                 <select 
                   v-model="certForm.template_id"
-                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-bold text-indigo-600 cursor-pointer"
+                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-bold text-indigo-600 cursor-pointer"
                 >
                   <option value="classic">Clásico Vicenciano</option>
                   <option value="modern_gold">Excelencia Dorada</option>
@@ -424,7 +424,7 @@
                   v-model="certForm.academic_year" 
                   data-testid="input-cert-academic-year"
                   placeholder="2025-2026"
-                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-medium"
+                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-medium"
                 />
               </div>
               <div>
@@ -432,7 +432,7 @@
                 <input 
                   v-model="certForm.grade_level" 
                   placeholder="1er Año de Bachillerato"
-                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-medium"
+                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-medium"
                 />
               </div>
             </div>
@@ -448,7 +448,7 @@
                   min="0"
                   max="20"
                   data-testid="input-cert-average"
-                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-black text-slate-900 dark:text-white"
+                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-black text-slate-900 dark:text-white"
                 />
               </div>
             </div>
@@ -459,7 +459,7 @@
                 <input 
                   v-model="certForm.position" 
                   placeholder="Docente de Matemáticas / Control de Estudios"
-                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-medium"
+                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-medium"
                 />
               </div>
               <div>
@@ -468,7 +468,7 @@
                   v-model.number="certForm.years_of_service" 
                   type="number" 
                   placeholder="10"
-                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 font-black text-slate-900 dark:text-white"
+                  class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 font-black text-slate-900 dark:text-white"
                 />
               </div>
             </div>
@@ -481,7 +481,7 @@
                 rows="2"
                 data-testid="textarea-cert-description"
                 placeholder="Por haber demostrado excelencia académica y apego a los principios éticos..."
-                class="w-full px-3 py-2 bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 resize-none font-serif text-xs"
+                class="w-full px-3 py-2 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 resize-none font-serif text-xs"
               ></textarea>
             </div>
 
@@ -515,7 +515,7 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm"
         @click.self="isCustomizerModalOpen = false"
       >
-        <div class="bg-white dark:bg-[#170f33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg p-6 space-y-4 animate-scale-up">
+        <div class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg p-6 space-y-4 animate-scale-up">
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
             <h3 class="font-black text-base text-slate-850 dark:text-white flex items-center gap-2">
               <span>⚙️ Personalizador de Diplomas</span>
@@ -574,7 +574,7 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs"
         @click.self="isDeleteModalOpen = false"
       >
-        <div class="bg-white dark:bg-[#170f33] rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 dark:border-white/10 text-center animate-scale-up">
+        <div class="bg-white dark:bg-[#111827] rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 dark:border-white/10 text-center animate-scale-up">
           <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center mx-auto mb-4 border border-rose-200/60">
             <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

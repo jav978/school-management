@@ -27,7 +27,7 @@
                 </div>
 
                 <!-- Mini Sidebar Header Mockup -->
-                <div class="p-3.5 bg-white dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 shadow-xs flex items-center gap-3">
+                <div class="p-3.5 bg-white dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 shadow-xs flex items-center gap-3">
                   <div class="w-12 h-12 rounded-xl bg-white dark:bg-[#1a0f3d] p-1 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
                     <img
                       :src="resolvePhotoUrl(form.logo_url) || '/logocolegio.png'"
@@ -47,7 +47,7 @@
               </div>
 
               <!-- Logo controls -->
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-50 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
                 <div class="flex items-center gap-4">
                   <div class="w-16 h-16 rounded-2xl bg-white dark:bg-[#1a0f3d] p-1.5 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
                     <img
@@ -105,7 +105,7 @@
                     data-testid="settings-school-name"
                     type="text"
                     placeholder="Ej. U.E Colegio Santa Luisa"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
                   />
                 </div>
 
@@ -118,7 +118,7 @@
                     data-testid="settings-system-subtitle"
                     type="text"
                     placeholder="Ej. Gestión Escolar, Campus Virtual..."
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
                   />
                 </div>
               </div>
@@ -150,7 +150,7 @@
                     data-testid="settings-school-rif"
                     type="text"
                     placeholder="Ej. J-315628015"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-semibold uppercase"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-semibold uppercase"
                   />
                 </div>
 
@@ -164,7 +164,7 @@
                     data-testid="settings-school-dea"
                     type="text"
                     placeholder="Ej. S0098D0101"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-semibold uppercase"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-semibold uppercase"
                   />
                 </div>
 
@@ -178,7 +178,7 @@
                     data-testid="settings-school-stats-code"
                     type="text"
                     placeholder="Ej. 10845"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
                   />
                 </div>
 
@@ -192,7 +192,7 @@
                     data-testid="settings-school-zone"
                     type="text"
                     placeholder="Ej. DISTRITO CAPITAL"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium uppercase"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium uppercase"
                   />
                 </div>
 
@@ -206,7 +206,7 @@
                     data-testid="settings-school-dependency"
                     type="text"
                     placeholder="Ej. Privada Subvencionada por MPPE"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
                   />
                 </div>
               </div>
@@ -225,7 +225,7 @@
                   data-testid="settings-school-email"
                   type="email"
                   placeholder="contacto@santaluisa.edu.ve"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
                 />
               </div>
 
@@ -238,7 +238,7 @@
                   data-testid="settings-school-phone"
                   type="text"
                   placeholder="+58 212 123 4567"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
                 />
               </div>
 
@@ -251,7 +251,7 @@
                   data-testid="settings-school-address"
                   type="text"
                   placeholder="Calle Real del Prado de María, Caracas, Venezuela"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl text-slate-850 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/30 focus:border-brand-purple transition-all font-medium"
                 />
               </div>
             </div>
@@ -288,7 +288,7 @@
       <template #notifications>
         <ui-card :title="t('notificationSettings', 'Configuración de Notificaciones')">
           <div class="space-y-4">
-            <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-2xl">
+            <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl">
               <div>
                 <p class="font-bold text-slate-800 dark:text-white text-sm">{{ t('emailNotifications', 'Notificaciones por Email') }}</p>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Recibir notificaciones por correo electrónico</p>
@@ -304,7 +304,7 @@
                 />
               </button>
             </div>
-            <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-2xl">
+            <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl">
               <div>
                 <p class="font-bold text-slate-800 dark:text-white text-sm">{{ t('pushNotifications', 'Notificaciones Push') }}</p>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Recibir notificaciones en el navegador</p>
@@ -328,7 +328,7 @@
       <template #security>
         <ui-card :title="t('securitySettings', 'Seguridad y Protección de Cuenta')">
           <div class="space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-slate-50 dark:bg-[#110926] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
               <div class="flex items-start gap-3.5">
                 <div class="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-brand-gold flex items-center justify-center font-bold text-lg flex-shrink-0">
                   🛡️

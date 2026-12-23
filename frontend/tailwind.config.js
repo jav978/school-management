@@ -28,30 +28,21 @@ export default {
           900: '#1e3a8a'
         },
         brand: {
-          primary: '#281470',
-          purple: '#3e229c',
-          secondary: '#38bdf8',
-          accent: '#f7c301',
-          gold: '#f7c301',
-          'gold-light': '#ffdf66',
-          red: '#da2318',
-          gray: '#dddedc',
-          dark: '#23175c',
-          night: '#16113a',
-          surface: '#1b1145'
+          primary: '#1e3a8a',
+          purple: '#1e3a8a',
+          secondary: '#0284c7',
+          accent: '#d97706',
+          gold: '#d97706',
+          'gold-light': '#f59e0b',
+          emerald: '#059669',
+          red: '#dc2626',
+          gray: '#e2e8f0',
+          dark: '#0f172a',
+          night: '#0b1120',
+          surface: '#111827'
         }
       }
     }
   },
-  plugins: [
-    require('daisyui')
-  ],
-  daisyui: {
-    themes: ["light", "dark"],
-    darkTheme: "dark",
-    base: false,
-    styled: true,
-    utils: true,
-    logs: false
-  }
+  plugins: []
 }

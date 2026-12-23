@@ -175,6 +175,7 @@ class GradesService extends KnexService {
 }
 
 const { validateData } = require('../hooks/validation')
+const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
 
 const gradeSchema = {
   exam_id: { required: true, type: 'number' },
@@ -202,10 +203,16 @@ module.exports = function (app) {
       all: [authenticateHook],
       find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
       get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
-      create: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
-      update: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
-      remove: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')]
+      create: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), validateData(gradeSchema)],
+      update: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('exam_results')],
+      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('exam_results')],
+      remove: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('exam_results')]
+    },
+    after: {
+      create: [recordAuditLog('exam_results')],
+      update: [recordAuditLog('exam_results')],
+      patch: [recordAuditLog('exam_results')],
+      remove: [recordAuditLog('exam_results')]
     }
   })
 }

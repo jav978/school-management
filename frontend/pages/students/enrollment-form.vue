@@ -1797,10 +1797,12 @@ const saveEnrollment = async () => {
 
     form.value.student.id = savedStudent?.id || form.value.student.id
 
-    // Save Father in school.parents
+    // Save Father in school.parents (upsert by national_id to avoid duplicates)
     if (form.value.father.full_name) {
       const names = form.value.father.full_name.trim().split(' ')
       const parentPayload = {
+        upsert: true,
+        relationship: 'Padre',
         first_name: names[0] || 'Padre',
         last_name: names.slice(1).join(' ') || 'Representante',
         national_id: form.value.father.national_id || undefined,
@@ -1822,10 +1824,12 @@ const saveEnrollment = async () => {
       }).catch(e => console.warn('Father save warning:', e))
     }
 
-    // Save Mother in school.parents
+    // Save Mother in school.parents (upsert by national_id to avoid duplicates)
     if (form.value.mother.full_name) {
       const names = form.value.mother.full_name.trim().split(' ')
       const parentPayload = {
+        upsert: true,
+        relationship: 'Madre',
         first_name: names[0] || 'Madre',
         last_name: names.slice(1).join(' ') || 'Representante',
         national_id: form.value.mother.national_id || undefined,

@@ -1,5 +1,6 @@
 const { KnexService } = require('@feathersjs/knex')
 const { BadRequest, NotFound } = require('@feathersjs/errors')
+const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 
 class SupplySuggestionsService extends KnexService {
   async find(params) {
@@ -201,4 +202,15 @@ module.exports = function (app) {
   }
 
   app.use('supply-suggestions', new SupplySuggestionsService(options, app))
+
+  app.service('supply-suggestions').hooks({
+    before: {
+      find: [authenticateHook],
+      get: [authenticateHook],
+      create: [authenticateHook],
+      patch: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio')],
+      update: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio')],
+      remove: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio')]
+    }
+  })
 }

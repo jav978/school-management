@@ -69,28 +69,28 @@
     </div>
 
     <!-- Model Switcher & Solvency Toolbar (print:hidden) -->
-    <div class="bg-white dark:bg-[#170f33] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 print:hidden">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 print:hidden">
       <!-- Selector de Modelo de Boleta -->
       <div class="flex items-center gap-2">
         <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Modelo de Diseño:</span>
         <div class="inline-flex p-1 bg-slate-100 dark:bg-white/10 rounded-xl">
           <button 
             @click="selectedModel = 'moderna'"
-            :class="selectedModel === 'moderna' ? 'bg-white dark:bg-[#201646] text-orange-600 dark:text-brand-gold shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
+            :class="selectedModel === 'moderna' ? 'bg-white dark:bg-[#1E293B] text-orange-600 dark:text-brand-gold shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
             class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer"
           >
             Moderna
           </button>
           <button 
             @click="selectedModel = 'clasica'"
-            :class="selectedModel === 'clasica' ? 'bg-white dark:bg-[#201646] text-orange-600 dark:text-brand-gold shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
+            :class="selectedModel === 'clasica' ? 'bg-white dark:bg-[#1E293B] text-orange-600 dark:text-brand-gold shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
             class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer"
           >
             Clásica Institucional
           </button>
           <button 
             @click="selectedModel = 'compacta'"
-            :class="selectedModel === 'compacta' ? 'bg-white dark:bg-[#201646] text-orange-600 dark:text-brand-gold shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
+            :class="selectedModel === 'compacta' ? 'bg-white dark:bg-[#1E293B] text-orange-600 dark:text-brand-gold shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
             class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer"
           >
             Compacta
@@ -105,7 +105,7 @@
           <select 
             v-model="selectedReportCardId"
             data-testid="select-student-report-card"
-            class="px-3 py-2 text-xs bg-slate-50 dark:bg-[#110926] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100 cursor-pointer"
+            class="px-3 py-2 text-xs bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-xl font-medium text-slate-800 dark:text-slate-100 cursor-pointer"
           >
             <option v-for="rc in reportCards" :key="rc.id" :value="rc.id">
               {{ rc.student_name || `Estudiante #${rc.student_id}` }} • {{ rc.period }} ({{ rc.academic_year }})
@@ -172,14 +172,14 @@
       <p class="text-xs text-slate-400 mt-2">Generando modelo de boleta...</p>
     </div>
 
-    <div v-else-if="!activeReportCard" class="bg-white dark:bg-[#170f33] rounded-2xl p-12 text-center border border-slate-100 dark:border-white/10">
+    <div v-else-if="!activeReportCard" class="bg-white dark:bg-[#111827] rounded-2xl p-12 text-center border border-slate-100 dark:border-white/10">
       <p class="text-4xl mb-2">📄</p>
       <h3 class="text-base font-bold text-slate-700 dark:text-slate-200">No hay boletas disponibles</h3>
       <p class="text-xs text-slate-400 mt-1">Presiona "Emitir Nueva Boleta" para crear una evaluación formal.</p>
     </div>
 
     <!-- SI EL REPRESENTANTE NO ESTÁ SOLVENTE: RESTRICCIÓN ADMINISTRATIVA -->
-    <div v-else-if="!isSolvent" class="bg-white dark:bg-[#170f33] border-2 border-dashed border-amber-400/50 dark:border-amber-500/40 rounded-3xl p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-xl space-y-6 animate-fade-in print:hidden">
+    <div v-else-if="!isSolvent" class="bg-white dark:bg-[#111827] border-2 border-dashed border-amber-400/50 dark:border-amber-500/40 rounded-3xl p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-xl space-y-6 animate-fade-in print:hidden">
       <div class="w-20 h-20 rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-600 dark:text-brand-gold flex items-center justify-center mx-auto text-4xl shadow-inner">
         🔒
       </div>
@@ -197,7 +197,7 @@
         </p>
       </div>
 
-      <div class="p-4 bg-slate-50 dark:bg-[#110926] rounded-2xl border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto text-left space-y-2">
+      <div class="p-4 bg-slate-50 dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto text-left space-y-2">
         <p class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
           <span>🏛️</span> ¿Cómo consultar su boleta?
         </p>
@@ -476,7 +476,7 @@
         class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto"
         @click.self="isCreateModalOpen = false"
       >
-        <div class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+        <div class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
           <!-- Institutional Header Banner -->
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -512,7 +512,7 @@
                     data-testid="modal-student-id"
                     required
                     :disabled="isEditingReportCard"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:opacity-60 cursor-pointer"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:opacity-60 cursor-pointer"
                   >
                     <option v-for="s in students" :key="s.id" :value="s.id">
                       {{ s.first_name }} {{ s.last_name }} ({{ s.grade }})
@@ -524,7 +524,7 @@
                   <select 
                     v-model="modalForm.period" 
                     data-testid="modal-period"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
                   >
                     <option value="1er lapso">1er Lapso</option>
                     <option value="2do lapso">2do Lapso</option>
@@ -540,7 +540,7 @@
                   <select 
                     v-model="modalForm.education_level" 
                     data-testid="modal-education-level"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
                   >
                     <option value="media">Media General (1-20)</option>
                     <option value="primaria">Primaria (A-E)</option>
@@ -556,7 +556,7 @@
                     step="0.01" 
                     required 
                     placeholder="18.5"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
                   />
                 </div>
               </div>
@@ -568,13 +568,13 @@
                   data-testid="modal-teacher-observations"
                   rows="3"
                   placeholder="Desempeño y apreciación cualitativa del estudiante..."
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#110926] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 resize-none"
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 resize-none"
                 ></textarea>
               </div>
             </div>
 
             <!-- Elevated Standard Footer -->
-            <div class="flex-shrink-0 px-6 py-4 bg-slate-50/95 dark:bg-[#110926]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3 shadow-xs">
+            <div class="flex-shrink-0 px-6 py-4 bg-slate-50/95 dark:bg-[#0F172A]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3 shadow-xs">
               <button 
                 type="button" 
                 @click="isCreateModalOpen = false" 
@@ -608,7 +608,7 @@
         class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs"
         @click.self="isDeleteModalOpen = false"
       >
-        <div class="bg-white dark:bg-[#170f33] rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-white/10 animate-scale-up text-center">
+        <div class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-white/10 animate-scale-up text-center">
           <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 border border-rose-200/60 dark:border-rose-800/40 shadow-inner">
             <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

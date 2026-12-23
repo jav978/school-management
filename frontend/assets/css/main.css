@@ -2,182 +2,170 @@
 @import "@nuxt/ui";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", sans-serif;
-  --font-display: "Outfit", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
 
-  --color-brand-primary: #281470;
-  --color-brand-purple: #3e229c;
-  --color-brand-secondary: #38bdf8;
-  --color-brand-accent: #f7c301;
-  --color-brand-gold: #f7c301;
-  --color-brand-gold-light: #ffdf66;
-  --color-brand-red: #da2318;
-  --color-brand-gray: #dddedc;
-  --color-brand-dark: #23175c;
-  --color-brand-night: #16113a;
-  --color-brand-surface: #1b1145;
+  /* U.E. Colegio "Santa Luisa" — Institutional Academic Palette */
+  --color-brand-primary: #1e3a8a;
+  --color-brand-primary-hover: #1d4ed8;
+  --color-brand-secondary: #0284c7;
+  --color-brand-gold: #d97706;
+  --color-brand-gold-light: #f59e0b;
+  --color-brand-accent: #d97706;
+  --color-brand-emerald: #059669;
+  --color-brand-red: #dc2626;
+  --color-brand-gray: #e2e8f0;
+  --color-brand-dark: #0f172a;
+  --color-brand-night: #0b1120;
+  --color-brand-surface: #111827;
+  --color-brand-purple: #1e3a8a;
 }
 
 :root {
   color-scheme: light dark;
+  --surface-canvas: #f8fafc;
+  --surface-panel: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --border-hairline: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-primary: #1e3a8a;
+  --accent-gold: #b45309;
 }
 
 html.dark,
 [data-theme="dark"] {
   color-scheme: dark;
-}
-
-html.light,
-[data-theme="light"] {
-  color-scheme: light;
+  --surface-canvas: #0b1120;
+  --surface-panel: #111827;
+  --surface-subtle: #1e293b;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-primary: #3b82f6;
+  --accent-gold: #f59e0b;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     @apply antialiased font-sans;
-    background-color: #f8fafc;
-    background-image: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #faf5ff 100%);
-    background-attachment: fixed;
-    color: #1e293b;
-    transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1);
   }
 
-  html.dark body,
-  .dark body,
-  body.dark {
-    background-color: #0c081e;
-    background-image: 
-      radial-gradient(ellipse 75% 55% at 50% 35%, rgba(62, 34, 156, 0.35), transparent 60%),
-      radial-gradient(ellipse 140% 100% at 10% 10%, rgba(56, 189, 248, 0.12), transparent 50%),
-      radial-gradient(ellipse 140% 100% at 90% 90%, rgba(40, 20, 112, 0.40), transparent 55%),
-      radial-gradient(ellipse 80% 50% at 75% 25%, rgba(247, 195, 1, 0.08), transparent 40%);
-    background-attachment: fixed;
+  /* Browser surface theming */
+  ::selection {
+    background-color: rgba(30, 58, 138, 0.18);
+    color: inherit;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(59, 130, 246, 0.32);
     color: #f8fafc;
   }
-  
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-display font-bold tracking-tight text-slate-900 transition-colors duration-150;
-  }
-  html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5, html.dark h6,
-  .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
-    color: #ffffff !important;
+
+  input, textarea, select {
+    caret-color: var(--accent-primary);
   }
 
-  /* Improve contrast in dark mode */
-  html.dark .text-slate-400,
-  .dark .text-slate-400 {
-    color: #cbd5e1 !important;
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display font-semibold tracking-tight text-slate-900 dark:text-slate-50;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer components {
-  /* Glassmorphism utility for modern cards with resting visibility */
-  .glass-card {
-    background-color: #ffffff;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 20px -2px rgba(40, 20, 112, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04);
-    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  /* Clean architectural panel (replaces legacy .glass-card without decorative blur) */
+  .glass-card,
+  .surface-card {
+    background-color: var(--surface-panel);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
 
-  html.dark .glass-card,
-  .dark .glass-card {
-    background-color: #170f33;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.55), 0 2px 8px 0 rgba(0, 0, 0, 0.3);
-  }
-
-  /* Interactive hover lift for cards */
-  .glass-card-hover {
-    transition: all 0.25s ease-out;
-  }
   .glass-card-hover:hover {
-    border-color: rgba(40, 20, 112, 0.25) !important;
-    box-shadow: 0 12px 28px -4px rgba(40, 20, 112, 0.12) !important;
-    transform: translateY(-2px);
+    border-color: rgba(30, 58, 138, 0.28);
   }
 
-  html.dark .glass-card-hover:hover,
-  .dark .glass-card-hover:hover {
-    background-color: #201646 !important;
-    border-color: rgba(56, 189, 248, 0.4) !important;
-    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.7) !important;
-    transform: translateY(-2px);
+  html.dark .glass-card-hover:hover {
+    border-color: rgba(59, 130, 246, 0.35);
   }
 
-  /* Buttons */
+  /* Unified Buttons */
   .btn-primary {
-    @apply bg-gradient-to-r from-brand-primary to-brand-purple hover:from-brand-purple hover:to-brand-primary text-white px-5 py-2.5 rounded-xl font-bold shadow-md shadow-brand-primary/20 hover:shadow-lg hover:shadow-brand-primary/30 active:scale-[0.98] transition-all duration-200 border border-brand-primary/30;
+    @apply inline-flex items-center justify-center gap-2 bg-blue-900 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm active:scale-[0.98] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
   }
+
   .btn-secondary {
-    @apply bg-white border border-slate-200 text-slate-700 px-5 py-2.5 rounded-xl font-medium hover:bg-slate-50 active:scale-[0.98] transition-all duration-200;
-  }
-  html.dark .btn-secondary,
-  .dark .btn-secondary {
-    @apply bg-[#170f33] border-white/10 text-slate-200 hover:bg-[#201646];
+    @apply inline-flex items-center justify-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
-  /* Cards */
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-lg font-medium text-sm active:scale-[0.98] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
   .card {
-    background-color: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 1rem;
-    box-shadow: 0 4px 20px -2px rgba(40, 20, 112, 0.06);
-    padding: 1.5rem;
-    transition: all 0.3s;
-  }
-  html.dark .card,
-  .dark .card {
-    background-color: #170f33 !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.55) !important;
+    background-color: var(--surface-panel);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    padding: 1.25rem;
   }
 
-  /* Inputs */
+  /* Unified Form Inputs */
   .input-field {
-    @apply w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-purple/20 focus:border-brand-purple transition-all duration-200;
-  }
-  html.dark .input-field,
-  .dark .input-field {
-    @apply bg-[#110926] border-white/10 text-slate-100 placeholder-slate-400 focus:border-brand-secondary focus:ring-brand-secondary/20;
+    @apply w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-900/20 dark:focus:ring-blue-500/25 focus:border-blue-900 dark:focus:border-blue-500 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
-  /* Safe Area for Mobile Devices (iPhone & Android Nav Bar) */
-  .pb-safe {
-    padding-bottom: max(1.25rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
+
+  .pb-safe {
+    padding-bottom: max(1rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
+  }
+
   .pt-safe {
     padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
   }
 
-  /* Unified Dark Mode Table Surface */
-  html.dark table thead tr,
-  .dark table thead tr {
-    background-color: #110926 !important;
-    border-color: rgba(255, 255, 255, 0.1) !important;
-    color: #e2e8f0 !important;
+  /* Consistent Table Surfaces */
+  table thead tr {
+    background-color: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-hairline);
   }
 
-  html.dark table tbody tr:hover,
-  .dark table tbody tr:hover {
-    background-color: rgba(255, 255, 255, 0.04) !important;
+  table tbody tr:hover {
+    background-color: rgba(15, 23, 42, 0.025);
   }
 
-  /* Touch Optimizations */
+  html.dark table tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
   .touch-tap-target {
     min-height: 44px;
     min-width: 44px;
   }
 }
 
-/* Custom Scrollbar */
+/* Subtle Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -186,21 +174,23 @@ html.light,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-200 rounded-full hover:bg-slate-300;
+  @apply bg-slate-300/80 dark:bg-slate-700 rounded-full;
 }
-.dark ::-webkit-scrollbar-thumb {
-  @apply bg-white/15 rounded-full hover:bg-white/25;
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-400 dark:bg-slate-600;
 }
 
-/* Smooth momentum scrolling on mobile */
-@supports (-webkit-touch-callout: none) {
-  .overflow-y-auto,
-  .overflow-x-auto {
-    -webkit-overflow-scrolling: touch;
+/* Reduced motion accessibility compliance */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* Prevent iOS Safari auto-zoom when focusing form fields below 16px */
+/* Prevent iOS Safari auto-zoom on inputs */
 @media screen and (max-width: 768px) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
@@ -209,11 +199,9 @@ html.light,
   }
 }
 
-/* Global Print Styles for High-Fidelity Official Documents */
+/* High-Fidelity Official MPPE Print Styles */
 @media print {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     box-shadow: none !important;
     text-shadow: none !important;
   }
@@ -230,7 +218,6 @@ html.light,
     overflow: visible !important;
   }
 
-  /* Table pagination rules */
   table {
     border-collapse: collapse !important;
     page-break-inside: auto;
@@ -245,21 +232,10 @@ html.light,
     page-break-after: auto;
   }
 
-  td, th {
-    word-break: normal;
-  }
-
-  /* Prevent awkward page break cuts on cards, headers and signature sections */
   .no-break-inside,
   .signature-block,
   .official-letterhead {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
-  }
-
-  /* Ensure background colors on badges and table headers print cleanly */
-  .print-exact {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 }

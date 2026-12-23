@@ -69,6 +69,10 @@ export const translations: Record<Language, Record<string, any>> = {
     backups: 'Respaldos y Migración',
     backupsDesc: 'Copias de seguridad automáticas y migración de datos históricos (5-20 años)',
     documentation: 'Documentación del Sistema',
+    academicYears: 'Años y Lapsos',
+    assignments: 'Tareas y Entregas',
+    behavior: 'Convivencia Escolar',
+    auditLogs: 'Auditoría',
 
     // Common Actions & Buttons
     save: 'Guardar',

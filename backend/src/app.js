@@ -4,36 +4,60 @@ const socketio = require('@feathersjs/socketio')
 const cors = require('cors')
 const helmet = require('helmet')
 const dotenv = require('dotenv')
+const path = require('path')
 const { authLimiter, apiLimiter } = require('./middleware/rate-limiter')
 const errorHandler = require('./middleware/error-handler')
 const querySanitizer = require('./middleware/query-sanitizer')
+const cache = require('./cache')
 
 dotenv.config()
 
 const app = express(feathers())
 
-// Security Headers & CORS (Must be first to apply to all routes and preflight OPTIONS)
-app.use(cors({
-  origin: true,
+// Strict CORS allowlist (local dev + configured FRONTEND_URL / CORS_ORIGINS)
+const allowedOrigins = new Set([
+  'http://localhost:3001',
+  'http://127.0.0.1:3001',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+  ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean) : [])
+])
+
+const corsOptions = {
+  origin(origin, callback) {
+    // Allow non-browser clients (curl, server-to-server, same-origin) and whitelisted origins
+    if (!origin || allowedOrigins.has(origin) || process.env.NODE_ENV !== 'production') {
+      return callback(null, true)
+    }
+    return callback(new Error(`Origen CORS no autorizado: ${origin}`))
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin']
-}))
-app.options('*', cors())
+}
+
+app.use(cors(corsOptions))
+app.options('*', cors(corsOptions))
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: false
 }))
 
-// Configuration
-const host = process.env.BACKEND_HOST || process.env.HOST || 'school-backend-9e07b02c-badb-4ddd-94ca-afd4d8aca2bd.fly.dev'
-const port = process.env.PORT || 3030
+// Configuration (local-first defaults; never hardcode cloud hostnames)
+const host = process.env.BACKEND_HOST || process.env.HOST || 'localhost'
+const port = process.env.PORT || 3031
+const jwtSecret = process.env.JWT_SECRET
+if (!jwtSecret && process.env.NODE_ENV === 'production') {
+  throw new Error('CRITICAL: JWT_SECRET must be set in production environment.')
+}
+
 app.set('host', host)
 app.set('port', port)
 
 app.set('authentication', {
-  secret: process.env.JWT_SECRET || 'school-management-secret-key',
+  secret: jwtSecret || 'santa-luisa-local-dev-jwt-secret-2026',
   service: 'users',
   entity: 'user',
   authStrategies: ['jwt', 'local'],
@@ -49,9 +73,9 @@ app.set('authentication', {
     passwordField: 'password'
   },
   oauth: {
-    redirect: process.env.OAUTH_REDIRECT || 'https://gestionescolarcolegiosantaluisa.vercel.app/auth/callback',
+    redirect: process.env.OAUTH_REDIRECT || `${process.env.FRONTEND_URL || 'http://localhost:3001'}/auth/callback`,
     defaults: {
-      origin: process.env.APP_ORIGIN || `https://${host}`
+      origin: process.env.APP_ORIGIN || `http://${host}:${port}`
     },
     google: {
       key: process.env.GOOGLE_CLIENT_ID || '',
@@ -59,6 +83,70 @@ app.set('authentication', {
       scope: ['openid', 'email', 'profile']
     }
   }
+})
+
+// Healthcheck endpoint (PostgreSQL + Redis)
+app.get('/health', async (req, res) => {
+  const db = app.get('knexClient')
+  let dbStatus = 'disconnected'
+  try {
+    if (db) {
+      await db.raw('SELECT 1')
+      dbStatus = 'connected'
+    }
+  } catch (err) {
+    dbStatus = `error: ${err.message}`
+  }
+
+  const redisStatus = await cache.ping()
+  const ok = dbStatus === 'connected'
+
+  res.status(ok ? 200 : 503).json({
+    status: ok ? 'ok' : 'degraded',
+    service: 'school-management-backend',
+    version: '2.0.0',
+    timestamp: new Date().toISOString(),
+    uptime_seconds: Math.round(process.uptime()),
+    database: dbStatus,
+    cache: redisStatus
+  })
+})
+
+// OpenAPI 3.0 live specification endpoint
+app.get('/api-docs.json', (req, res) => {
+  const serviceNames = Object.keys(app.services || {}).sort()
+  const paths = {
+    '/health': { get: { summary: 'Health check (PostgreSQL & Redis)', tags: ['System'], responses: { 200: { description: 'OK' } } } },
+    '/dashboard-stats': { get: { summary: 'Role-scoped real-time KPIs & charts', tags: ['Analytics'], responses: { 200: { description: 'OK' } } } }
+  }
+  for (const name of serviceNames) {
+    paths[`/${name}`] = {
+      get: { summary: `List ${name}`, tags: [name], responses: { 200: { description: 'OK' } } },
+      post: { summary: `Create ${name}`, tags: [name], responses: { 201: { description: 'Created' } } }
+    }
+    paths[`/${name}/{id}`] = {
+      get: { summary: `Get ${name} by ID`, tags: [name], responses: { 200: { description: 'OK' } } },
+      patch: { summary: `Patch ${name} by ID`, tags: [name], responses: { 200: { description: 'Updated' } } },
+      delete: { summary: `Delete ${name} by ID`, tags: [name], responses: { 200: { description: 'Deleted' } } }
+    }
+  }
+
+  res.json({
+    openapi: '3.0.3',
+    info: {
+      title: 'U.E. Colegio Santa Luisa — API de Gestión Escolar',
+      version: '2.0.0',
+      description: 'API REST & WebSocket para administración académica, operativa y financiera (normativa MPPE).'
+    },
+    servers: [{ url: `http://localhost:${port}`, description: 'Local Docker Development' }],
+    components: {
+      securitySchemes: {
+        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }
+      }
+    },
+    security: [{ bearerAuth: [] }],
+    paths
+  })
 })
 
 // OAuth Provider Status Endpoint
@@ -76,11 +164,17 @@ app.use(apiLimiter)
 // Query Sanitization & SQL Injection Defense
 app.use(querySanitizer)
 
-// Controlled Payload parsing (supporting base64 image uploads up to 2MB binary)
-const path = require('path')
+// Static uploads
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')))
-app.use(express.json({ limit: '50mb' }))
-app.use(express.urlencoded({ extended: true, limit: '50mb' }))
+
+// Scoped large payload limit ONLY for upload & legacy migration endpoints
+app.use('/uploads', express.json({ limit: '20mb' }))
+app.use('/data-migration', express.json({ limit: '50mb' }))
+app.use('/enrollment-pdf', express.json({ limit: '15mb' }))
+
+// Safe default payload limit for all other REST routes
+app.use(express.json({ limit: '2mb' }))
+app.use(express.urlencoded({ extended: true, limit: '2mb' }))
 app.configure(express.rest())
 app.configure(socketio())
 
