@@ -147,7 +147,7 @@ module.exports = function (app) {
         restrictToRoles('admin', 'coordinator', 'control_estudio'),
         async (ctx) => ctx.data?.action === 'promote_students' ? ctx : validateZod(academicYearSchema)(ctx)
       ],
-      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio'), validateZod(academicYearSchema), capturePreviousState('academic_years')],
+      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio'), validateZod(academicYearSchema.partial()), capturePreviousState('academic_years')],
       remove: [restrictToRoles('admin'), capturePreviousState('academic_years')]
     },
     after: {

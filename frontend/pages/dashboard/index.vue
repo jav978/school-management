@@ -119,60 +119,25 @@
 
       <!-- Main Visual Moment + Demographic & Attendance Breakdown (Asymmetric 8/4 grid) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Primary Chart: Monthly Financial Collections -->
-        <section class="lg:col-span-8 surface-card p-5 flex flex-col justify-between">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
-            <div>
-              <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
-                Flujo mensual de recaudación (USD)
-              </h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Montos reales registrados en PostgreSQL por mes de pago
-              </p>
-            </div>
-            <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-xs bg-blue-900 dark:bg-blue-500" />
-                Verificado
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-xs bg-slate-300 dark:bg-slate-600" />
-                Pendiente
-              </span>
-            </div>
-          </div>
-
-          <div class="h-56 flex items-end justify-between gap-2 pt-4 border-b border-slate-200 dark:border-slate-800">
-            <div
-              v-for="(m, idx) in stats.monthly_finance"
-              :key="idx"
-              class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group"
-              :title="`${monthNames[idx]}: $${formatMoney(m.verified_usd)} verificado / $${formatMoney(m.pending_usd)} pendiente`"
-            >
-              <div class="w-full flex items-end justify-center gap-1 h-44">
-                <div
-                  class="w-full max-w-[16px] rounded-t-sm bg-blue-900 dark:bg-blue-500 transition-opacity group-hover:opacity-85"
-                  :style="{ height: barHeight(m.verified_usd) }"
-                />
-                <div
-                  class="w-full max-w-[16px] rounded-t-sm bg-slate-300 dark:bg-slate-600 transition-opacity group-hover:opacity-85"
-                  :style="{ height: barHeight(m.pending_usd) }"
-                />
-              </div>
-              <span class="text-[11px] text-slate-500 dark:text-slate-400 pb-2 tabular-nums">
-                {{ monthNames[idx] }}
-              </span>
-            </div>
-          </div>
-
-          <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <!-- Primary Chart: Responsive SVG Monthly Financial Collections -->
+        <div class="lg:col-span-8 flex flex-col gap-3">
+          <ui-chart
+            title="Flujo mensual de recaudación (USD)"
+            subtitle="Montos reales registrados en PostgreSQL por mes de pago"
+            type="grouped-bar"
+            :data="monthlyFinanceChartData"
+            :series-labels="['Verificado', 'Pendiente']"
+            value-prefix="$"
+          />
+          <div class="surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span>Aulas operativas: <strong class="text-slate-700 dark:text-slate-200 tabular-nums">{{ stats.kpis.rooms_total }}</strong></span>
             <span>Tareas activas: <strong class="text-slate-700 dark:text-slate-200 tabular-nums">{{ stats.kpis.assignments_total }}</strong></span>
-            <NuxtLink to="/reports" class="font-medium text-blue-900 dark:text-blue-400 hover:underline">
-              Ver reportes consolidados
+            <NuxtLink to="/reports" class="font-medium text-blue-900 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+              <span>Ver reportes consolidados</span>
+              <ui-icon name="arrowRight" size="xs" />
             </NuxtLink>
           </div>
-        </section>
+        </div>
 
         <!-- Secondary Panel: Demographics & Attendance Bars -->
         <section class="lg:col-span-4 surface-card p-5 space-y-5">
@@ -234,6 +199,9 @@
           </div>
         </section>
       </div>
+
+      <!-- Gemini API Copilot & Early-Warning Alerts -->
+      <analytics-ai-copilot-card />
 
       <!-- Operational Feed: Announcements & Upcoming Exams / Recent Audit -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -432,14 +400,13 @@ const formattedCurrentDate = computed(() => {
   return str.charAt(0).toUpperCase() + str.slice(1)
 })
 
-const maxMonthlyVal = computed(() => {
-  const list = stats.value?.monthly_finance || []
-  let max = 1
-  for (const m of list) {
-    max = Math.max(max, Number(m.verified_usd || 0), Number(m.pending_usd || 0))
-  }
-  return max
-})
+const monthlyFinanceChartData = computed(() =>
+  (stats.value?.monthly_finance || []).map((m: any, idx: number) => ({
+    label: monthNames[idx] || `M${idx + 1}`,
+    value: Number(m.verified_usd || 0),
+    secondary: Number(m.pending_usd || 0)
+  }))
+)
 
 const pendingPersonalFees = computed(() => {
   const fees = stats.value?.personal?.fees || []

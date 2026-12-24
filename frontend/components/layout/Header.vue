@@ -392,8 +392,8 @@
       </div>
     </div>
 
-    <!-- Mobile Search Expandable Row -->
-    <div v-if="isSearchMobileOpen" class="sm:hidden px-4 pb-3 pt-1 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-[#111827]">
+    <!-- Mobile Search Expandable Row + Mobile Results -->
+    <div v-if="isSearchMobileOpen" class="sm:hidden px-4 pb-3 pt-1 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-2">
       <label for="header-mobile-omnisearch" class="sr-only">Buscar en el sistema</label>
       <div class="relative">
         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -405,12 +405,71 @@
           type="text"
           data-testid="header-mobile-omnisearch-input"
           :placeholder="t('searchPlaceholder', 'Buscar estudiantes, materias, cédulas...')"
-          class="w-full pl-9 pr-8 py-2 text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+          class="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
         />
-        <button type="button" aria-label="Cerrar búsqueda" @click="isSearchMobileOpen = false" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400">
+        <button type="button" aria-label="Cerrar búsqueda" @click="isSearchMobileOpen = false" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 cursor-pointer">
           <ui-icon name="x" size="sm" />
         </button>
       </div>
+
+      <!-- Mobile Live Results List -->
+      <div
+        v-if="searchQuery.trim().length >= 1"
+        class="bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 max-h-64 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800 p-1.5"
+      >
+        <div v-if="searchResults.modules.length > 0" class="py-1">
+          <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Módulos</p>
+          <button
+            v-for="item in searchResults.modules"
+            :key="item.id"
+            type="button"
+            @click="handleSelectSearchResult(item)"
+            class="w-full text-left px-2.5 py-2.5 rounded-lg flex items-center justify-between hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</span>
+            <ui-icon name="arrowRight" size="sm" class="text-slate-400 flex-shrink-0" />
+          </button>
+        </div>
+        <div v-if="searchResults.students.length > 0" class="py-1">
+          <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Estudiantes</p>
+          <button
+            v-for="item in searchResults.students"
+            :key="item.id"
+            type="button"
+            @click="handleSelectSearchResult(item)"
+            class="w-full text-left px-2.5 py-2.5 rounded-lg flex items-center justify-between hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">{{ item.subtitle }}</p>
+            </div>
+            <span class="text-xs font-medium text-blue-900 dark:text-blue-400">Ver</span>
+          </button>
+        </div>
+        <div v-if="searchResults.total === 0" class="p-4 text-center text-xs text-slate-500 dark:text-slate-400">
+          Sin coincidencias para "{{ searchQuery }}"
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Parent Student Switcher -->
+    <div
+      v-if="currentRole === 'parent' && representedStudents.length > 0"
+      class="sm:hidden px-4 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/60 flex items-center gap-2 overflow-x-auto"
+    >
+      <span class="text-xs font-medium text-slate-500 dark:text-slate-400 flex-shrink-0">Representado:</span>
+      <button
+        v-for="student in representedStudents"
+        :key="student.id"
+        type="button"
+        @click="setActiveStudent(student.key)"
+        class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex-shrink-0"
+        :class="activeStudentKey === student.key
+          ? 'bg-blue-900 text-white dark:bg-blue-600'
+          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'"
+      >
+        {{ student.first_name }}
+      </button>
     </div>
   </header>
 </template>

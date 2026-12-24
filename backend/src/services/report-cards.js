@@ -2,6 +2,7 @@ const { KnexService } = require('@feathersjs/knex')
 const { BadRequest, NotFound } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
+const { scopeToOwnedStudents, verifyOwnedStudentResult } = require('../hooks/ownership')
 
 async function computeStudentSolvency(db, studentId, fallbackFlag = true) {
   if (!studentId) return { is_solvent: Boolean(fallbackFlag), pending_balance: 0, overdue_fees_count: 0 }
@@ -157,14 +158,15 @@ module.exports = function (app) {
   app.service('report-cards').hooks({
     before: {
       all: [],
-      find: [optionalAuthForPublicVerification, optionalRoleForPublicVerification],
-      get: [authenticateHook, restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
+      find: [optionalAuthForPublicVerification, optionalRoleForPublicVerification, scopeToOwnedStudents('student_id')],
+      get: [authenticateHook, restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('student_id')],
       create: [authenticateHook, restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
       update: [authenticateHook, restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('report_cards')],
       patch: [authenticateHook, restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('report_cards')],
       remove: [authenticateHook, restrictToRoles('admin', 'control_estudio', 'coordinator'), capturePreviousState('report_cards')]
     },
     after: {
+      get: [verifyOwnedStudentResult('student_id')],
       create: [recordAuditLog('report_cards')],
       update: [recordAuditLog('report_cards')],
       patch: [recordAuditLog('report_cards')],

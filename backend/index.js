@@ -53,9 +53,10 @@ require('./src/services/exchange-rates')(app)
 require('./src/services/certificates')(app)
 require('./src/services/id-cards')(app)
 
-// Convivencia, Analytics & Audit services
+// Convivencia, Analytics, AI Copilot & Audit services
 require('./src/services/disciplinary-incidents')(app)
 require('./src/services/dashboard-stats')(app)
+require('./src/services/ai-insights')(app)
 require('./src/services/audit-logs')(app)
 
 // Communication services

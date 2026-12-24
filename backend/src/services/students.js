@@ -2,6 +2,7 @@ const { KnexService } = require('@feathersjs/knex')
 const { BadRequest } = require('@feathersjs/errors')
 const { authenticateHook, restrictToAdmin, restrictToRoles } = require('../hooks/auth')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
+const { scopeToOwnedStudents, verifyOwnedStudentResult } = require('../hooks/ownership')
 
 const VALID_BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown']
 
@@ -176,14 +177,15 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('id')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('id')],
       create: [restrictToRoles('admin', 'control_estudio')],
       update: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')],
       patch: [restrictToRoles('admin', 'control_estudio', 'teacher'), capturePreviousState('students')],
       remove: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')]
     },
     after: {
+      get: [verifyOwnedStudentResult('id')],
       create: [recordAuditLog('students')],
       update: [recordAuditLog('students')],
       patch: [recordAuditLog('students')],

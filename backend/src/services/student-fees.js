@@ -4,6 +4,7 @@ const { z } = require('zod')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { validateZod } = require('../hooks/validation')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
+const { scopeToOwnedStudents, verifyOwnedStudentResult } = require('../hooks/ownership')
 
 const studentFeeSchema = z.object({
   student_id: z.coerce.number().int().positive('Estudiante requerido'),
@@ -111,6 +112,8 @@ module.exports = function (app) {
   app.service('student-fees').hooks({
     before: {
       all: [authenticateHook],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'parent', 'student'), scopeToOwnedStudents('student_id')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'parent', 'student'), scopeToOwnedStudents('student_id')],
       create: [
         restrictToRoles('admin', 'coordinator'),
         async (context) => {
@@ -122,6 +125,7 @@ module.exports = function (app) {
       remove: [restrictToRoles('admin'), capturePreviousState('student_fees')]
     },
     after: {
+      get: [verifyOwnedStudentResult('student_id')],
       create: [recordAuditLog('student_fees')],
       patch: [recordAuditLog('student_fees')],
       remove: [recordAuditLog('student_fees')]

@@ -3,6 +3,12 @@ const path = require('path')
 const xlsx = require('xlsx')
 const bcrypt = require('bcryptjs')
 const { createBackup } = require('./backups')
+const {
+  getAllSchemas,
+  parseMultiDialectSql,
+  validateSqlMigrationPlan,
+  executeSqlMigrationPlan
+} = require('./sql-migration-engine')
 
 // Supported migration entities and their schemas with friendly aliases for auto-matching
 const ENTITY_SCHEMAS = {
@@ -1023,6 +1029,111 @@ module.exports = function (app) {
     } catch (err) {
       console.error('[DataMigration] Execute error:', err)
       return res.status(err.statusCode || 500).json({ error: err.message })
+    }
+  })
+
+  // Helper: Admin JWT verification for SQL migration endpoints
+  const verifyAdminRequest = async (req, res) => {
+    const authHeader = req.headers['authorization']
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Autenticación requerida' })
+      return null
+    }
+    const token = authHeader.split(' ')[1]
+    const authPayload = await app.service('authentication').verifyAccessToken(token)
+    const db = app.get('knexClient')
+    const adminUser = await db('school.users').where({ id: authPayload.sub, is_deleted: false }).first()
+    if (!adminUser || adminUser.role !== 'admin') {
+      res.status(403).json({ error: 'Acceso restringido: requiere privilegios de Administrador' })
+      return null
+    }
+    return { db, adminUser }
+  }
+
+  // 6. GET /data-migration/sql/entities — Full supported entity catalog (8 entities)
+  app.get(['/data-migration/sql/entities', '/api/data-migration/sql/entities'], async (req, res) => {
+    try {
+      const auth = await verifyAdminRequest(req, res)
+      if (!auth) return
+      const allSchemas = getAllSchemas(ENTITY_SCHEMAS)
+      return res.json({
+        entities: Object.entries(allSchemas).map(([key, item]) => ({
+          key,
+          label: item.label,
+          tableName: item.tableName,
+          uniqueField: item.uniqueField || null,
+          fields: item.fields
+        }))
+      })
+    } catch (err) {
+      return res.status(err.statusCode || 500).json({ error: err.message })
+    }
+  })
+
+  // 7. POST /data-migration/sql/analyze — Parse multi-dialect SQL (PostgreSQL, MySQL, SQL Server)
+  app.post(['/data-migration/sql/analyze', '/api/data-migration/sql/analyze'], async (req, res) => {
+    try {
+      const auth = await verifyAdminRequest(req, res)
+      if (!auth) return
+      const { sql, dialect = 'auto', filename = 'script.sql' } = req.body || {}
+      if (!sql || !String(sql).trim()) {
+        return res.status(400).json({ error: 'Debes cargar o pegar un script SQL válido.' })
+      }
+      const parsed = parseMultiDialectSql(String(sql), dialect, ENTITY_SCHEMAS)
+      return res.json({ filename, ...parsed })
+    } catch (err) {
+      console.error('[SqlMigration] Analyze error:', err)
+      return res.status(400).json({ error: err.message || 'Error al analizar el script SQL.' })
+    }
+  })
+
+  // 8. POST /data-migration/sql/validate — 6-layer pre-flight integrity gate + PostgreSQL ROLLBACK dry-run
+  app.post(['/data-migration/sql/validate', '/api/data-migration/sql/validate'], async (req, res) => {
+    try {
+      const auth = await verifyAdminRequest(req, res)
+      if (!auth) return
+      const { tables = [], security_issues = [], duplicate_policy = 'skip_duplicates' } = req.body || {}
+      if (!Array.isArray(tables) || tables.length === 0) {
+        return res.status(400).json({ error: 'No hay tablas seleccionadas para validar.' })
+      }
+      const report = await validateSqlMigrationPlan(auth.db, tables, security_issues, duplicate_policy, ENTITY_SCHEMAS)
+      const { _prepared, ...safeReport } = report
+      return res.json(safeReport)
+    } catch (err) {
+      console.error('[SqlMigration] Validate error:', err)
+      return res.status(400).json({ error: err.message || 'Error ejecutando la validación de integridad.' })
+    }
+  })
+
+  // 9. POST /data-migration/sql/execute — Atomic ACID migration after integrity gate + preventive snapshot
+  app.post(['/data-migration/sql/execute', '/api/data-migration/sql/execute'], async (req, res) => {
+    try {
+      const auth = await verifyAdminRequest(req, res)
+      if (!auth) return
+      const {
+        tables = [],
+        security_issues = [],
+        duplicate_policy = 'skip_duplicates',
+        dialect = 'postgresql',
+        password
+      } = req.body || {}
+      if (!password) {
+        return res.status(400).json({ error: 'Se requiere la contraseña de administrador para confirmar la migración.' })
+      }
+      const result = await executeSqlMigrationPlan(
+        auth.db,
+        tables,
+        security_issues,
+        duplicate_policy,
+        auth.adminUser,
+        password,
+        dialect,
+        ENTITY_SCHEMAS
+      )
+      return res.json(result)
+    } catch (err) {
+      console.error('[SqlMigration] Execute error:', err)
+      return res.status(err.statusCode || 500).json({ error: err.message || 'Error ejecutando la migración SQL.' })
     }
   })
 }

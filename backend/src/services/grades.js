@@ -2,6 +2,7 @@ const { KnexService } = require('@feathersjs/knex')
 const { BadRequest } = require('@feathersjs/errors')
 const crypto = require('crypto')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { scopeToOwnedStudents, verifyOwnedStudentResult } = require('../hooks/ownership')
 
 class GradesService extends KnexService {
   async find(params) {
@@ -61,8 +62,12 @@ class GradesService extends KnexService {
     if (query.exam_type) {
       knexQuery = knexQuery.where('e.exam_type', query.exam_type)
     }
-    if (query.student_id) {
-      knexQuery = knexQuery.where('er.student_id', query.student_id)
+    if (query.student_id !== undefined) {
+      if (typeof query.student_id === 'object' && Array.isArray(query.student_id.$in)) {
+        knexQuery = knexQuery.whereIn('er.student_id', query.student_id.$in)
+      } else {
+        knexQuery = knexQuery.where('er.student_id', query.student_id)
+      }
     }
 
     const data = await knexQuery.orderBy([
@@ -201,14 +206,15 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent')],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('student_id')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('student_id')],
       create: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), validateData(gradeSchema)],
       update: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('exam_results')],
       patch: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('exam_results')],
       remove: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher'), capturePreviousState('exam_results')]
     },
     after: {
+      get: [verifyOwnedStudentResult('student_id')],
       create: [recordAuditLog('exam_results')],
       update: [recordAuditLog('exam_results')],
       patch: [recordAuditLog('exam_results')],

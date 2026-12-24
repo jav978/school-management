@@ -66,7 +66,15 @@ import {
   Eye,
   Lock,
   Unlock,
-  CircleHelp
+  CircleHelp,
+  Sparkles,
+  Brain,
+  TrendingUp,
+  AlertCircle,
+  FileText,
+  Layers,
+  Loader2,
+  CheckSquare
 } from 'lucide-vue-next'
 
 const props = withDefaults(defineProps<{
@@ -141,7 +149,15 @@ const iconMap: Record<string, any> = {
   filter: Filter,
   eye: Eye,
   lock: Lock,
-  unlock: Unlock
+  unlock: Unlock,
+  sparkles: Sparkles,
+  brain: Brain,
+  trendingUp: TrendingUp,
+  alertCircle: AlertCircle,
+  fileText: FileText,
+  layers: Layers,
+  loader: Loader2,
+  checkSquare: CheckSquare
 }
 
 const pixelMap: Record<string, number> = {

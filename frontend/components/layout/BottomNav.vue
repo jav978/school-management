@@ -5,45 +5,20 @@
   >
     <div class="max-w-md mx-auto grid grid-cols-5 items-center gap-1">
       <NuxtLink
-        to="/dashboard"
-        class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-900 dark:hover:text-blue-400 transition-colors"
+        v-for="item in dockItems"
+        :key="item.to"
+        :to="item.to"
+        class="flex flex-col items-center justify-center py-1.5 min-h-[44px] rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-900 dark:hover:text-blue-400 transition-colors"
         active-class="!text-blue-900 dark:!text-blue-400 font-semibold"
       >
-        <ui-icon name="dashboard" size="md" />
-        <span class="text-[11px] mt-0.5">Inicio</span>
-      </NuxtLink>
-
-      <NuxtLink
-        to="/schedules"
-        class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-900 dark:hover:text-blue-400 transition-colors"
-        active-class="!text-blue-900 dark:!text-blue-400 font-semibold"
-      >
-        <ui-icon name="schedules" size="md" />
-        <span class="text-[11px] mt-0.5">Horarios</span>
-      </NuxtLink>
-
-      <NuxtLink
-        to="/students"
-        class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-900 dark:hover:text-blue-400 transition-colors"
-        active-class="!text-blue-900 dark:!text-blue-400 font-semibold"
-      >
-        <ui-icon name="students" size="md" />
-        <span class="text-[11px] mt-0.5">Alumnos</span>
-      </NuxtLink>
-
-      <NuxtLink
-        to="/grades"
-        class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-900 dark:hover:text-blue-400 transition-colors"
-        active-class="!text-blue-900 dark:!text-blue-400 font-semibold"
-      >
-        <ui-icon name="grades" size="md" />
-        <span class="text-[11px] mt-0.5">Notas</span>
+        <ui-icon :name="item.icon" size="md" />
+        <span class="text-[11px] mt-0.5 truncate">{{ item.label }}</span>
       </NuxtLink>
 
       <button
         type="button"
         @click="$emit('open-menu')"
-        class="flex flex-col items-center justify-center py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-900 dark:hover:text-blue-400 transition-colors cursor-pointer"
+        class="flex flex-col items-center justify-center py-1.5 min-h-[44px] rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-900 dark:hover:text-blue-400 transition-colors cursor-pointer"
       >
         <ui-icon name="menu" size="md" />
         <span class="text-[11px] mt-0.5">Menú</span>
@@ -53,5 +28,36 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useAuthStore } from '~/stores/auth'
+
 defineEmits(['open-menu'])
+
+const authStore = useAuthStore()
+const role = computed(() => authStore.userRole || authStore.user?.role || '')
+
+const dockItems = computed(() => {
+  if (role.value === 'parent') {
+    return [
+      { to: '/dashboard', icon: 'dashboard', label: 'Inicio' },
+      { to: '/boletas', icon: 'boletas', label: 'Boletas' },
+      { to: '/finance', icon: 'finance', label: 'Pagos' },
+      { to: '/schedules', icon: 'schedules', label: 'Horarios' }
+    ]
+  }
+  if (role.value === 'student') {
+    return [
+      { to: '/dashboard', icon: 'dashboard', label: 'Inicio' },
+      { to: '/schedules', icon: 'schedules', label: 'Horarios' },
+      { to: '/grades', icon: 'grades', label: 'Notas' },
+      { to: '/assignments', icon: 'assignments', label: 'Tareas' }
+    ]
+  }
+  return [
+    { to: '/dashboard', icon: 'dashboard', label: 'Inicio' },
+    { to: '/students', icon: 'students', label: 'Alumnos' },
+    { to: '/grades', icon: 'grades', label: 'Notas' },
+    { to: '/reports', icon: 'reports', label: 'Reportes' }
+  ]
+})
 </script>

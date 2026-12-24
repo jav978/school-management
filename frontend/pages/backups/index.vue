@@ -142,21 +142,34 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-px">
+    <div class="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-px overflow-x-auto">
       <button 
         @click="activeTab = 'backups'"
         type="button"
         :class="activeTab === 'backups' 
-          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400 font-black' 
-          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-semibold'"
-        class="flex items-center gap-2 px-4 py-3 border-b-2 text-sm transition-all cursor-pointer"
+          ? 'border-blue-900 text-blue-900 dark:border-blue-400 dark:text-blue-400 font-semibold' 
+          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-medium'"
+        class="flex items-center gap-2 px-4 py-3 border-b-2 text-sm transition-colors cursor-pointer whitespace-nowrap"
       >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
-        </svg>
-        <span>Copias de Seguridad (Backups)</span>
-        <span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold">
+        <ui-icon name="backups" size="sm" />
+        <span>Copias de Seguridad</span>
+        <span class="ml-1 px-2 py-0.5 text-[11px] rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium tabular-nums">
           {{ backups.length }}
+        </span>
+      </button>
+
+      <button 
+        @click="activeTab = 'sql-migration'"
+        type="button"
+        :class="activeTab === 'sql-migration' 
+          ? 'border-blue-900 text-blue-900 dark:border-blue-400 dark:text-blue-400 font-semibold' 
+          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-medium'"
+        class="flex items-center gap-2 px-4 py-3 border-b-2 text-sm transition-colors cursor-pointer whitespace-nowrap"
+      >
+        <ui-icon name="shield" size="sm" />
+        <span>Migración SQL (PG · MySQL · SQL Server)</span>
+        <span class="ml-1 px-2 py-0.5 text-[11px] rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-medium">
+          Validador 6 Capas
         </span>
       </button>
 
@@ -164,18 +177,20 @@
         @click="activeTab = 'migration'"
         type="button"
         :class="activeTab === 'migration' 
-          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400 font-black' 
-          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-semibold'"
-        class="flex items-center gap-2 px-4 py-3 border-b-2 text-sm transition-all cursor-pointer"
+          ? 'border-blue-900 text-blue-900 dark:border-blue-400 dark:text-blue-400 font-semibold' 
+          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-medium'"
+        class="flex items-center gap-2 px-4 py-3 border-b-2 text-sm transition-colors cursor-pointer whitespace-nowrap"
       >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-        </svg>
-        <span>Asistente de Migración Histórica (5 - 20 Años)</span>
-        <span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 font-bold">
-          Multi-Formato
-        </span>
+        <ui-icon name="fileText" size="sm" />
+        <span>Migración Excel / CSV (5–20 Años)</span>
       </button>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: MIGRACIÓN SQL MULTI-MOTOR CON AUDITORÍA DE INTEGRIDAD -->
+    <!-- ========================================================================= -->
+    <div v-if="activeTab === 'sql-migration'">
+      <migration-sql-migration-wizard @migrated="fetchAllData" />
     </div>
 
     <!-- ========================================================================= -->
