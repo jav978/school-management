@@ -45,6 +45,18 @@ app.use(helmet({
   contentSecurityPolicy: false
 }))
 
+// Normalizador de URLs para despliegues Serverless (/api prefix)
+app.use((req, res, next) => {
+  if (req.url.startsWith('/api/index.js')) {
+    req.url = req.url.slice('/api/index.js'.length) || '/'
+  } else if (req.url.startsWith('/api/')) {
+    req.url = req.url.slice(4) || '/'
+  } else if (req.url === '/api') {
+    req.url = '/'
+  }
+  next()
+})
+
 // Configuration (local-first defaults; never hardcode cloud hostnames)
 const host = process.env.BACKEND_HOST || process.env.HOST || 'localhost'
 const port = process.env.PORT || 3031
@@ -52,7 +64,6 @@ const jwtSecret = process.env.JWT_SECRET
 if (!jwtSecret && process.env.NODE_ENV === 'production') {
   throw new Error('CRITICAL: JWT_SECRET must be set in production environment.')
 }
-
 app.set('host', host)
 app.set('port', port)
 
@@ -83,6 +94,18 @@ app.set('authentication', {
       scope: ['openid', 'email', 'profile']
     }
   }
+})
+
+// Root Status Endpoint (supports /, /api and /api/index.js)
+app.get(['/', '/api', '/api/index.js'], (req, res) => {
+  res.json({
+    status: 'online',
+    name: 'Sistema de Gestión Escolar API',
+    engine: 'Feathers.js 5',
+    version: '2.0.0',
+    database: process.env.DATABASE_URL ? 'configured' : 'local',
+    timestamp: new Date().toISOString()
+  })
 })
 
 // Healthcheck endpoint (PostgreSQL + Redis)
@@ -176,7 +199,9 @@ app.use('/enrollment-pdf', express.json({ limit: '15mb' }))
 app.use(express.json({ limit: '2mb' }))
 app.use(express.urlencoded({ extended: true, limit: '2mb' }))
 app.configure(express.rest())
-app.configure(socketio())
+if (!process.env.VERCEL) {
+  app.configure(socketio())
+}
 
 // Sanitized Global Exception Handler (Zero-Crash)
 app.use(errorHandler(app))
