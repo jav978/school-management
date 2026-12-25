@@ -78,7 +78,7 @@ require('./src/services/system-feedback')(app)
 require('./src/services/backups')(app)
 require('./src/services/data-migration')(app)
 const { startScheduler, stopScheduler } = require('./src/services/backup-scheduler')
-if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
+if (!process.env.VERCEL && !process.env.AMPLIFY_APP_NAME && process.env.NODE_ENV !== 'test') {
   startScheduler(app)
 }
 

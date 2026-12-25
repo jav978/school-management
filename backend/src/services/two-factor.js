@@ -1,4 +1,10 @@
-const otplib = require('otplib')
+let _otplib = null
+async function getOtplib() {
+  if (!_otplib) {
+    _otplib = await import('otplib')
+  }
+  return _otplib
+}
 const qrcode = require('qrcode')
 const crypto = require('crypto')
 const bcrypt = require('bcryptjs')
@@ -47,6 +53,7 @@ class TwoFactorService {
       const user = params.user
       if (!user) throw new NotAuthenticated('Debe iniciar sesión para configurar 2FA')
 
+      const otplib = await getOtplib()
       const secret = otplib.generateSecret()
       const otpauth = otplib.generateURI({
         issuer: 'U.E Colegio Santa Luisa',
@@ -100,6 +107,7 @@ class TwoFactorService {
       }
 
       // Verify token
+      const otplib = await getOtplib()
       const verification = otplib.verifySync({
         token: String(code).trim(),
         secret: dbUser.two_factor_temp_secret,
@@ -150,6 +158,7 @@ class TwoFactorService {
       let authorized = false
 
       if (code && dbUser.two_factor_secret) {
+        const otplib = await getOtplib()
         const verification = otplib.verifySync({
           token: String(code).trim(),
           secret: dbUser.two_factor_secret,
@@ -215,6 +224,7 @@ class TwoFactorService {
 
       // Test TOTP
       if (/^\d{6}$/.test(cleanCode)) {
+        const otplib = await getOtplib()
         const verification = otplib.verifySync({
           token: cleanCode,
           secret: dbUser.two_factor_secret,

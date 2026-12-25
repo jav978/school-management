@@ -3,10 +3,10 @@ const path = require('path')
 const os = require('os')
 const { execFile } = require('child_process')
 
-const DOCUMENTS_DIR = process.env.VERCEL
+const DOCUMENTS_DIR = (process.env.VERCEL || process.env.AMPLIFY_APP_NAME)
   ? path.join(os.tmpdir(), 'uploads/documents')
   : path.join(__dirname, '../../public/uploads/documents')
-const AVATARS_DIR = process.env.VERCEL
+const AVATARS_DIR = (process.env.VERCEL || process.env.AMPLIFY_APP_NAME)
   ? path.join(os.tmpdir(), 'uploads/avatars')
   : path.join(__dirname, '../../public/uploads/avatars')
 const LOGO_PATH = path.join(__dirname, '../../../frontend/public/logocolegio.png')

@@ -199,7 +199,7 @@ app.use('/enrollment-pdf', express.json({ limit: '15mb' }))
 app.use(express.json({ limit: '2mb' }))
 app.use(express.urlencoded({ extended: true, limit: '2mb' }))
 app.configure(express.rest())
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && !process.env.AMPLIFY_APP_NAME) {
   app.configure(socketio())
 }
 

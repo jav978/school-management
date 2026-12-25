@@ -1,0 +1,13 @@
+{
+  // AWS Amplify Gen 3 — Backend API (Feathers.js 5 / Express)
+  "name": "school-management-api",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint amplify-server.js",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}

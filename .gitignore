@@ -21,6 +21,9 @@ build
 .nuxt
 .vercel
 frontend/.vercel
+.amplify/
+frontend/.amplify/
+backend/.amplify/
 
 # IDE
 .vscode

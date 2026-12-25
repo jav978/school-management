@@ -1,0 +1,24 @@
+.env
+.env.*
+node_modules/
+.nuxt/
+.output/
+.amplify/
+.vercel/
+bun.lock
+test/
+*.log
+# Unreferenced legacy static assets
+public/images/history/
+public/images/gallery/
+public/images/directoras/
+public/images/staff/
+public/images/testimonials/
+public/images/hero/
+public/images/luisa_de_marillac.png
+public/images/vicente_de_paul.png
+public/images/santaluisa1.png
+public/images/sanvicente1.png
+public/login_banner.png
+public/Diseño sin título.png
+public/Diseño sin título (1).svg

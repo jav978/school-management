@@ -1,0 +1,13 @@
+{
+  // AWS Amplify Gen 3 — Frontend Web App (Nuxt 4)
+  "name": "school-management",
+  "deploy": {
+    "install": "npm ci --include=dev",
+    "build": "npm run build",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}

@@ -4,7 +4,7 @@ const zlib = require('zlib')
 const bcrypt = require('bcryptjs')
 
 const os = require('os')
-const BACKUPS_DIR = process.env.VERCEL
+const BACKUPS_DIR = (process.env.VERCEL || process.env.AMPLIFY_APP_NAME)
   ? path.join(os.tmpdir(), 'backups')
   : path.resolve(__dirname, '../../storage/backups')
 const CONFIG_FILE = path.join(BACKUPS_DIR, 'config.json')

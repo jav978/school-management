@@ -3,7 +3,7 @@ const path = require('path')
 const crypto = require('crypto')
 
 const os = require('os')
-const UPLOADS_DIR = process.env.VERCEL
+const UPLOADS_DIR = (process.env.VERCEL || process.env.AMPLIFY_APP_NAME)
   ? path.join(os.tmpdir(), 'uploads/avatars')
   : path.join(__dirname, '../../public/uploads/avatars')
 
