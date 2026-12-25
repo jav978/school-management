@@ -17,6 +17,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     to.path === '/auth/login' ||
     to.path === '/auth/forgot-password' ||
     to.path === '/auth/reset-password' ||
+    to.path === '/auth/change-password' ||
+    to.path === '/auth/2fa-setup' ||
     to.path === '/auth/onboarding' ||
     to.path === '/auth/callback' ||
     to.path === '/auth/2fa-challenge' ||
@@ -29,7 +31,23 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo(authStore.isLoggedIn ? '/dashboard' : '/auth/login')
   }
 
-  // 1. Lock pending 2FA users exclusively to challenge screen
+  // 1a. Lock pending mandatory password change to change-password screen
+  if (authStore.isPasswordChangePending) {
+    if (to.path !== '/auth/change-password') {
+      return navigateTo('/auth/change-password')
+    }
+    return
+  }
+
+  // 1b. Lock pending mandatory 2FA enrollment to 2fa-setup screen
+  if (authStore.is2FAEnrollmentPending) {
+    if (to.path !== '/auth/2fa-setup') {
+      return navigateTo('/auth/2fa-setup')
+    }
+    return
+  }
+
+  // 1c. Lock pending 2FA users exclusively to challenge screen
   if (authStore.is2FAPending) {
     if (to.path !== '/auth/2fa-challenge') {
       return navigateTo('/auth/2fa-challenge')
@@ -46,7 +64,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   // 3. Redirect authenticated users away from auth pages
-  if (to.path === '/auth/login' || to.path === '/auth/2fa-challenge') {
+  if (
+    to.path === '/auth/login' ||
+    to.path === '/auth/2fa-challenge' ||
+    to.path === '/auth/change-password' ||
+    to.path === '/auth/2fa-setup'
+  ) {
     return navigateTo('/dashboard')
   }
 

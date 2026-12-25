@@ -74,7 +74,15 @@ import {
   FileText,
   Layers,
   Loader2,
-  CheckSquare
+  CheckSquare,
+  KeyRound,
+  Send,
+  Copy,
+  QrCode,
+  Smartphone,
+  EyeOff,
+  RotateCcw,
+  ShieldCheck
 } from 'lucide-vue-next'
 
 const props = withDefaults(defineProps<{
@@ -157,7 +165,16 @@ const iconMap: Record<string, any> = {
   fileText: FileText,
   layers: Layers,
   loader: Loader2,
-  checkSquare: CheckSquare
+  checkSquare: CheckSquare,
+  key: KeyRound,
+  send: Send,
+  telegram: Send,
+  copy: Copy,
+  qrCode: QrCode,
+  smartphone: Smartphone,
+  eyeOff: EyeOff,
+  rotateCcw: RotateCcw,
+  shieldCheck: ShieldCheck
 }
 
 const pixelMap: Record<string, number> = {

@@ -34,6 +34,14 @@ const authenticateHook = async (context) => {
     throw new Forbidden('Se requiere verificación de dos factores (2FA) para acceder a este recurso')
   }
 
+  if (authPayload.password_change_pending) {
+    throw new Forbidden('Debe actualizar su contraseña temporal antes de acceder al sistema')
+  }
+
+  if (authPayload.two_factor_enrollment) {
+    throw new Forbidden('Debe completar la vinculación de 2FA antes de acceder al sistema')
+  }
+
   // Active Single Session Verification
   if (authPayload.session_id) {
     const db = context.app.get('knexClient')

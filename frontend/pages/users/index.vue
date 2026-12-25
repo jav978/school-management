@@ -1,195 +1,312 @@
 <template>
-  <div class="space-y-6 animate-fade-in">
-    <!-- Header Section -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+  <div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-violet-50 dark:bg-violet-950/40 flex items-center justify-center text-violet-600 dark:text-violet-400 border border-violet-200/60 dark:border-violet-800/40">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          </div>
-          <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-850 dark:text-white tracking-tight">
-            Gestión de Usuarios y Accesos
-          </h1>
-        </div>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Administración de cuentas, credenciales y asignación de los 6 roles de EduFlow
+        <h1 class="text-2xl font-semibold font-display text-slate-900 dark:text-slate-50 tracking-tight">
+          Gestión de usuarios y accesos
+        </h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Identidad por correo electrónico, credenciales temporales y verificación en dos pasos con Telegram
         </p>
       </div>
 
-      <div class="flex items-center gap-3 w-full sm:w-auto">
-        <button 
-          @click="openModal()" 
+      <div class="flex items-center gap-2.5">
+        <button
           type="button"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-bold py-2.5 px-5 rounded-2xl text-xs sm:text-sm shadow-md shadow-violet-500/20 active:scale-[0.98] transition-all duration-200"
+          @click="showPolicies = !showPolicies"
+          class="btn-secondary min-h-[40px] text-xs sm:text-sm"
         >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Nuevo Usuario</span>
+          <ui-icon name="shield" size="sm" />
+          <span>Políticas por rol</span>
+        </button>
+        <button
+          type="button"
+          @click="openCreateModal"
+          class="btn-primary min-h-[40px] text-xs sm:text-sm"
+        >
+          <ui-icon name="plus" size="sm" />
+          <span>Nuevo usuario</span>
         </button>
       </div>
     </div>
 
-    <!-- 4 KPI Summary Cards - Standardized Glass Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Total Usuarios -->
-      <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between min-h-[104px]">
-        <div class="flex flex-col justify-center">
-          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Usuarios</p>
-          <p class="text-3xl font-black font-display text-brand-primary dark:text-white mt-1 leading-tight tracking-tight">{{ users.length }}</p>
-        </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-        </div>
+    <!-- Compact Summary Metrics -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total cuentas</p>
+        <p class="text-2xl font-semibold font-display tabular-nums text-slate-900 dark:text-slate-50 mt-1">
+          {{ users.length }}
+        </p>
       </div>
 
-      <!-- Activos -->
-      <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between min-h-[104px]">
-        <div class="flex flex-col justify-center">
-          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Activos</p>
-          <div class="flex items-baseline gap-2 mt-1">
-            <p class="text-3xl font-black font-display text-emerald-600 dark:text-emerald-400 leading-tight tracking-tight">{{ stats.active }}</p>
-            <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded-md">
-              Habilitados
-            </span>
-          </div>
-        </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Habilitadas</p>
+        <p class="text-2xl font-semibold font-display tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">
+          {{ stats.active }}
+        </p>
       </div>
 
-      <!-- Docentes / Staff -->
-      <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between min-h-[104px]">
-        <div class="flex flex-col justify-center">
-          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Docentes / Staff</p>
-          <p class="text-3xl font-black font-display text-blue-600 dark:text-blue-400 mt-1 leading-tight tracking-tight">{{ stats.teachersAndStaff }}</p>
-        </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-          </svg>
-        </div>
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Con 2FA activo</p>
+        <p class="text-2xl font-semibold font-display tabular-nums text-blue-900 dark:text-blue-400 mt-1">
+          {{ stats.with2FA }}
+        </p>
       </div>
 
-      <!-- Estudiantes / Padres -->
-      <div class="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-between min-h-[104px]">
-        <div class="flex flex-col justify-center">
-          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Estudiantes / Padres</p>
-          <p class="text-3xl font-black font-display text-amber-600 dark:text-amber-400 mt-1 leading-tight tracking-tight">{{ stats.studentsAndParents }}</p>
-        </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-          </svg>
-        </div>
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Clave temporal pendiente</p>
+        <p class="text-2xl font-semibold font-display tabular-nums text-amber-700 dark:text-amber-400 mt-1">
+          {{ stats.pendingPasswordChange }}
+        </p>
       </div>
     </div>
 
-    <!-- Filter and Search Bar -->
-    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center">
-      <div class="flex-1 relative">
-        <input 
-          v-model="searchQuery"
-          type="text" 
-          placeholder="Buscar por nombre, correo o rol..."
-          class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500 text-slate-850 dark:text-white"
-        />
-        <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
+    <!-- Role Security Policies Panel -->
+    <section
+      v-if="showPolicies"
+      aria-label="Políticas de seguridad por rol"
+      class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900 dark:text-slate-50">
+            Políticas de obligatoriedad 2FA por rol
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Los usuarios de roles con 2FA obligatorio serán guiados a vincular Telegram en su próximo inicio de sesión
+          </p>
+        </div>
+        <span
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium self-start sm:self-auto"
+          :class="integrations.telegram_configured
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60'
+            : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60'"
+        >
+          <ui-icon name="telegram" size="xs" />
+          <span v-if="integrations.telegram_configured">Bot activo: @{{ integrations.telegram_bot_username }}</span>
+          <span v-else>Bot Telegram pendiente de token en servidor</span>
+        </span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <select 
-          v-model="selectedRole" 
-          class="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-700 dark:text-slate-200"
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div
+          v-for="policy in rolePolicies"
+          :key="policy.role"
+          class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
         >
-          <option value="">Todos los Roles</option>
-          <option value="admin">Administrador</option>
-          <option value="teacher">Profesor</option>
-          <option value="student">Estudiante</option>
-          <option value="parent">Representante / Padre</option>
-          <option value="administrative">Administrativo</option>
-          <option value="academic_control">Control de Estudios</option>
-        </select>
+          <div>
+            <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {{ formatRole(policy.role) }}
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+              OTP: {{ Math.round((policy.otp_ttl_seconds || 300) / 60) }} min
+            </p>
+          </div>
+
+          <label class="inline-flex items-center justify-between gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300">
+            <span>2FA obligatorio</span>
+            <input
+              type="checkbox"
+              :checked="policy.two_factor_required"
+              :disabled="updatingPolicyRole === policy.role"
+              @change="toggleRolePolicy(policy)"
+              class="w-4 h-4 rounded border-slate-300 text-blue-900 focus:ring-blue-900 cursor-pointer"
+            />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="flex-1 relative">
+        <label for="users-search" class="sr-only">Buscar usuario por nombre o correo</label>
+        <ui-icon name="search" size="sm" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <input
+          id="users-search"
+          v-model.trim="searchQuery"
+          type="search"
+          placeholder="Buscar por nombre o correo electrónico"
+          class="input-field pl-10 min-h-[40px]"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div>
+          <label for="users-role-filter" class="sr-only">Filtrar por rol</label>
+          <select
+            id="users-role-filter"
+            v-model="selectedRole"
+            class="input-field min-h-[40px] text-xs sm:text-sm py-2"
+          >
+            <option value="">Todos los roles</option>
+            <option value="admin">Administrador</option>
+            <option value="teacher">Docente</option>
+            <option value="staff">Personal</option>
+            <option value="parent">Representante</option>
+            <option value="student">Estudiante</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="users-status-filter" class="sr-only">Filtrar por estado</label>
+          <select
+            id="users-status-filter"
+            v-model="selectedStatus"
+            class="input-field min-h-[40px] text-xs sm:text-sm py-2"
+          >
+            <option value="">Todos los estados</option>
+            <option value="active">Activos</option>
+            <option value="inactive">Inactivos</option>
+          </select>
+        </div>
       </div>
     </div>
 
     <!-- Users Table -->
-    <div v-if="loading" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-violet-500 border-t-transparent"></div>
-      <p class="text-xs text-slate-400 mt-2">Cargando usuarios...</p>
+    <div v-if="loading" class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl py-12 flex flex-col items-center gap-2.5 text-slate-500 dark:text-slate-400 text-sm">
+      <ui-icon name="loader" size="lg" class="animate-spin text-blue-900 dark:text-blue-400" />
+      <span>Cargando cuentas registradas...</span>
     </div>
 
-    <div v-else class="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
-      <table class="w-full text-left text-xs">
-        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-100 dark:border-slate-800">
+    <div v-else class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+      <table class="w-full text-left text-sm border-collapse">
+        <thead class="bg-slate-50 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 text-xs font-semibold border-b border-slate-200 dark:border-slate-800">
           <tr>
-            <th class="p-4">Usuario</th>
-            <th class="p-4">Correo Electrónico</th>
-            <th class="p-4">Rol del Sistema</th>
-            <th class="p-4 text-center">Estado</th>
-            <th class="p-4 text-right">Acciones</th>
+            <th class="py-3 px-4">Usuario y correo</th>
+            <th class="py-3 px-4">Rol y acceso</th>
+            <th class="py-3 px-4">Seguridad 2FA</th>
+            <th class="py-3 px-4 text-center">Estado</th>
+            <th class="py-3 px-4 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-          <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-            <td class="p-4">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 font-bold text-xs flex items-center justify-center">
-                  {{ (user.full_name || user.email || 'U')[0].toUpperCase() }}
-                </div>
-                <div>
-                  <p class="font-bold text-slate-850 dark:text-white leading-tight">
+          <tr v-if="filteredUsers.length === 0">
+            <td colspan="5" class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+              No hay cuentas que coincidan con los filtros seleccionados
+            </td>
+          </tr>
+
+          <tr
+            v-for="user in filteredUsers"
+            :key="user.id"
+            class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+          >
+            <td class="py-3.5 px-4">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="font-medium text-slate-900 dark:text-slate-100 leading-snug">
                     {{ user.full_name || user.email.split('@')[0] }}
                   </p>
-                  <p class="text-[10px] text-slate-400 mt-0.5">ID: #{{ user.id }}</p>
+                  <span
+                    v-if="user.must_change_password"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60"
+                  >
+                    Clave temporal
+                  </span>
                 </div>
+                <p class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                  {{ user.email }}
+                </p>
               </div>
             </td>
-            <td class="p-4 font-mono text-slate-600 dark:text-slate-300">{{ user.email }}</td>
-            <td class="p-4">
-              <span 
-                :class="getRoleBadge(user.user_type || user.role)"
-                class="px-2.5 py-1 rounded-lg font-bold text-[11px] capitalize"
-              >
-                {{ formatRole(user.user_type || user.role) }}
-              </span>
-            </td>
-            <td class="p-4 text-center">
-              <span 
-                :class="user.status === 'inactive' ? 'bg-rose-500/10 text-rose-600' : 'bg-emerald-500/10 text-emerald-600'"
-                class="px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize"
-              >
-                {{ user.status || 'Activo' }}
-              </span>
-            </td>
-            <td class="p-4 text-right">
-              <div class="inline-flex items-center gap-1 justify-end">
-                <button 
-                  @click="editUser(user)"
-                  class="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                  title="Editar Usuario"
+
+            <td class="py-3.5 px-4">
+              <div class="flex flex-col gap-1 items-start">
+                <span
+                  :class="getRoleBadge(user.role)"
+                  class="px-2 py-0.5 rounded-md text-xs font-medium"
                 >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                  </svg>
+                  {{ formatRole(user.user_type || user.role) }}
+                </span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">
+                  {{ formatProvider(user.auth_provider) }}
+                </span>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4">
+              <div class="flex flex-col gap-1 items-start">
+                <span
+                  v-if="user.two_factor_enabled && user.two_factor_method === 'telegram'"
+                  class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60"
+                >
+                  <ui-icon name="telegram" size="xs" />
+                  <span>Telegram {{ user.telegram_username || 'vinculado' }}</span>
+                </span>
+                <span
+                  v-else-if="user.two_factor_enabled"
+                  class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-900/60"
+                >
+                  <ui-icon name="smartphone" size="xs" />
+                  <span>App TOTP activa</span>
+                </span>
+                <span
+                  v-else-if="user.two_factor_required || isRole2FARequired(user.role)"
+                  class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60"
+                >
+                  <ui-icon name="shield" size="xs" />
+                  <span>Obligatorio pendiente</span>
+                </span>
+                <span v-else class="text-xs text-slate-500 dark:text-slate-400">
+                  Opcional sin activar
+                </span>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4 text-center">
+              <span
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                :class="user.is_active && user.status === 'active'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'"
+              >
+                {{ user.is_active && user.status === 'active' ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button
+                  type="button"
+                  @click="openResetPasswordModal(user)"
+                  class="p-2 rounded-lg text-slate-500 hover:text-blue-900 dark:hover:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title="Asignar o restablecer clave temporal"
+                  :aria-label="`Asignar clave temporal a ${user.email}`"
+                >
+                  <ui-icon name="key" size="sm" />
                 </button>
-                <button 
-                  @click="promptDeleteUser(user)"
-                  class="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                  title="Desactivar Usuario"
+
+                <button
+                  v-if="user.two_factor_enabled || user.telegram_linked"
+                  type="button"
+                  @click="openReset2FAModal(user)"
+                  class="p-2 rounded-lg text-slate-500 hover:text-amber-700 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title="Reiniciar 2FA / Desvincular Telegram"
+                  :aria-label="`Reiniciar 2FA de ${user.email}`"
                 >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  <ui-icon name="rotateCcw" size="sm" />
+                </button>
+
+                <button
+                  type="button"
+                  @click="openEditModal(user)"
+                  class="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title="Editar usuario y permisos"
+                  :aria-label="`Editar usuario ${user.email}`"
+                >
+                  <ui-icon name="edit" size="sm" />
+                </button>
+
+                <button
+                  type="button"
+                  @click="toggleUserStatus(user)"
+                  class="p-2 rounded-lg text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  :title="user.status === 'active' ? 'Desactivar cuenta' : 'Reactivar cuenta'"
+                  :aria-label="user.status === 'active' ? `Desactivar ${user.email}` : `Reactivar ${user.email}`"
+                >
+                  <ui-icon :name="user.status === 'active' ? 'lock' : 'unlock'" size="sm" />
                 </button>
               </div>
             </td>
@@ -198,121 +315,153 @@
       </table>
     </div>
 
-    <!-- Create / Edit User Modal (Standardized Institutional Header) -->
+    <!-- Modal 1: Create / Edit User -->
     <Teleport to="body">
-      <div 
-        v-if="isModalOpen"
-        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto"
-        @click.self="isModalOpen = false"
+      <div
+        v-if="isUserModalOpen"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="isEditing ? 'Editar usuario' : 'Nuevo usuario'"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70"
       >
-        <div class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
-          <!-- Institutional Header Banner -->
-          <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                👤
-              </div>
-              <div>
-                <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
-                  {{ isEditing ? 'Editar Usuario' : 'Nuevo Usuario' }}
-                </h2>
-                <p class="text-[11px] font-semibold text-brand-gold/90 uppercase tracking-wider">
-                  U.E SANTA LUISA • GESTIÓN DE ACCESO Y SEGURIDAD
-                </p>
-              </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900 dark:text-slate-50">
+                {{ isEditing ? 'Editar cuenta de usuario' : 'Registrar nuevo usuario' }}
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Acceso administrado por la Dirección del plantel
+              </p>
             </div>
-            <button 
-              @click="isModalOpen = false" 
-              type="button" 
-              class="w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95"
+            <button
+              type="button"
+              @click="isUserModalOpen = false"
+              aria-label="Cerrar ventana"
+              class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
-              ✕
+              <ui-icon name="close" size="sm" />
             </button>
           </div>
 
-          <!-- Scrollable Modal Body -->
           <form @submit.prevent="saveUser" class="flex-1 flex flex-col min-h-0">
-            <div class="flex-1 overflow-y-auto min-h-0 p-6 space-y-4">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nombre Completo *</label>
-                <input 
-                  v-model="userForm.full_name" 
-                  required 
-                  placeholder="Ej: Carmen Rivas"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+            <div class="flex-1 overflow-y-auto p-6 space-y-4">
+              <div class="space-y-1.5">
+                <label for="user-fullname" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Nombre completo
+                </label>
+                <input
+                  id="user-fullname"
+                  v-model.trim="userForm.full_name"
+                  type="text"
+                  required
+                  placeholder="Ej. Carmen Rivas"
+                  class="input-field min-h-[42px]"
                 />
               </div>
 
-              <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Correo Electrónico *</label>
-                <input 
-                  v-model="userForm.email" 
+              <div class="space-y-1.5">
+                <label for="user-email" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Correo electrónico de ingreso
+                </label>
+                <input
+                  id="user-email"
+                  v-model.trim="userForm.email"
                   type="email"
-                  required 
-                  placeholder="usuario@santaluisa.edu.ve"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+                  required
+                  placeholder="nombre@santaluisa.edu.ve"
+                  class="input-field min-h-[42px]"
                 />
               </div>
 
-              <div v-if="!isEditing">
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Contraseña Inicial *</label>
-                <input 
-                  v-model="userForm.password" 
-                  type="password"
-                  required 
-                  placeholder="••••••••"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
-                />
-              </div>
-
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tipo de Usuario</label>
-                  <select 
-                    v-model="userForm.user_type"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+              <div v-if="!isEditing" class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="user-password" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Contraseña inicial temporal
+                  </label>
+                  <button
+                    type="button"
+                    @click="userForm.password = generateStrongPassword()"
+                    class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline cursor-pointer"
                   >
+                    Generar segura
+                  </button>
+                </div>
+                <input
+                  id="user-password"
+                  v-model="userForm.password"
+                  type="text"
+                  required
+                  minlength="8"
+                  class="input-field min-h-[42px] font-mono text-sm"
+                />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label for="user-role" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Rol institucional
+                  </label>
+                  <select id="user-role" v-model="userForm.user_type" class="input-field min-h-[42px]">
                     <option value="admin">Administrador</option>
+                    <option value="teacher">Docente</option>
+                    <option value="staff">Personal</option>
                     <option value="academic_control">Control de Estudios</option>
-                    <option value="teacher">Profesor</option>
-                    <option value="administrative">Administrativo</option>
                     <option value="parent">Representante</option>
                     <option value="student">Estudiante</option>
                   </select>
                 </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Estado</label>
-                  <select 
-                    v-model="userForm.status"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
-                  >
+
+                <div class="space-y-1.5">
+                  <label for="user-status" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Estado de cuenta
+                  </label>
+                  <select id="user-status" v-model="userForm.status" class="input-field min-h-[42px]">
                     <option value="active">Activo</option>
                     <option value="inactive">Inactivo</option>
                   </select>
                 </div>
               </div>
+
+              <div class="space-y-1.5">
+                <label for="user-provider" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Método de autenticación autorizado
+                </label>
+                <select id="user-provider" v-model="userForm.auth_provider" class="input-field min-h-[42px]">
+                  <option value="local">Solo correo y contraseña (Fase 1)</option>
+                  <option value="both">Correo + Google OAuth (preparado Fase 2)</option>
+                  <option value="google">Solo Google OAuth (Fase 2)</option>
+                </select>
+              </div>
+
+              <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label class="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    v-model="userForm.two_factor_required"
+                    type="checkbox"
+                    class="w-4 h-4 rounded border-slate-300 text-blue-900 focus:ring-blue-900 cursor-pointer"
+                  />
+                  <span>Exigir verificación en dos pasos (2FA con Telegram)</span>
+                </label>
+
+                <label v-if="!isEditing" class="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    v-model="userForm.must_change_password"
+                    type="checkbox"
+                    class="w-4 h-4 rounded border-slate-300 text-blue-900 focus:ring-blue-900 cursor-pointer"
+                  />
+                  <span>Obligar a cambiar la contraseña en el primer inicio</span>
+                </label>
+              </div>
             </div>
 
-            <!-- Elevated Standard Footer -->
-            <div class="flex-shrink-0 px-6 py-4 bg-slate-50/95 dark:bg-[#0F172A]/95 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3 shadow-xs">
-              <button 
-                type="button" 
-                @click="isModalOpen = false"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-700 dark:bg-white/10 dark:hover:bg-white/15 dark:text-slate-200 border border-slate-200 dark:border-white/10 rounded-xl transition-all active:scale-[0.98] cursor-pointer shadow-xs"
-              >
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                <span>Cancelar</span>
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5">
+              <button type="button" @click="isUserModalOpen = false" class="btn-secondary min-h-[40px] text-sm">
+                Cancelar
               </button>
-              <button 
-                type="submit" 
-                class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold bg-gradient-to-r from-brand-primary to-brand-purple hover:from-brand-purple hover:to-brand-primary text-white rounded-xl shadow-md shadow-brand-primary/25 transition-all active:scale-[0.98] border border-brand-primary/30 cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                </svg>
-                <span>{{ isEditing ? 'Guardar Cambios' : 'Crear Usuario' }}</span>
+              <button type="submit" :disabled="savingUser" class="btn-primary min-h-[40px] text-sm">
+                <ui-icon v-if="savingUser" name="loader" size="sm" class="animate-spin" />
+                <span>{{ isEditing ? 'Guardar cambios' : 'Crear usuario' }}</span>
               </button>
             </div>
           </form>
@@ -320,40 +469,147 @@
       </div>
     </Teleport>
 
-    <!-- Delete / Deactivate User Confirmation Modal -->
+    <!-- Modal 2: Admin Reset / Assign Temporary Password -->
     <Teleport to="body">
-      <div 
-        v-if="isDeleteUserModalOpen"
-        class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs"
-        @click.self="isDeleteUserModalOpen = false; userToDelete = null"
+      <div
+        v-if="isResetPwdModalOpen"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Asignar contraseña temporal"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70"
       >
-        <div class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-white/10 text-center animate-scale-up">
-          <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 border border-rose-200/60 dark:border-rose-800/40 shadow-inner">
-            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </div>
-          <h3 class="text-lg font-black text-slate-900 dark:text-white">¿Desactivar este usuario?</h3>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2">
-            Estás por inhabilitar el acceso de <strong class="text-slate-800 dark:text-slate-100">{{ userToDelete?.full_name || userToDelete?.email }}</strong>. No podrá iniciar sesión hasta que sea reactivado.
-          </p>
-          <div class="flex items-center justify-center gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-white/10">
-            <button 
-              type="button" 
-              @click="isDeleteUserModalOpen = false; userToDelete = null"
-              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-700 dark:bg-white/10 dark:hover:bg-white/15 dark:text-slate-200 border border-slate-200 dark:border-white/10 rounded-xl transition-all active:scale-[0.98] cursor-pointer shadow-xs"
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-md overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900 dark:text-slate-50">
+                Asignar contraseña temporal
+              </h2>
+              <p class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                {{ targetUser?.email }}
+              </p>
+            </div>
+            <button
+              type="button"
+              @click="closeResetPasswordModal"
+              aria-label="Cerrar ventana"
+              class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-              <span>Cancelar</span>
+              <ui-icon name="close" size="sm" />
             </button>
-            <button 
-              type="button" 
-              @click="confirmDeleteUser"
-              class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer"
+          </div>
+
+          <!-- Success Result with Copyable Credentials -->
+          <div v-if="resetResult" class="p-6 space-y-4">
+            <div class="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs">
+              Contraseña asignada y sesiones previas cerradas correctamente. Comparte estas credenciales con el usuario:
+            </div>
+
+            <div class="p-4 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Correo:</span>
+                <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">{{ resetResult.email }}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Clave temporal:</span>
+                <span class="font-mono font-semibold text-blue-900 dark:text-blue-300">{{ resetResult.temporary_password }}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+              <button type="button" @click="copyResetCredentials" class="btn-secondary min-h-[40px] text-xs">
+                <ui-icon name="copy" size="xs" />
+                <span>{{ copiedCreds ? 'Copiadas' : 'Copiar credenciales' }}</span>
+              </button>
+              <button type="button" @click="closeResetPasswordModal" class="btn-primary min-h-[40px] text-xs">
+                Listo
+              </button>
+            </div>
+          </div>
+
+          <!-- Form -->
+          <form v-else @submit.prevent="submitResetPassword" class="p-6 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="reset-temp-password" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Nueva clave temporal
+                </label>
+                <button
+                  type="button"
+                  @click="resetPwdForm.password = generateStrongPassword()"
+                  class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  Regenerar
+                </button>
+              </div>
+              <input
+                id="reset-temp-password"
+                v-model.trim="resetPwdForm.password"
+                type="text"
+                required
+                minlength="8"
+                class="input-field min-h-[42px] font-mono text-sm"
+              />
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Mínimo 8 caracteres, incluyendo mayúscula, minúscula y número
+              </p>
+            </div>
+
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+              <input
+                v-model="resetPwdForm.must_change_password"
+                type="checkbox"
+                class="w-4 h-4 rounded border-slate-300 text-blue-900 focus:ring-blue-900 cursor-pointer"
+              />
+              <span>Exigir cambio de clave al iniciar sesión</span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" @click="closeResetPasswordModal" class="btn-secondary min-h-[40px] text-sm">
+                Cancelar
+              </button>
+              <button type="submit" :disabled="resettingPwd" class="btn-primary min-h-[40px] text-sm">
+                <ui-icon v-if="resettingPwd" name="loader" size="sm" class="animate-spin" />
+                <span>Guardar clave temporal</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Modal 3: Admin Reset 2FA Rescue -->
+    <Teleport to="body">
+      <div
+        v-if="isReset2FAModalOpen"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Reiniciar autenticación en dos pasos"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70"
+      >
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-md p-6 space-y-4">
+          <div class="space-y-1.5">
+            <h2 class="text-base font-semibold text-slate-900 dark:text-slate-50">
+              Reiniciar 2FA y desvincular Telegram
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Esta acción eliminará la vinculación de Telegram y los códigos TOTP de
+              <strong class="font-mono text-slate-900 dark:text-white">{{ targetUser?.email }}</strong>
+              y quedará registrada en la bitácora de auditoría.
+            </p>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" @click="isReset2FAModalOpen = false" class="btn-secondary min-h-[40px] text-sm">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              :disabled="resetting2FA"
+              @click="confirmReset2FA"
+              class="px-4 py-2 min-h-[40px] rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              Sí, Desactivar Usuario
+              <ui-icon v-if="resetting2FA" name="loader" size="sm" class="animate-spin" />
+              <span>Sí, reiniciar 2FA</span>
             </button>
           </div>
         </div>
@@ -362,163 +618,290 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const api = useApi()
 const toast = useToast()
+const authStore = useAuthStore()
 
-const users = ref([])
+const users = ref<any[]>([])
+const rolePolicies = ref<any[]>([])
+const integrations = ref({ telegram_configured: false, telegram_bot_username: '', google_oauth_configured: false })
 const loading = ref(true)
+const showPolicies = ref(false)
+const updatingPolicyRole = ref<string | null>(null)
+
 const searchQuery = ref('')
 const selectedRole = ref('')
-const isModalOpen = ref(false)
+const selectedStatus = ref('')
+
+// Create/Edit Modal
+const isUserModalOpen = ref(false)
 const isEditing = ref(false)
-const currentUserId = ref(null)
-
-const isDeleteUserModalOpen = ref(false)
-const userToDelete = ref(null)
-
+const savingUser = ref(false)
+const currentUserId = ref<number | null>(null)
 const userForm = ref({
   full_name: '',
   email: '',
-  password: 'password123',
+  password: '',
   user_type: 'teacher',
-  status: 'active'
+  status: 'active',
+  auth_provider: 'local',
+  two_factor_required: false,
+  must_change_password: true
 })
 
-const fetchUsers = async () => {
+// Reset Password Modal
+const isResetPwdModalOpen = ref(false)
+const resettingPwd = ref(false)
+const targetUser = ref<any>(null)
+const resetPwdForm = ref({ password: '', must_change_password: true })
+const resetResult = ref<any>(null)
+const copiedCreds = ref(false)
+
+// Reset 2FA Modal
+const isReset2FAModalOpen = ref(false)
+const resetting2FA = ref(false)
+
+const generateStrongPassword = () => {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const lower = 'abcdefghijkmnopqrstuvwxyz'
+  const digits = '23456789'
+  const symbols = '!@#$%'
+  const pick = (s: string) => s[Math.floor(Math.random() * s.length)]
+  const raw = [pick(upper), pick(upper), pick(lower), pick(lower), pick(lower), pick(digits), pick(digits), pick(symbols), pick(upper), pick(lower), pick(digits), pick(lower)]
+  return raw.sort(() => Math.random() - 0.5).join('')
+}
+
+const fetchData = async () => {
   loading.value = true
   try {
-    const res = await api.get('users')
-    users.value = res.data || res || []
-  } catch (err) {
-    console.error('Error fetching users:', err)
+    const [usersRes, policiesRes]: any = await Promise.all([
+      api.get('users?$limit=200'),
+      api.get('security-policies').catch(() => null)
+    ])
+    users.value = usersRes?.data || usersRes || []
+    if (policiesRes) {
+      rolePolicies.value = policiesRes.policies || []
+      integrations.value = policiesRes.integrations || integrations.value
+    }
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error al cargar usuarios')
   } finally {
     loading.value = false
   }
 }
 
 const stats = computed(() => {
-  const active = users.value.filter(u => u.status !== 'inactive').length
-  const teachersAndStaff = users.value.filter(u => ['teacher', 'administrative', 'academic_control'].includes(u.user_type || u.role)).length
-  const studentsAndParents = users.value.filter(u => ['student', 'parent'].includes(u.user_type || u.role)).length
-  return { active, teachersAndStaff, studentsAndParents }
+  const active = users.value.filter(u => u.is_active && u.status === 'active').length
+  const with2FA = users.value.filter(u => u.two_factor_enabled).length
+  const pendingPasswordChange = users.value.filter(u => u.must_change_password).length
+  return { active, with2FA, pendingPasswordChange }
 })
 
-const filteredUsers = computed(() => {
-  return users.value.filter(u => {
-    const term = searchQuery.value.toLowerCase()
-    const matchesSearch = !searchQuery.value ||
-      (u.full_name?.toLowerCase().includes(term) ||
-       u.email?.toLowerCase().includes(term) ||
-       (u.user_type || u.role)?.toLowerCase().includes(term))
+const isRole2FARequired = (role: string) => {
+  const p = rolePolicies.value.find(item => item.role === role)
+  return Boolean(p && p.two_factor_required)
+}
 
-    const matchesRole = !selectedRole.value || (u.user_type || u.role) === selectedRole.value
-    return matchesSearch && matchesRole
+const filteredUsers = computed(() => {
+  const term = searchQuery.value.toLowerCase()
+  return users.value.filter(u => {
+    const matchesSearch = !term ||
+      String(u.full_name || '').toLowerCase().includes(term) ||
+      String(u.email || '').toLowerCase().includes(term)
+    const matchesRole = !selectedRole.value || u.role === selectedRole.value
+    const matchesStatus = !selectedStatus.value || (selectedStatus.value === 'active' ? (u.is_active && u.status === 'active') : (!u.is_active || u.status !== 'active'))
+    return matchesSearch && matchesRole && matchesStatus
   })
 })
 
-const formatRole = (role) => {
+const formatRole = (role: string) => {
   switch (role) {
     case 'admin': return 'Administrador'
-    case 'teacher': return 'Profesor'
+    case 'teacher': return 'Docente'
     case 'student': return 'Estudiante'
     case 'parent': return 'Representante'
+    case 'staff': return 'Personal'
     case 'administrative': return 'Administrativo'
     case 'academic_control': return 'Control de Estudios'
     default: return role || 'Usuario'
   }
 }
 
-const getRoleBadge = (role) => {
+const formatProvider = (provider: string) => {
+  if (provider === 'google') return 'Solo Google (Fase 2)'
+  if (provider === 'both') return 'Correo + Google'
+  return 'Correo y contraseña'
+}
+
+const getRoleBadge = (role: string) => {
   switch (role) {
-    case 'admin': return 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-    case 'teacher': return 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-    case 'student': return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-    case 'parent': return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-    case 'academic_control': return 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
+    case 'admin': return 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+    case 'teacher': return 'bg-blue-50 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300'
+    case 'parent': return 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+    case 'student': return 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
     default: return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
   }
 }
 
-const openModal = () => {
+const toggleRolePolicy = async (policy: any) => {
+  updatingPolicyRole.value = policy.role
+  try {
+    const updated: any = await api.patch(`security-policies/${policy.role}`, {
+      two_factor_required: !policy.two_factor_required
+    })
+    policy.two_factor_required = updated.two_factor_required
+    toast.success(`Política 2FA actualizada para ${formatRole(policy.role)}`)
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error actualizando política')
+  } finally {
+    updatingPolicyRole.value = null
+  }
+}
+
+const openCreateModal = () => {
   isEditing.value = false
   currentUserId.value = null
   userForm.value = {
     full_name: '',
     email: '',
-    password: 'password123',
+    password: generateStrongPassword(),
     user_type: 'teacher',
-    status: 'active'
+    status: 'active',
+    auth_provider: 'local',
+    two_factor_required: false,
+    must_change_password: true
   }
-  isModalOpen.value = true
+  isUserModalOpen.value = true
 }
 
-const editUser = (user) => {
+const openEditModal = (user: any) => {
   isEditing.value = true
   currentUserId.value = user.id
   userForm.value = {
     full_name: user.full_name || '',
-    email: user.email,
+    email: user.email || '',
+    password: '',
     user_type: user.user_type || user.role || 'teacher',
-    status: user.status || 'active'
+    status: user.status || 'active',
+    auth_provider: user.auth_provider || 'local',
+    two_factor_required: Boolean(user.two_factor_required),
+    must_change_password: Boolean(user.must_change_password)
   }
-  isModalOpen.value = true
-}
-
-// Prompt Delete User
-const promptDeleteUser = (user) => {
-  const currentEmail = localStorage.getItem('user_email') || 'admin@santaluisa.edu.ve'
-  if (user.email === currentEmail) {
-    toast.error('No puedes desactivar tu propia cuenta en sesión activa.', 'Acción Denegada')
-    return
-  }
-  userToDelete.value = user
-  isDeleteUserModalOpen.value = true
-}
-
-// Confirm Delete User (Soft delete status: inactive)
-const confirmDeleteUser = async () => {
-  if (!userToDelete.value) return
-  const id = userToDelete.value.id
-  try {
-    await api.patch(`users/${id}`, { status: 'inactive' })
-    toast.warning(`Usuario ${userToDelete.value.full_name || userToDelete.value.email} desactivado.`)
-    isDeleteUserModalOpen.value = false
-    userToDelete.value = null
-    await fetchUsers()
-  } catch (err) {
-    toast.error('Error al desactivar usuario: ' + err.message)
-  }
+  isUserModalOpen.value = true
 }
 
 const saveUser = async () => {
+  savingUser.value = true
   try {
-    if (isEditing.value) {
+    if (isEditing.value && currentUserId.value) {
       await api.patch(`users/${currentUserId.value}`, {
         full_name: userForm.value.full_name,
         email: userForm.value.email,
         user_type: userForm.value.user_type,
         role: userForm.value.user_type,
-        status: userForm.value.status
+        status: userForm.value.status,
+        auth_provider: userForm.value.auth_provider,
+        two_factor_required: userForm.value.two_factor_required
       })
-      toast.success('Usuario actualizado exitosamente.')
+      toast.success('Cuenta actualizada correctamente')
     } else {
       await api.post('users', {
         ...userForm.value,
         role: userForm.value.user_type
       })
-      toast.success('Nuevo usuario registrado en la plataforma.')
+      toast.success('Usuario creado y autorizado para ingresar por correo')
     }
-    isModalOpen.value = false
-    await fetchUsers()
-  } catch (err) {
-    toast.error('Error al guardar usuario: ' + err.message)
+    isUserModalOpen.value = false
+    await fetchData()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error al guardar usuario')
+  } finally {
+    savingUser.value = false
   }
 }
 
-onMounted(fetchUsers)
+const openResetPasswordModal = (user: any) => {
+  targetUser.value = user
+  resetResult.value = null
+  copiedCreds.value = false
+  resetPwdForm.value = {
+    password: generateStrongPassword(),
+    must_change_password: true
+  }
+  isResetPwdModalOpen.value = true
+}
+
+const closeResetPasswordModal = () => {
+  isResetPwdModalOpen.value = false
+  resetResult.value = null
+  targetUser.value = null
+}
+
+const submitResetPassword = async () => {
+  if (!targetUser.value) return
+  resettingPwd.value = true
+  try {
+    const res: any = await api.post(`users/${targetUser.value.id}/reset-password`, resetPwdForm.value)
+    resetResult.value = res
+    toast.success('Contraseña temporal asignada')
+    await fetchData()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error al asignar contraseña temporal')
+  } finally {
+    resettingPwd.value = false
+  }
+}
+
+const copyResetCredentials = async () => {
+  if (!resetResult.value) return
+  const text = `Acceso U.E. Colegio "Santa Luisa"\nCorreo: ${resetResult.value.email}\nClave temporal: ${resetResult.value.temporary_password}`
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedCreds.value = true
+    setTimeout(() => { copiedCreds.value = false }, 2500)
+  } catch (_) {}
+}
+
+const openReset2FAModal = (user: any) => {
+  targetUser.value = user
+  isReset2FAModalOpen.value = true
+}
+
+const confirmReset2FA = async () => {
+  if (!targetUser.value) return
+  resetting2FA.value = true
+  try {
+    await api.post(`users/${targetUser.value.id}/reset-2fa`, {})
+    toast.success(`2FA y Telegram reiniciados para ${targetUser.value.email}`)
+    isReset2FAModalOpen.value = false
+    await fetchData()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error reiniciando 2FA')
+  } finally {
+    resetting2FA.value = false
+  }
+}
+
+const toggleUserStatus = async (user: any) => {
+  if (authStore.user && Number(authStore.user.id) === Number(user.id)) {
+    toast.error('No puedes desactivar tu propia cuenta en sesión activa')
+    return
+  }
+  const nextStatus = user.status === 'active' ? 'inactive' : 'active'
+  try {
+    await api.patch(`users/${user.id}`, { status: nextStatus })
+    toast.success(nextStatus === 'active' ? `Cuenta ${user.email} reactivada` : `Cuenta ${user.email} desactivada`)
+    await fetchData()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error actualizando estado')
+  }
+}
+
+onMounted(fetchData)
 </script>

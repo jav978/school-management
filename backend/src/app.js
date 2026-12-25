@@ -182,6 +182,7 @@ app.get('/oauth/status', (req, res) => {
 // Concurrency & Brute-Force Protection (Rate Limiters)
 app.use('/authentication', authLimiter)
 app.use('/two-factor', authLimiter)
+app.use('/password-change', authLimiter)
 app.use(apiLimiter)
 
 // Query Sanitization & SQL Injection Defense

@@ -41,10 +41,9 @@
 
         <!-- Core Value Statement -->
         <div class="relative z-10 max-w-xl space-y-6 my-auto py-8">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 border border-white/15 text-xs font-medium text-amber-300">
-            <span class="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>Plataforma Académica y Administrativa v2.0</span>
-          </div>
+          <p class="text-xs font-medium text-amber-300">
+            Plataforma Académica y Administrativa v2.0
+          </p>
 
           <h2 class="text-3xl xl:text-4xl font-semibold font-display text-white leading-tight tracking-tight">
             Gestión escolar ágil, trazable y en tiempo real para toda la comunidad educativa
@@ -119,7 +118,7 @@
 
         <!-- Sign-In Card with Integrated Institutional Loader Overlay -->
         <main class="w-full max-w-md mx-auto my-auto py-6 sm:py-8">
-          <div class="relative bg-white dark:bg-[#111827] rounded-xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="relative bg-white dark:bg-[#111827] rounded-xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 overflow-hidden">
             <!-- Smooth Institutional Loader Overlay during Sign-In -->
             <Transition
               enter-active-class="transition-opacity duration-200 ease-out"
@@ -160,8 +159,8 @@
                 </p>
                 <div class="w-44 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mt-4">
                   <div
-                    class="h-full bg-blue-900 dark:bg-blue-400 rounded-full transition-[width] duration-300 ease-out"
-                    :style="{ width: `${loadingProgress}%` }"
+                    class="h-full w-full bg-blue-900 dark:bg-blue-400 rounded-full origin-left transition-transform duration-300 ease-out"
+                    :style="{ transform: `scaleX(${loadingProgress / 100})` }"
                   />
                 </div>
               </div>
@@ -169,14 +168,12 @@
 
             <!-- Card Header -->
             <div class="flex flex-col items-center text-center mb-6">
-              <div class="w-14 h-14 rounded-xl bg-slate-50 dark:bg-slate-800 p-2 flex items-center justify-center border border-slate-200 dark:border-slate-700 mb-3">
-                <img src="/logocolegio.png" alt="Logo U.E. Colegio Santa Luisa" class="w-full h-full object-contain" />
-              </div>
+              <img src="/logocolegio.png" alt="Logo U.E. Colegio Santa Luisa" class="w-12 h-12 object-contain mb-3" />
               <h1 class="text-2xl font-semibold font-display text-slate-900 dark:text-slate-50 tracking-tight">
                 Iniciar sesión
               </h1>
               <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Ingresa con tu cuenta institucional para continuar
+                Ingresa con el correo electrónico autorizado por la Dirección
               </p>
             </div>
 
@@ -184,17 +181,17 @@
             <form @submit.prevent="handleLogin" class="space-y-4" novalidate>
               <div class="space-y-1.5">
                 <label for="login-email" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                  Correo institucional
+                  Correo electrónico
                 </label>
                 <input
                   id="login-email"
                   v-model.trim="email"
                   type="email"
                   required
-                  autocomplete="username"
+                  autocomplete="email"
                   :disabled="loading"
                   class="input-field min-h-[44px]"
-                  placeholder="usuario@santaluisa.edu.ve"
+                  placeholder="nombre@santaluisa.edu.ve"
                 />
               </div>
 
@@ -229,7 +226,7 @@
                     class="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer rounded-r-lg"
                     :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                   >
-                    <ui-icon :name="showPassword ? 'lock' : 'eye'" size="sm" />
+                    <ui-icon :name="showPassword ? 'eyeOff' : 'eye'" size="sm" />
                   </button>
                 </div>
               </div>
@@ -260,10 +257,10 @@
             <!-- Security Note -->
             <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
               <span class="inline-flex items-center gap-1.5">
-                <ui-icon name="shield" size="xs" class="text-emerald-600 dark:text-emerald-400" />
-                <span>Sesión cifrada JWT</span>
+                <ui-icon name="shieldCheck" size="xs" class="text-emerald-600 dark:text-emerald-400" />
+                <span>Acceso gestionado por la Dirección</span>
               </span>
-              <span class="tabular-nums">Año 2026-2027</span>
+              <span class="tabular-nums">2026–2027</span>
             </div>
           </div>
         </main>
@@ -350,9 +347,27 @@ const handleLogin = async () => {
     const res = await authStore.login(email.value, password.value)
     loadingProgress.value = 78
 
+    if (res && res.password_change_required) {
+      loadingMessage.value = 'Actualización de contraseña'
+      loadingSubmessage.value = 'Redirigiendo al cambio de clave inicial...'
+      loadingProgress.value = 100
+      await navigateTo('/auth/change-password')
+      return
+    }
+
+    if (res && res.two_factor_enrollment_required) {
+      loadingMessage.value = 'Configuración de seguridad'
+      loadingSubmessage.value = 'Redirigiendo a la vinculación de 2FA...'
+      loadingProgress.value = 100
+      await navigateTo('/auth/2fa-setup')
+      return
+    }
+
     if (res && res.two_factor_required) {
       loadingMessage.value = 'Verificación en dos pasos'
-      loadingSubmessage.value = 'Redirigiendo al código 2FA...'
+      loadingSubmessage.value = res.two_factor_method === 'telegram'
+        ? 'Código enviado a tu chat de Telegram...'
+        : 'Redirigiendo al código 2FA...'
       loadingProgress.value = 100
       await navigateTo('/auth/2fa-challenge')
       return
@@ -398,5 +413,11 @@ const handleLogin = async () => {
 
 .animate-login-bar {
   animation: loginBarSlide 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-login-bar {
+    animation: none;
+  }
 }
 </style>

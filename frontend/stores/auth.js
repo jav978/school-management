@@ -1,5 +1,9 @@
 import { defineStore } from 'pinia'
 
+function isHttpsContext() {
+  return process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null,
@@ -7,8 +11,11 @@ export const useAuthStore = defineStore('auth', {
     sessionId: null,
     isAuthenticated: false,
     twoFactorPending: false,
+    passwordChangePending: false,
+    twoFactorEnrollmentPending: false,
     tempToken: null,
-    tempUser: null
+    tempUser: null,
+    twoFactorMeta: null
   }),
 
   getters: {
@@ -17,146 +24,248 @@ export const useAuthStore = defineStore('auth', {
     getSessionId: (state) => state.sessionId,
     isLoggedIn: (state) => state.isAuthenticated,
     is2FAPending: (state) => state.twoFactorPending,
+    isPasswordChangePending: (state) => state.passwordChangePending,
+    is2FAEnrollmentPending: (state) => state.twoFactorEnrollmentPending,
     userRole: (state) => state.user?.role || null
   },
 
   actions: {
-    async login(email, password) {
-      try {
-        const config = useRuntimeConfig()
-        const response = await $fetch(`${config.public.apiBase}/authentication`, {
-          method: 'POST',
-          timeout: 12000,
-          body: {
-            strategy: 'local',
-            email,
-            password
-          }
-        })
+    _commitSession(response) {
+      this.token = response.accessToken
+      this.sessionId = response.session_id || null
+      this.user = response.user
+      this.isAuthenticated = true
+      this.twoFactorPending = false
+      this.passwordChangePending = false
+      this.twoFactorEnrollmentPending = false
+      this.tempToken = null
+      this.tempUser = null
+      this.twoFactorMeta = null
 
-        if (response.two_factor_required) {
-          this.twoFactorPending = true
-          this.tempToken = response.temp_token
-          this.tempUser = response.user
-          this.isAuthenticated = false
-          if (import.meta.client) {
-            sessionStorage.setItem('temp_2fa_token', response.temp_token)
-            sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
-          }
-          return response
-        }
+      const isSecure = isHttpsContext()
+      const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: isSecure })
+      sessionCookie.value = response.accessToken
 
-        this.token = response.accessToken
-        this.sessionId = response.session_id || null
-        this.user = response.user
-        this.isAuthenticated = true
-        this.twoFactorPending = false
-        this.tempToken = null
-        this.tempUser = null
+      const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: isSecure })
+      sessionIdCookie.value = response.session_id || ''
 
-        // Cookie efímera de sesión (se destruye automáticamente al cerrar el navegador)
-        const isSecure = process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
-        const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: isSecure })
-        sessionCookie.value = response.accessToken
+      if (import.meta.client) {
+        sessionStorage.setItem('token', response.accessToken)
+        sessionStorage.setItem('session_id', response.session_id || '')
+        sessionStorage.setItem('user', JSON.stringify(response.user))
+        sessionStorage.removeItem('temp_2fa_token')
+        sessionStorage.removeItem('temp_2fa_user')
+        sessionStorage.removeItem('temp_2fa_meta')
+        sessionStorage.removeItem('temp_pwd_token')
+        sessionStorage.removeItem('temp_enroll_token')
+        sessionStorage.removeItem('simulated_role')
 
-        const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: isSecure })
-        sessionIdCookie.value = response.session_id || ''
-
-        if (import.meta.client) {
-          sessionStorage.setItem('token', response.accessToken)
-          sessionStorage.setItem('session_id', response.session_id || '')
-          sessionStorage.setItem('user', JSON.stringify(response.user))
-          sessionStorage.removeItem('temp_2fa_token')
-          sessionStorage.removeItem('temp_2fa_user')
-          sessionStorage.removeItem('simulated_role')
-
-          // Limpiar residuo histórico de localStorage para evitar bypass
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          localStorage.removeItem('simulated_role')
-          localStorage.removeItem('feathers-jwt')
-          localStorage.removeItem('school_jwt')
-        }
-
-        return response
-      } catch (error) {
-        throw error
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        localStorage.removeItem('simulated_role')
+        localStorage.removeItem('feathers-jwt')
+        localStorage.removeItem('school_jwt')
       }
     },
 
-    async verifyTwoFactor(code) {
-      try {
-        const config = useRuntimeConfig()
-        const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_2fa_token') : null)
-        if (!tempToken) {
-          throw new Error('Sesión de verificación 2FA no encontrada o expirada.')
-        }
-
-        const response = await $fetch(`${config.public.apiBase}/two-factor`, {
-          method: 'POST',
-          body: {
-            action: 'challenge',
-            temp_token: tempToken,
-            code
-          }
-        })
-
-        this.token = response.accessToken
-        this.sessionId = response.session_id || null
-        this.user = response.user
-        this.isAuthenticated = true
+    _applyAuthTransition(response) {
+      if (response.password_change_required) {
+        this.passwordChangePending = true
         this.twoFactorPending = false
-        this.tempToken = null
-        this.tempUser = null
-
-        // Cookie efímera de sesión
-        const sessionCookie = useCookie('session_token', { sameSite: 'lax', secure: false })
-        sessionCookie.value = response.accessToken
-
-        const sessionIdCookie = useCookie('session_id', { sameSite: 'lax', secure: false })
-        sessionIdCookie.value = response.session_id || ''
-
+        this.twoFactorEnrollmentPending = false
+        this.tempToken = response.temp_token
+        this.tempUser = response.user
+        this.isAuthenticated = false
         if (import.meta.client) {
-          sessionStorage.setItem('token', response.accessToken)
-          sessionStorage.setItem('session_id', response.session_id || '')
-          sessionStorage.setItem('user', JSON.stringify(response.user))
-          sessionStorage.removeItem('temp_2fa_token')
-          sessionStorage.removeItem('temp_2fa_user')
-          sessionStorage.removeItem('simulated_role')
-
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          localStorage.removeItem('simulated_role')
-          localStorage.removeItem('feathers-jwt')
-          localStorage.removeItem('school_jwt')
+          sessionStorage.setItem('temp_pwd_token', response.temp_token)
+          sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
         }
-
         return response
-      } catch (error) {
-        throw error
+      }
+
+      if (response.two_factor_enrollment_required) {
+        this.twoFactorEnrollmentPending = true
+        this.passwordChangePending = false
+        this.twoFactorPending = false
+        this.tempToken = response.temp_token
+        this.tempUser = response.user
+        this.twoFactorMeta = {
+          bot_configured: response.bot_configured,
+          bot_username: response.bot_username
+        }
+        this.isAuthenticated = false
+        if (import.meta.client) {
+          sessionStorage.setItem('temp_enroll_token', response.temp_token)
+          sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
+          sessionStorage.setItem('temp_2fa_meta', JSON.stringify(this.twoFactorMeta))
+        }
+        return response
+      }
+
+      if (response.two_factor_required) {
+        this.twoFactorPending = true
+        this.passwordChangePending = false
+        this.twoFactorEnrollmentPending = false
+        this.tempToken = response.temp_token
+        this.tempUser = response.user
+        this.twoFactorMeta = {
+          two_factor_method: response.two_factor_method || 'totp',
+          telegram_username: response.telegram_username || null,
+          otp_ttl_seconds: response.otp_ttl_seconds || 300,
+          otp_sent: response.otp_sent !== false,
+          otp_delivery_note: response.otp_delivery_note || null
+        }
+        this.isAuthenticated = false
+        if (import.meta.client) {
+          sessionStorage.setItem('temp_2fa_token', response.temp_token)
+          sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
+          sessionStorage.setItem('temp_2fa_meta', JSON.stringify(this.twoFactorMeta))
+        }
+        return response
+      }
+
+      if (response.accessToken) {
+        this._commitSession(response)
+      }
+      return response
+    },
+
+    async login(email, password) {
+      const config = useRuntimeConfig()
+      const response = await $fetch(`${config.public.apiBase}/authentication`, {
+        method: 'POST',
+        timeout: 12000,
+        body: {
+          strategy: 'local',
+          email: String(email || '').trim().toLowerCase(),
+          password
+        }
+      })
+      return this._applyAuthTransition(response)
+    },
+
+    async changeTemporaryPassword(newPassword) {
+      const config = useRuntimeConfig()
+      const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_pwd_token') : null)
+      if (!tempToken) {
+        throw new Error('La sesión temporal para cambiar tu contraseña ha expirado. Inicia sesión nuevamente.')
+      }
+
+      const response = await $fetch(`${config.public.apiBase}/password-change`, {
+        method: 'POST',
+        body: {
+          temp_token: tempToken,
+          new_password: newPassword
+        }
+      })
+      return this._applyAuthTransition(response)
+    },
+
+    async verifyTwoFactor(code) {
+      const config = useRuntimeConfig()
+      const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_2fa_token') : null)
+      if (!tempToken) {
+        throw new Error('Sesión de verificación 2FA no encontrada o expirada.')
+      }
+
+      const response = await $fetch(`${config.public.apiBase}/two-factor`, {
+        method: 'POST',
+        body: {
+          action: 'challenge',
+          temp_token: tempToken,
+          code
+        }
+      })
+
+      this._commitSession(response)
+      return response
+    },
+
+    async resendTelegramOtp() {
+      const config = useRuntimeConfig()
+      const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_2fa_token') : null)
+      if (!tempToken) {
+        throw new Error('Sesión de verificación 2FA expirada.')
+      }
+      return await $fetch(`${config.public.apiBase}/two-factor`, {
+        method: 'POST',
+        body: {
+          action: 'telegram_resend_otp',
+          temp_token: tempToken
+        }
+      })
+    },
+
+    async initTelegramLink(useEnrollmentToken = false) {
+      const config = useRuntimeConfig()
+      if (useEnrollmentToken) {
+        const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_enroll_token') : null)
+        return await $fetch(`${config.public.apiBase}/two-factor`, {
+          method: 'POST',
+          body: { action: 'telegram_link_init', temp_token: tempToken }
+        })
+      }
+      return await $fetch(`${config.public.apiBase}/two-factor`, {
+        method: 'POST',
+        headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+        body: { action: 'telegram_link_init' }
+      })
+    },
+
+    async checkTelegramLinkStatus(useEnrollmentToken = false) {
+      const config = useRuntimeConfig()
+      if (useEnrollmentToken) {
+        const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_enroll_token') : null)
+        return await $fetch(`${config.public.apiBase}/two-factor`, {
+          method: 'POST',
+          body: { action: 'telegram_link_status', temp_token: tempToken }
+        })
+      }
+      return await $fetch(`${config.public.apiBase}/two-factor`, {
+        method: 'POST',
+        headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+        body: { action: 'telegram_link_status' }
+      })
+    },
+
+    async completeTelegramEnrollment() {
+      const config = useRuntimeConfig()
+      const tempToken = this.tempToken || (import.meta.client ? sessionStorage.getItem('temp_enroll_token') : null)
+      const response = await $fetch(`${config.public.apiBase}/two-factor`, {
+        method: 'POST',
+        body: { action: 'complete_enrollment', temp_token: tempToken }
+      })
+      this._commitSession(response)
+      return response
+    },
+
+    cancelPendingAuth() {
+      this.twoFactorPending = false
+      this.passwordChangePending = false
+      this.twoFactorEnrollmentPending = false
+      this.tempToken = null
+      this.tempUser = null
+      this.twoFactorMeta = null
+      if (import.meta.client) {
+        sessionStorage.removeItem('temp_2fa_token')
+        sessionStorage.removeItem('temp_2fa_user')
+        sessionStorage.removeItem('temp_2fa_meta')
+        sessionStorage.removeItem('temp_pwd_token')
+        sessionStorage.removeItem('temp_enroll_token')
       }
     },
 
     cancelTwoFactor() {
-      this.twoFactorPending = false
-      this.tempToken = null
-      this.tempUser = null
-      if (import.meta.client) {
-        sessionStorage.removeItem('temp_2fa_token')
-        sessionStorage.removeItem('temp_2fa_user')
-      }
+      this.cancelPendingAuth()
     },
 
     async logout() {
-      // Limpiar cookies de sesión de forma segura si el contexto Nuxt está disponible
       try {
         const sessionCookie = useCookie('session_token')
         if (sessionCookie) sessionCookie.value = null
         const sessionIdCookie = useCookie('session_id')
         if (sessionIdCookie) sessionIdCookie.value = null
-      } catch (_) {
-        // En contexto async desvinculado en SSR, ignorar
-      }
+      } catch (_) {}
 
       const currentToken = this.token || (import.meta.client ? sessionStorage.getItem('token') : null)
 
@@ -164,17 +273,13 @@ export const useAuthStore = defineStore('auth', {
       this.sessionId = null
       this.user = null
       this.isAuthenticated = false
-      this.twoFactorPending = false
-      this.tempToken = null
-      this.tempUser = null
+      this.cancelPendingAuth()
 
       if (import.meta.client) {
         sessionStorage.removeItem('token')
         sessionStorage.removeItem('session_id')
         sessionStorage.removeItem('user')
         sessionStorage.removeItem('simulated_role')
-        sessionStorage.removeItem('temp_2fa_token')
-        sessionStorage.removeItem('temp_2fa_user')
         localStorage.removeItem('token')
         localStorage.removeItem('user')
         localStorage.removeItem('simulated_role')
@@ -182,7 +287,6 @@ export const useAuthStore = defineStore('auth', {
         localStorage.removeItem('school_jwt')
       }
 
-      // Notificar al backend para revocar la sesión en school.user_sessions
       if (currentToken) {
         try {
           const config = useRuntimeConfig()
@@ -192,17 +296,36 @@ export const useAuthStore = defineStore('auth', {
               Authorization: `Bearer ${currentToken}`
             }
           })
-        } catch (_) {
-          // Ignorar error de red durante logout
-        }
+        } catch (_) {}
       }
     },
 
-    /**
-     * Valida en tiempo real la vigencia y unicidad de la sesión contra el Backend.
-     * Si la sesión fue revocada, invalidada por otro login o expirada, limpia el storage.
-     */
     async checkAuth() {
+      // Restore pending interactive auth flows from sessionStorage on refresh
+      if (import.meta.client) {
+        const savedPwdToken = sessionStorage.getItem('temp_pwd_token')
+        const savedEnrollToken = sessionStorage.getItem('temp_enroll_token')
+        const saved2FAToken = sessionStorage.getItem('temp_2fa_token')
+        const savedTempUser = sessionStorage.getItem('temp_2fa_user')
+        const savedMeta = sessionStorage.getItem('temp_2fa_meta')
+
+        if (savedPwdToken && !this.passwordChangePending) {
+          this.passwordChangePending = true
+          this.tempToken = savedPwdToken
+          if (savedTempUser) try { this.tempUser = JSON.parse(savedTempUser) } catch (_) {}
+        } else if (savedEnrollToken && !this.twoFactorEnrollmentPending) {
+          this.twoFactorEnrollmentPending = true
+          this.tempToken = savedEnrollToken
+          if (savedTempUser) try { this.tempUser = JSON.parse(savedTempUser) } catch (_) {}
+          if (savedMeta) try { this.twoFactorMeta = JSON.parse(savedMeta) } catch (_) {}
+        } else if (saved2FAToken && !this.twoFactorPending) {
+          this.twoFactorPending = true
+          this.tempToken = saved2FAToken
+          if (savedTempUser) try { this.tempUser = JSON.parse(savedTempUser) } catch (_) {}
+          if (savedMeta) try { this.twoFactorMeta = JSON.parse(savedMeta) } catch (_) {}
+        }
+      }
+
       let token = null
       try {
         const sessionCookie = useCookie('session_token')
@@ -214,7 +337,6 @@ export const useAuthStore = defineStore('auth', {
       }
 
       if (!token) {
-        // No hay token ni cookie de sesión: forzar limpieza inmediata
         this.token = null
         this.sessionId = null
         this.user = null
@@ -256,8 +378,7 @@ export const useAuthStore = defineStore('auth', {
           await this.logout()
           return false
         }
-      } catch (error) {
-        // Token inválido, revocado, o sesión iniciada en otro dispositivo (401)
+      } catch (_) {
         await this.logout()
         return false
       }

@@ -1,147 +1,268 @@
 <template>
   <div class="space-y-6">
-    <ui-page-header title="Mi Perfil" subtitle="Gestiona tu información personal y de contacto">
+    <ui-page-header title="Mi perfil y seguridad" subtitle="Administra tus datos personales, contraseña y verificación en dos pasos con Telegram">
       <template #actions>
-        <button @click="toggleEdit" class="btn-secondary cursor-pointer">
-          {{ editMode ? 'Cancelar' : 'Editar Perfil' }}
+        <button type="button" @click="toggleEdit" class="btn-secondary cursor-pointer">
+          {{ editMode ? 'Cancelar' : 'Editar perfil' }}
         </button>
-        <button v-if="editMode" @click="saveProfile" :disabled="saving" class="btn-primary cursor-pointer flex items-center gap-2">
-          <span v-if="saving" class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-          <span>{{ saving ? 'Guardando...' : 'Guardar Cambios' }}</span>
+        <button v-if="editMode" type="button" @click="saveProfile" :disabled="saving" class="btn-primary cursor-pointer flex items-center gap-2">
+          <ui-icon v-if="saving" name="loader" size="sm" class="animate-spin" />
+          <span>{{ saving ? 'Guardando...' : 'Guardar cambios' }}</span>
         </button>
       </template>
     </ui-page-header>
 
-    <!-- Feedback alerts -->
-    <div v-if="successMessage" class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-sm font-semibold flex items-center justify-between">
-      <span>✓ {{ successMessage }}</span>
-      <button @click="successMessage = ''" class="text-emerald-600 hover:text-emerald-800 cursor-pointer">✕</button>
+    <!-- Feedback Alerts -->
+    <div v-if="successMessage" role="status" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-sm font-medium flex items-center justify-between gap-3">
+      <span class="inline-flex items-center gap-2">
+        <ui-icon name="check" size="sm" />
+        <span>{{ successMessage }}</span>
+      </span>
+      <button type="button" @click="successMessage = ''" aria-label="Cerrar aviso" class="p-1 text-emerald-700 dark:text-emerald-300 cursor-pointer">
+        <ui-icon name="close" size="xs" />
+      </button>
     </div>
-    <div v-if="errorMessage" class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-sm font-semibold flex items-center justify-between">
-      <span>⚠ {{ errorMessage }}</span>
-      <button @click="errorMessage = ''" class="text-rose-600 hover:text-rose-800 cursor-pointer">✕</button>
+
+    <div v-if="errorMessage" role="alert" class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-sm font-medium flex items-center justify-between gap-3">
+      <span class="inline-flex items-center gap-2">
+        <ui-icon name="alertCircle" size="sm" />
+        <span>{{ errorMessage }}</span>
+      </span>
+      <button type="button" @click="errorMessage = ''" aria-label="Cerrar error" class="p-1 text-rose-700 dark:text-rose-300 cursor-pointer">
+        <ui-icon name="close" size="xs" />
+      </button>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left Column: Identity Summary -->
       <div class="lg:col-span-1 space-y-6">
         <ui-card>
           <div class="text-center">
             <div class="flex justify-center mb-4">
-              <img 
-                v-if="form.avatar_url" 
-                :src="form.avatar_url" 
-                alt="Avatar" 
-                class="w-24 h-24 rounded-2xl object-cover ring-4 ring-brand-primary/20 shadow-md"
+              <img
+                v-if="form.avatar_url"
+                :src="form.avatar_url"
+                alt="Fotografía de perfil"
+                class="w-24 h-24 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
               />
               <ui-avatar v-else :initials="userInitials" size="xl" />
             </div>
-            <h2 class="text-xl font-bold text-slate-900 dark:text-white font-display">{{ form.name || 'Usuario' }}</h2>
-            <p class="text-xs font-bold text-brand-primary dark:text-brand-secondary uppercase tracking-wider mt-1">{{ form.roleLabel }}</p>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-white font-display">{{ form.name || 'Usuario' }}</h2>
+            <p class="text-xs font-medium text-blue-900 dark:text-blue-400 mt-1">{{ form.roleLabel }}</p>
           </div>
+
           <ui-divider />
-          <div class="space-y-3">
-            <div class="flex items-center text-sm">
-              <span class="text-slate-400 w-24">Email:</span>
-              <span class="text-slate-700 dark:text-slate-300 font-medium truncate">{{ form.email }}</span>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500 dark:text-slate-400">Correo</span>
+              <span class="text-slate-800 dark:text-slate-200 font-mono text-xs truncate">{{ form.email }}</span>
             </div>
-            <div class="flex items-center text-sm">
-              <span class="text-slate-400 w-24">Teléfono:</span>
-              <span class="text-slate-700 dark:text-slate-300 font-medium">{{ form.phone || 'No registrado' }}</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500 dark:text-slate-400">Teléfono</span>
+              <span class="text-slate-800 dark:text-slate-200 font-medium">{{ form.phone || 'No registrado' }}</span>
             </div>
-            <div class="flex items-center text-sm">
-              <span class="text-slate-400 w-24">Dirección:</span>
-              <span class="text-slate-700 dark:text-slate-300 font-medium">{{ form.address || 'Caracas, Venezuela' }}</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500 dark:text-slate-400">2FA</span>
+              <span
+                class="px-2 py-0.5 rounded text-xs font-medium"
+                :class="twoFactor.two_factor_enabled
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+              >
+                {{ twoFactor.two_factor_enabled ? (twoFactor.two_factor_method === 'telegram' ? 'Telegram activo' : 'TOTP activo') : 'Desactivado' }}
+              </span>
             </div>
           </div>
         </ui-card>
 
-        <!-- Represented Students (if Parent) -->
-        <ui-card v-if="authStore.user?.children?.length" title="Estudiantes Representados">
+        <ui-card v-if="authStore.user?.children?.length" title="Estudiantes representados">
           <div class="space-y-2.5">
-            <div 
-              v-for="child in authStore.user.children" 
+            <div
+              v-for="child in authStore.user.children"
               :key="child.id"
-              class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800"
+              class="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800"
             >
-              <div class="w-10 h-10 rounded-xl bg-brand-primary/10 text-brand-primary flex items-center justify-center font-bold text-sm">
-                🎓
-              </div>
+              <ui-icon name="students" size="md" class="text-blue-900 dark:text-blue-400" />
               <div class="flex-1 min-w-0">
-                <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{{ child.first_name }} {{ child.last_name }}</p>
-                <p class="text-[10px] text-slate-400 font-medium">{{ child.student_code || 'Estudiante Regular' }}</p>
+                <p class="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">{{ child.first_name }} {{ child.last_name }}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ child.student_code || 'Estudiante regular' }}</p>
               </div>
             </div>
           </div>
         </ui-card>
       </div>
 
+      <!-- Right Column: Personal Data + Security & Telegram 2FA -->
       <div class="lg:col-span-2 space-y-6">
-        <ui-card title="Información Personal">
+        <ui-card title="Información personal">
           <div class="space-y-4">
-            <!-- Edit Avatar in Edit Mode -->
             <div v-if="editMode" class="mb-4">
-              <ui-avatar-upload v-model="form.avatar_url" label="Actualizar Fotografía de Perfil" />
+              <ui-avatar-upload v-model="form.avatar_url" label="Actualizar fotografía de perfil" />
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ui-form-input
-                v-model="form.name"
-                label="Nombre Completo"
-                :disabled="!editMode"
-              />
-              <ui-form-input
-                v-model="form.email"
-                label="Correo Electrónico"
-                type="email"
-                disabled
-              />
+              <ui-form-input v-model="form.name" label="Nombre completo" :disabled="!editMode" />
+              <ui-form-input v-model="form.email" label="Correo electrónico" type="email" disabled />
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ui-form-input
-                v-model="form.phone"
-                label="Teléfono Móvil (WhatsApp)"
-                :disabled="!editMode"
-              />
-              <ui-form-input
-                v-model="form.address"
-                label="Dirección de Habitación"
-                :disabled="!editMode"
-              />
+              <ui-form-input v-model="form.phone" label="Teléfono móvil" :disabled="!editMode" />
+              <ui-form-input v-model="form.address" label="Dirección de habitación" :disabled="!editMode" />
             </div>
           </div>
         </ui-card>
 
-        <ui-card title="Cambiar Contraseña">
-          <div class="space-y-4">
-            <ui-form-input
-              v-model="passwordForm.current"
-              label="Contraseña Actual"
-              type="password"
-              :disabled="!editMode"
-            />
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ui-form-input
-                v-model="passwordForm.new"
-                label="Nueva Contraseña"
+        <!-- Telegram 2FA Card -->
+        <section class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900 dark:text-slate-50">
+                Verificación en dos pasos con Bot de Telegram
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Recibe un código de 6 dígitos en tu chat privado de Telegram cada vez que inicies sesión
+              </p>
+            </div>
+            <span
+              v-if="twoFactor.effective_two_factor_required"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 self-start sm:self-auto"
+            >
+              <ui-icon name="shield" size="xs" />
+              <span>Obligatorio por política</span>
+            </span>
+          </div>
+
+          <!-- Linked Telegram View -->
+          <div v-if="twoFactor.telegram_linked" class="p-4 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <ui-icon name="telegram" size="md" class="text-emerald-700 dark:text-emerald-400" />
+              <div>
+                <p class="text-sm font-medium text-emerald-900 dark:text-emerald-200">
+                  Telegram vinculado {{ twoFactor.telegram_username ? `(${twoFactor.telegram_username})` : '' }}
+                </p>
+                <p class="text-xs text-emerald-700 dark:text-emerald-400">
+                  Los códigos de acceso se enviarán a tu bot institucional
+                </p>
+              </div>
+            </div>
+
+            <button
+              v-if="!twoFactor.effective_two_factor_required"
+              type="button"
+              @click="showUnlinkBox = !showUnlinkBox"
+              class="btn-secondary text-xs min-h-[38px]"
+            >
+              Desvincular Telegram
+            </button>
+          </div>
+
+          <!-- Unlink Confirmation Form -->
+          <form v-if="showUnlinkBox" @submit.prevent="handleUnlinkTelegram" class="p-4 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <label for="unlink-pwd" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Confirma tu contraseña actual para desvincular Telegram
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="unlink-pwd"
+                v-model="unlinkPassword"
                 type="password"
-                :disabled="!editMode"
+                required
+                placeholder="Contraseña actual"
+                class="input-field min-h-[40px] flex-1"
               />
-              <ui-form-input
-                v-model="passwordForm.confirm"
-                label="Confirmar Contraseña"
-                type="password"
-                :disabled="!editMode"
-              />
+              <button type="submit" :disabled="tgLoading || !unlinkPassword" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50">
+                Confirmar desvinculación
+              </button>
+            </div>
+          </form>
+
+          <!-- Pairing Flow (Not Linked) -->
+          <div v-if="!twoFactor.telegram_linked" class="space-y-4">
+            <div v-if="!pairingData" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+              <p class="text-xs text-slate-600 dark:text-slate-300">
+                Vincula tu cuenta en 2 pasos sin configurar códigos manuales.
+              </p>
+              <button type="button" :disabled="tgLoading" @click="startTelegramLink" class="btn-primary text-xs min-h-[40px]">
+                <ui-icon v-if="tgLoading" name="loader" size="xs" class="animate-spin" />
+                <ui-icon v-else name="telegram" size="xs" />
+                <span>Vincular Bot de Telegram</span>
+              </button>
+            </div>
+
+            <div v-else class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+              <div v-if="pairingData.qr_code" class="bg-white p-2 rounded-lg border border-slate-200 flex-shrink-0">
+                <img :src="pairingData.qr_code" alt="QR vinculación Telegram" class="w-32 h-32 object-contain" />
+              </div>
+              <div class="space-y-2.5 text-center sm:text-left">
+                <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Abre @{{ pairingData.bot_username }} y pulsa Iniciar
+                </p>
+                <p class="text-xs text-slate-600 dark:text-slate-300">
+                  Esta pantalla detectará la vinculación automáticamente en cuanto confirmes en Telegram.
+                </p>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                  <a
+                    :href="pairingData.deep_link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold"
+                  >
+                    <ui-icon name="telegram" size="xs" />
+                    <span>Abrir en Telegram</span>
+                  </a>
+                  <button type="button" @click="cancelPairing" class="btn-secondary text-xs py-2">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
+
+          <!-- One-time Backup Codes Box (shown immediately after linking) -->
+          <div v-if="freshBackupCodes.length" class="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                Guarda tus 8 códigos de respaldo (solo se muestran una vez)
+              </p>
+              <button type="button" @click="copyFreshBackups" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline cursor-pointer">
+                Copiar
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs tabular-nums">
+              <div v-for="code in freshBackupCodes" :key="code" class="py-1 px-2 rounded bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/50 text-center text-slate-800 dark:text-slate-200">
+                {{ code }}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Password Change Card -->
+        <ui-card title="Cambiar contraseña">
+          <form @submit.prevent="submitPasswordChange" class="space-y-4">
+            <ui-form-input v-model="passwordForm.current" label="Contraseña actual" type="password" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ui-form-input v-model="passwordForm.new" label="Nueva contraseña" type="password" />
+              <ui-form-input v-model="passwordForm.confirm" label="Confirmar nueva contraseña" type="password" />
+            </div>
+            <div class="flex justify-end">
+              <button
+                type="submit"
+                :disabled="changingPwd || !passwordForm.current || !passwordForm.new || !passwordForm.confirm"
+                class="btn-primary text-xs min-h-[40px]"
+              >
+                <ui-icon v-if="changingPwd" name="loader" size="xs" class="animate-spin" />
+                <span>Actualizar contraseña</span>
+              </button>
+            </div>
+          </form>
         </ui-card>
       </div>
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 
@@ -150,6 +271,7 @@ const api = useApi()
 
 const editMode = ref(false)
 const saving = ref(false)
+const changingPwd = ref(false)
 const successMessage = ref('')
 const errorMessage = ref('')
 
@@ -162,42 +284,138 @@ const form = ref({
   roleLabel: 'Usuario'
 })
 
-const passwordForm = ref({
-  current: '',
-  new: '',
-  confirm: ''
+const passwordForm = ref({ current: '', new: '', confirm: '' })
+
+// Telegram 2FA state
+const twoFactor = ref({
+  two_factor_enabled: false,
+  two_factor_method: 'none',
+  effective_two_factor_required: false,
+  telegram_linked: false,
+  telegram_username: null as string | null,
+  bot_configured: false,
+  bot_username: null as string | null
 })
+const tgLoading = ref(false)
+const pairingData = ref<any>(null)
+const freshBackupCodes = ref<string[]>([])
+const showUnlinkBox = ref(false)
+const unlinkPassword = ref('')
+let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const syncUserToForm = () => {
-  const u = authStore.user
-  if (u) {
-    form.value.name = u.full_name || (u.first_name && u.last_name ? `${u.first_name} ${u.last_name}` : '') || u.name || u.username || ''
-    form.value.email = u.email || ''
-    form.value.phone = u.phone || u.phone_mobile || ''
-    form.value.address = u.address || u.address_line1 || 'Caracas, Venezuela'
-    form.value.avatar_url = u.avatar_url || u.photo_url || ''
-    form.value.roleLabel = u.role === 'parent' 
-      ? 'Representante Legal' 
-      : u.role === 'teacher' 
-        ? 'Docente Titular' 
-        : u.role === 'student' 
-          ? 'Estudiante Regular' 
+  const u: any = authStore.user
+  if (!u) return
+  form.value.name = u.full_name || (u.first_name && u.last_name ? `${u.first_name} ${u.last_name}` : '') || u.name || u.email || ''
+  form.value.email = u.email || ''
+  form.value.phone = u.phone || u.phone_mobile || ''
+  form.value.address = u.address || u.address_line1 || 'Caracas, Venezuela'
+  form.value.avatar_url = u.avatar_url || u.photo_url || ''
+  form.value.roleLabel = u.role === 'parent'
+    ? 'Representante legal'
+    : u.role === 'teacher'
+      ? 'Docente titular'
+      : u.role === 'student'
+        ? 'Estudiante'
+        : u.role === 'staff'
+          ? 'Personal administrativo'
           : 'Administrador'
+}
+
+const fetchTwoFactorStatus = async () => {
+  try {
+    const res: any = await api.get('two-factor')
+    if (res) twoFactor.value = { ...twoFactor.value, ...res }
+  } catch (_) {}
+}
+
+const stopPolling = () => {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
   }
 }
 
-onMounted(() => {
-  syncUserToForm()
-})
+const startTelegramLink = async () => {
+  tgLoading.value = true
+  errorMessage.value = ''
+  try {
+    pairingData.value = await authStore.initTelegramLink(false)
+    stopPolling()
+    pollTimer = setInterval(async () => {
+      try {
+        const st: any = await authStore.checkTelegramLinkStatus(false)
+        if (st && st.linked) {
+          stopPolling()
+          pairingData.value = null
+          if (Array.isArray(st.backup_codes)) freshBackupCodes.value = st.backup_codes
+          successMessage.value = 'Bot de Telegram vinculado correctamente para 2FA.'
+          await fetchTwoFactorStatus()
+        }
+      } catch (_) {}
+    }, 2500)
+  } catch (err: any) {
+    errorMessage.value = err?.data?.message || err?.message || 'No se pudo iniciar la vinculación con Telegram.'
+  } finally {
+    tgLoading.value = false
+  }
+}
 
-watch(() => authStore.user, () => {
-  syncUserToForm()
-}, { immediate: true })
+const cancelPairing = () => {
+  stopPolling()
+  pairingData.value = null
+}
+
+const handleUnlinkTelegram = async () => {
+  tgLoading.value = true
+  errorMessage.value = ''
+  try {
+    await api.post('two-factor', { action: 'telegram_unlink', password: unlinkPassword.value })
+    showUnlinkBox.value = false
+    unlinkPassword.value = ''
+    successMessage.value = 'Telegram desvinculado de tu cuenta.'
+    await fetchTwoFactorStatus()
+  } catch (err: any) {
+    errorMessage.value = err?.data?.message || err?.message || 'No se pudo desvincular Telegram.'
+  } finally {
+    tgLoading.value = false
+  }
+}
+
+const copyFreshBackups = async () => {
+  try {
+    await navigator.clipboard.writeText(freshBackupCodes.value.join('\n'))
+    successMessage.value = 'Códigos de respaldo copiados al portapapeles.'
+  } catch (_) {}
+}
+
+const submitPasswordChange = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+  if (passwordForm.value.new !== passwordForm.value.confirm) {
+    errorMessage.value = 'La nueva contraseña y su confirmación no coinciden.'
+    return
+  }
+  changingPwd.value = true
+  try {
+    const res: any = await api.post('password-change', {
+      current_password: passwordForm.value.current,
+      new_password: passwordForm.value.new
+    })
+    if (res?.accessToken) {
+      authStore._commitSession(res)
+    }
+    passwordForm.value = { current: '', new: '', confirm: '' }
+    successMessage.value = 'Contraseña actualizada correctamente.'
+  } catch (err: any) {
+    errorMessage.value = err?.data?.message || err?.message || 'Error al actualizar la contraseña.'
+  } finally {
+    changingPwd.value = false
+  }
+}
 
 const toggleEdit = () => {
-  if (editMode.value) {
-    syncUserToForm()
-  }
+  if (editMode.value) syncUserToForm()
   editMode.value = !editMode.value
   errorMessage.value = ''
 }
@@ -211,55 +429,41 @@ const saveProfile = async () => {
   saving.value = true
   errorMessage.value = ''
   successMessage.value = ''
-
   try {
-    const u = authStore.user
-    if (!u || !u.id) {
-      throw new Error('No hay sesión de usuario activa')
-    }
-
-    const payload = {
+    const u: any = authStore.user
+    if (!u || !u.id) throw new Error('No hay sesión de usuario activa')
+    await api.patch(`users/${u.id}`, {
       phone: form.value.phone,
       avatar_url: form.value.avatar_url,
       preferences: {
         ...(u.preferences || {}),
         full_name: form.value.name
       }
-    }
-
-    // If password update requested
-    if (passwordForm.value.new) {
-      if (passwordForm.value.new !== passwordForm.value.confirm) {
-        throw new Error('La nueva contraseña y su confirmación no coinciden')
-      }
-      payload.password = passwordForm.value.new
-    }
-
-    await api.patch(`users/${u.id}`, payload)
-
-    // Update client authStore
+    })
     authStore.user = {
-      ...authStore.user,
+      ...u,
       full_name: form.value.name,
       name: form.value.name,
       phone: form.value.phone,
       avatar_url: form.value.avatar_url,
       address: form.value.address
     }
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('user', JSON.stringify(authStore.user))
+    if (import.meta.client) {
+      sessionStorage.setItem('user', JSON.stringify(authStore.user))
     }
-
-    successMessage.value = 'Perfil actualizado exitosamente'
+    successMessage.value = 'Perfil actualizado correctamente.'
     editMode.value = false
-    passwordForm.value.current = ''
-    passwordForm.value.new = ''
-    passwordForm.value.confirm = ''
-  } catch (err) {
-    errorMessage.value = err?.data?.message || err?.message || 'Error al guardar los cambios'
+  } catch (err: any) {
+    errorMessage.value = err?.data?.message || err?.message || 'Error al guardar los cambios.'
   } finally {
     saving.value = false
   }
 }
+
+watch(() => authStore.user, syncUserToForm, { immediate: true })
+onMounted(() => {
+  syncUserToForm()
+  fetchTwoFactorStatus()
+})
+onUnmounted(stopPolling)
 </script>

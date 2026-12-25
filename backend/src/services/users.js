@@ -1,15 +1,25 @@
 const { KnexService } = require('@feathersjs/knex')
 const { hashPassword, protect } = require('@feathersjs/authentication-local').hooks
-const { BadRequest } = require('@feathersjs/errors')
+const { BadRequest, Forbidden, NotAuthenticated, NotFound } = require('@feathersjs/errors')
+const bcrypt = require('bcryptjs')
 const { authenticateHook, restrictToAdmin, restrictToSelfOrAdmin } = require('../hooks/auth')
+const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
+const {
+  generateTemporaryPassword,
+  validatePasswordStrength,
+  writeSecurityAudit
+} = require('../lib/session-helper')
 
 const VALID_ROLES = new Set(['admin', 'teacher', 'student', 'parent', 'staff'])
 const VALID_STATUSES = new Set(['active', 'inactive', 'suspended', 'pending', 'graduated'])
+const VALID_PROVIDERS = new Set(['local', 'google', 'both'])
 
 const ALLOWED_USER_COLUMNS = new Set([
   'id', 'uuid', 'institution_id', 'username', 'email', 'phone',
   'password_hash', 'password', 'role', 'status', 'avatar_url', 'locale',
-  'timezone', 'two_factor_enabled', 'preferences', 'is_active', 'is_deleted',
+  'timezone', 'two_factor_enabled', 'two_factor_required', 'two_factor_method',
+  'auth_provider', 'must_change_password',
+  'preferences', 'is_active', 'is_deleted',
   'updated_at', 'created_at', 'deleted_at'
 ])
 
@@ -31,10 +41,31 @@ class UsersService extends KnexService {
   }
 
   async create(data, params) {
+    const db = this.getModel(params)
+    const email = String(data.email || '').trim().toLowerCase()
+    const existing = await db('school.users')
+      .whereRaw('LOWER(email) = ?', [email])
+      .andWhere('is_deleted', false)
+      .first()
+    if (existing) {
+      throw new BadRequest('Ya existe un usuario registrado con ese correo electrónico.')
+    }
     return super.create(data, params)
   }
 
   async patch(id, data, params) {
+    if (data.email) {
+      const db = this.getModel(params)
+      const email = String(data.email).trim().toLowerCase()
+      const conflict = await db('school.users')
+        .whereRaw('LOWER(email) = ?', [email])
+        .andWhere('is_deleted', false)
+        .andWhereNot('id', id)
+        .first()
+      if (conflict) {
+        throw new BadRequest('Otro usuario ya utiliza ese correo electrónico.')
+      }
+    }
     return super.patch(id, data, params)
   }
 
@@ -48,6 +79,9 @@ class UsersService extends KnexService {
         status: 'inactive',
         deleted_at: db.fn.now()
       })
+    await db('school.user_sessions')
+      .where({ user_id: id, is_active: true })
+      .update({ is_active: false, ended_at: db.fn.now() })
     return { id: Number(id), is_deleted: true, status: 'inactive' }
   }
 }
@@ -68,7 +102,11 @@ const sanitizeUserUpdate = (context) => {
       delete context.data.role
       delete context.data.user_type
       delete context.data.is_active
+      delete context.data.status
       delete context.data.is_verified
+      delete context.data.two_factor_required
+      delete context.data.auth_provider
+      delete context.data.must_change_password
       delete context.data.id
       delete context.data.uuid
     }
@@ -80,17 +118,27 @@ const sanitizeUserData = (context) => {
   if (!context.data) return context
   const data = { ...context.data }
 
-  // 1. Preferences JSONB handling
-  let preferences = data.preferences || {}
-  if (typeof preferences === 'string') {
-    try { preferences = JSON.parse(preferences) } catch (_) { preferences = {} }
+  if (data.email !== undefined) {
+    const cleanEmail = String(data.email).trim().toLowerCase()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new BadRequest('Ingrese un correo electrónico válido.')
+    }
+    data.email = cleanEmail
   }
-  if (data.full_name) {
-    preferences.full_name = String(data.full_name).trim()
-  }
-  data.preferences = preferences
 
-  // 2. Role normalization to PostgreSQL school.user_role enum
+  // 1. Preferences JSONB handling
+  if (data.preferences !== undefined || data.full_name !== undefined) {
+    let preferences = data.preferences || {}
+    if (typeof preferences === 'string') {
+      try { preferences = JSON.parse(preferences) } catch (_) { preferences = {} }
+    }
+    if (data.full_name) {
+      preferences.full_name = String(data.full_name).trim()
+    }
+    data.preferences = preferences
+  }
+
+  // 2. Role normalization
   const rawRole = data.role || data.user_type
   if (rawRole) {
     const roleLower = String(rawRole).toLowerCase().trim()
@@ -98,7 +146,7 @@ const sanitizeUserData = (context) => {
       data.role = roleLower
     } else if (roleLower === 'administrative' || roleLower === 'academic_control' || roleLower === 'control_estudio') {
       data.role = 'staff'
-      preferences.sub_role = roleLower
+      data.preferences = { ...(data.preferences || {}), sub_role: roleLower }
     } else {
       data.role = 'staff'
     }
@@ -113,11 +161,21 @@ const sanitizeUserData = (context) => {
     }
   }
 
-  // 4. Default required fields on create
+  // 4. Auth provider normalization
+  if (data.auth_provider) {
+    const prov = String(data.auth_provider).toLowerCase().trim()
+    if (VALID_PROVIDERS.has(prov)) {
+      data.auth_provider = prov
+    } else {
+      delete data.auth_provider
+    }
+  }
+
+  // 5. Default required fields on create
   if (context.method === 'create') {
     data.institution_id = data.institution_id || 1
     if (!data.email) {
-      throw new BadRequest('El correo electrónico es requerido')
+      throw new BadRequest('El correo electrónico es requerido.')
     }
     if (!data.username) {
       const emailPrefix = String(data.email).split('@')[0].replace(/[^a-zA-Z0-9_]/g, '')
@@ -130,9 +188,15 @@ const sanitizeUserData = (context) => {
       data.status = 'active'
       data.is_active = true
     }
+    if (!data.auth_provider) {
+      data.auth_provider = 'local'
+    }
+    if (data.must_change_password === undefined) {
+      data.must_change_password = true
+    }
   }
 
-  // 5. Column Whitelist for Knex
+  // 6. Column Whitelist for Knex
   const clean = {}
   for (const [key, val] of Object.entries(data)) {
     if (ALLOWED_USER_COLUMNS.has(key)) {
@@ -150,7 +214,8 @@ const computeUserVirtuals = (user) => {
     try { prefs = JSON.parse(prefs) } catch (_) { prefs = {} }
   }
   user.full_name = (prefs && prefs.full_name) || user.username || (user.email ? user.email.split('@')[0] : 'Usuario')
-  user.user_type = user.role
+  user.user_type = (prefs && prefs.sub_role) || user.role
+  user.telegram_linked = Boolean(user.telegram_chat_id)
   return user
 }
 
@@ -211,13 +276,178 @@ const syncProfileTables = async (context) => {
   return context
 }
 
+async function verifyAdminRequest(app, req) {
+  const authHeader = req.headers && (req.headers.authorization || req.headers.Authorization)
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
+  if (!token) throw new NotAuthenticated('Autenticación requerida')
+
+  const authService = app.service('authentication')
+  let payload
+  try {
+    payload = await authService.verifyAccessToken(token)
+  } catch (_) {
+    throw new NotAuthenticated('Token inválido o expirado')
+  }
+
+  if (!payload || !payload.sub || payload.two_factor_pending || payload.password_change_pending || payload.two_factor_enrollment) {
+    throw new Forbidden('Sesión no autorizada')
+  }
+
+  const db = app.get('knexClient')
+  if (payload.session_id) {
+    const session = await db('school.user_sessions')
+      .where({ token: payload.session_id, user_id: payload.sub, is_active: true })
+      .andWhere('expires_at', '>', db.fn.now())
+      .first()
+    if (!session) throw new NotAuthenticated('Sesión expirada o revocada')
+  }
+
+  const adminUser = await db('school.users')
+    .where({ id: payload.sub, is_deleted: false, is_active: true })
+    .first()
+
+  if (!adminUser || adminUser.role !== 'admin') {
+    throw new Forbidden('Solo un Administrador puede ejecutar esta operación.')
+  }
+  return adminUser
+}
+
 module.exports = function (app) {
+  // Admin custom security endpoints (registered before Feathers users/:id routes)
+  app.post('/users/:id/reset-password', async (req, res, next) => {
+    try {
+      const adminUser = await verifyAdminRequest(app, req)
+      const targetId = Number(req.params.id)
+      if (!Number.isInteger(targetId) || targetId <= 0) {
+        throw new BadRequest('ID de usuario inválido.')
+      }
+
+      const db = app.get('knexClient')
+      const targetUser = await db('school.users').where({ id: targetId, is_deleted: false }).first()
+      if (!targetUser) throw new NotFound('Usuario no encontrado.')
+
+      const body = req.body || {}
+      const rawPassword = body.password ? String(body.password).trim() : generateTemporaryPassword(12)
+      const strengthErr = validatePasswordStrength(rawPassword)
+      if (strengthErr) throw new BadRequest(strengthErr)
+
+      const mustChange = body.must_change_password !== false
+      const hash = await bcrypt.hash(rawPassword, 10)
+
+      await db('school.users')
+        .where({ id: targetId })
+        .update({
+          password_hash: hash,
+          must_change_password: mustChange,
+          login_attempts: 0,
+          locked_until: null,
+          updated_at: db.fn.now(),
+          updated_by: adminUser.id
+        })
+
+      // Revoke existing sessions for target user
+      await db('school.user_sessions')
+        .where({ user_id: targetId, is_active: true })
+        .update({ is_active: false, ended_at: db.fn.now() })
+
+      await writeSecurityAudit(db, {
+        userId: adminUser.id,
+        action: 'ADMIN_PASSWORD_RESET',
+        tableName: 'users',
+        recordId: targetId,
+        newValues: { must_change_password: mustChange },
+        notes: `Administrador ${adminUser.email} asignó nueva clave temporal a ${targetUser.email}`,
+        params: { ip: req.ip, headers: req.headers }
+      })
+
+      return res.status(200).json({
+        success: true,
+        user_id: targetId,
+        email: targetUser.email,
+        temporary_password: rawPassword,
+        must_change_password: mustChange,
+        message: 'Contraseña temporal asignada y sesiones anteriores cerradas.'
+      })
+    } catch (err) {
+      const code = Number(err.code) >= 400 && Number(err.code) < 600 ? Number(err.code) : 500
+      return res.status(code).json({
+        name: err.name || 'Error',
+        message: err.message || 'Error interno en gestión de seguridad de usuario',
+        code
+      })
+    }
+  })
+
+  app.post('/users/:id/reset-2fa', async (req, res, next) => {
+    try {
+      const adminUser = await verifyAdminRequest(app, req)
+      const targetId = Number(req.params.id)
+      if (!Number.isInteger(targetId) || targetId <= 0) {
+        throw new BadRequest('ID de usuario inválido.')
+      }
+
+      const db = app.get('knexClient')
+      const targetUser = await db('school.users').where({ id: targetId, is_deleted: false }).first()
+      if (!targetUser) throw new NotFound('Usuario no encontrado.')
+
+      await db.transaction(async trx => {
+        await trx('school.users')
+          .where({ id: targetId })
+          .update({
+            two_factor_enabled: false,
+            two_factor_method: 'none',
+            two_factor_secret: null,
+            two_factor_temp_secret: null,
+            two_factor_backup_codes: null,
+            telegram_chat_id: null,
+            telegram_username: null,
+            telegram_linked_at: null,
+            updated_at: trx.fn.now(),
+            updated_by: adminUser.id
+          })
+
+        await trx('school.auth_challenges')
+          .where({ user_id: targetId })
+          .whereNull('consumed_at')
+          .update({ consumed_at: trx.fn.now() })
+      })
+
+      await writeSecurityAudit(db, {
+        userId: adminUser.id,
+        action: 'ADMIN_2FA_RESET',
+        tableName: 'users',
+        recordId: targetId,
+        oldValues: {
+          two_factor_method: targetUser.two_factor_method,
+          telegram_username: targetUser.telegram_username
+        },
+        newValues: { two_factor_enabled: false, two_factor_method: 'none' },
+        notes: `Administrador ${adminUser.email} reinició el 2FA y desvinculó Telegram de ${targetUser.email}`,
+        params: { ip: req.ip, headers: req.headers }
+      })
+
+      return res.status(200).json({
+        success: true,
+        user_id: targetId,
+        email: targetUser.email,
+        message: '2FA y vinculación de Telegram reiniciados correctamente.'
+      })
+    } catch (err) {
+      const code = Number(err.code) >= 400 && Number(err.code) < 600 ? Number(err.code) : 500
+      return res.status(code).json({
+        name: err.name || 'Error',
+        message: err.message || 'Error interno en gestión de seguridad de usuario',
+        code
+      })
+    }
+  })
+
   const options = {
     Model: app.get('knexClient'),
     name: 'school.users',
     paginate: {
-      default: 20,
-      max: 100
+      default: 50,
+      max: 200
     }
   }
 
@@ -231,15 +461,18 @@ module.exports = function (app) {
       find: [restrictToAdmin],
       get: [restrictToSelfOrAdmin],
       create: [restrictToAdmin, sanitizeUserData, hashPassword('password'), mapPassword],
-      update: [restrictToAdmin, sanitizeUserUpdate, sanitizeUserData, hashPassword('password'), mapPassword],
-      patch: [restrictToSelfOrAdmin, sanitizeUserUpdate, sanitizeUserData, hashPassword('password'), mapPassword],
-      remove: [restrictToAdmin]
+      update: [restrictToAdmin, capturePreviousState('users'), sanitizeUserUpdate, sanitizeUserData, hashPassword('password'), mapPassword],
+      patch: [restrictToSelfOrAdmin, capturePreviousState('users'), sanitizeUserUpdate, sanitizeUserData, hashPassword('password'), mapPassword],
+      remove: [restrictToAdmin, capturePreviousState('users')]
     },
     after: {
-      all: [protect('password_hash'), afterUserVirtuals],
-      patch: [syncProfileTables]
+      all: [
+        protect('password_hash', 'two_factor_secret', 'two_factor_temp_secret', 'two_factor_backup_codes'),
+        afterUserVirtuals
+      ],
+      create: [recordAuditLog('users')],
+      patch: [syncProfileTables, recordAuditLog('users')],
+      remove: [recordAuditLog('users')]
     }
   })
 }
-
-

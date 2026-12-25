@@ -2,107 +2,19 @@ const { AuthenticationService, JWTStrategy } = require('@feathersjs/authenticati
 const { LocalStrategy } = require('@feathersjs/authentication-local')
 const { oauth, OAuthStrategy } = require('@feathersjs/authentication-oauth')
 const { NotAuthenticated } = require('@feathersjs/errors')
-const crypto = require('crypto')
+const bcrypt = require('bcryptjs')
 const { authenticateHook } = require('../hooks/auth')
 const defaultDb = require('../database')
+const {
+  sanitizeUser,
+  enrichUserWithProfile,
+  getEffectiveRolePolicy,
+  evaluatePostPasswordFlow,
+  writeSecurityAudit
+} = require('../lib/session-helper')
 
-async function enrichUserWithProfile(user, dbInstance) {
-  const db = dbInstance || defaultDb
-  if (!user || !user.role || !db) return user
-  try {
-    if (user.role === 'parent') {
-      const parent = await db('school.parents')
-        .where(function() {
-          this.where({ user_id: user.id }).orWhere({ email_primary: user.email })
-        })
-        .first()
-      if (parent) {
-        user.first_name = parent.first_name
-        user.last_name = parent.last_name
-        user.full_name = `${parent.first_name || ''} ${parent.last_name || ''}`.trim()
-        user.name = user.full_name
-        user.avatar_url = parent.photo_url || user.avatar_url
-        user.phone = parent.phone_mobile || user.phone
-        user.profile_id = parent.id
-
-        // Linked children
-        const children = await db('school.student_parents')
-          .join('school.students', 'school.student_parents.student_id', 'school.students.id')
-          .where('school.student_parents.parent_id', parent.id)
-          .andWhere('school.students.is_deleted', false)
-          .select(
-            'school.students.id',
-            'school.students.student_id',
-            'school.students.first_name',
-            'school.students.last_name',
-            'school.students.gender',
-            'school.students.status',
-            'school.students.photo_url'
-          )
-        user.children = children.map(c => ({
-          id: c.id,
-          key: c.first_name.toLowerCase().includes('mar') ? 'maria' : 'carlos',
-          first_name: c.first_name,
-          last_name: c.last_name,
-          full_name: `${c.first_name} ${c.last_name}`.trim(),
-          student_code: c.student_id,
-          avatar: c.photo_url || ''
-        }))
-      }
-    } else if (user.role === 'teacher') {
-      const teacher = await db('school.teachers')
-        .where(function() {
-          this.where({ user_id: user.id }).orWhere({ email: user.email })
-        })
-        .first()
-      if (teacher) {
-        user.first_name = teacher.first_name
-        user.last_name = teacher.last_name
-        user.full_name = `${teacher.first_name || ''} ${teacher.last_name || ''}`.trim()
-        user.name = user.full_name
-        user.avatar_url = teacher.photo_url || user.avatar_url
-        user.phone = teacher.phone || user.phone
-        user.profile_id = teacher.id
-      }
-    } else if (user.role === 'staff') {
-      const staff = await db('school.staff')
-        .where(function() {
-          this.where({ user_id: user.id }).orWhere({ email_personal: user.email })
-        })
-        .first()
-      if (staff) {
-        user.first_name = staff.first_name
-        user.last_name = staff.last_name
-        user.full_name = `${staff.first_name || ''} ${staff.last_name || ''}`.trim()
-        user.name = user.full_name
-        user.avatar_url = staff.photo_url || user.avatar_url
-        user.profile_id = staff.id
-      }
-    } else if (user.role === 'student') {
-      const student = await db('school.students')
-        .where(function() {
-          this.where({ user_id: user.id }).orWhere({ email: user.email })
-        })
-        .first()
-      if (student) {
-        user.first_name = student.first_name
-        user.last_name = student.last_name
-        user.full_name = `${student.first_name || ''} ${student.last_name || ''}`.trim()
-        user.name = user.full_name
-        user.avatar_url = student.photo_url || user.avatar_url
-        user.profile_id = student.id
-      }
-    } else if (user.role === 'admin') {
-      user.first_name = user.first_name || 'Steven'
-      user.last_name = user.last_name || 'Jhon'
-      user.full_name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Administrador'
-      user.name = user.full_name
-    }
-  } catch (err) {
-    console.error('Error enriching user profile:', err)
-  }
-  return user
-}
+const MAX_FAILED_ATTEMPTS = 5
+const LOCKOUT_MINUTES = 15
 
 class CustomLocalStrategy extends LocalStrategy {
   get configuration() {
@@ -113,35 +25,73 @@ class CustomLocalStrategy extends LocalStrategy {
     }
   }
 
-  async findEntity(username, params) {
+  async findEntity(emailInput, params) {
     const { errorMessage } = this.configuration
-    if (!username) {
+    if (!emailInput || typeof emailInput !== 'string') {
       throw new NotAuthenticated(errorMessage)
     }
 
-    const cleanInput = String(username).trim().toLowerCase()
-    const db = this.app?.get('knexClient') || defaultDb
-
-    let queryEmails = [cleanInput]
-    if (cleanInput.includes('@santaluisa.edu.ve')) {
-      queryEmails.push(cleanInput.replace('@santaluisa.edu.ve', '@colegiosantaluisa.edu'))
-    } else if (cleanInput.includes('@colegiosantaluisa.edu')) {
-      queryEmails.push(cleanInput.replace('@colegiosantaluisa.edu', '@santaluisa.edu.ve'))
+    const cleanEmail = emailInput.trim().toLowerCase()
+    if (!cleanEmail.includes('@')) {
+      throw new NotAuthenticated('Debe ingresar su correo electrónico institucional o registrado.')
     }
 
+    const db = this.app?.get('knexClient') || defaultDb
+
     const user = await db('school.users')
-      .where(function() {
-        this.whereIn(db.raw('LOWER(email)'), queryEmails)
-            .orWhereRaw('LOWER(username) = ?', [cleanInput])
-      })
+      .whereRaw('LOWER(email) = ?', [cleanEmail])
       .andWhere('is_deleted', false)
       .first()
 
     if (!user) {
-      throw new NotAuthenticated(errorMessage)
+      throw new NotAuthenticated('Correo electrónico o contraseña incorrectos.')
+    }
+
+    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+      throw new NotAuthenticated('Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intente en unos minutos o contacte a la Dirección.')
+    }
+
+    if (!user.is_active || user.status !== 'active') {
+      throw new NotAuthenticated('Su cuenta se encuentra inactiva o pendiente de autorización por la Dirección del plantel.')
+    }
+
+    if (user.auth_provider === 'google') {
+      throw new NotAuthenticated('Esta cuenta está configurada exclusivamente para acceso con Google.')
     }
 
     return user
+  }
+
+  async comparePassword(entity, password) {
+    const db = this.app?.get('knexClient') || defaultDb
+    const hash = entity.password_hash
+    const valid = Boolean(hash && password && await bcrypt.compare(String(password), hash))
+
+    if (!valid) {
+      const nextAttempts = Number(entity.login_attempts || 0) + 1
+      const shouldLock = nextAttempts >= MAX_FAILED_ATTEMPTS
+      const update = {
+        login_attempts: nextAttempts,
+        updated_at: db.fn.now()
+      }
+      if (shouldLock) {
+        update.locked_until = new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
+      }
+      await db('school.users').where({ id: entity.id }).update(update)
+
+      if (shouldLock) {
+        await writeSecurityAudit(db, {
+          userId: entity.id,
+          action: 'LOGIN_LOCKED',
+          tableName: 'users',
+          recordId: entity.id,
+          notes: `Cuenta ${entity.email} bloqueada ${LOCKOUT_MINUTES} min tras ${nextAttempts} intentos fallidos.`
+        })
+      }
+      throw new NotAuthenticated('Correo electrónico o contraseña incorrectos.')
+    }
+
+    return entity
   }
 
   async getEntity(result, params) {
@@ -150,59 +100,128 @@ class CustomLocalStrategy extends LocalStrategy {
   }
 }
 
-class CustomAuthenticationService extends AuthenticationService {
-  async getPayload(authResult, params) {
-    const payload = await super.getPayload(authResult, params)
-    const user = authResult.user
-    if (user) {
-      payload.session_id = params.sessionId || crypto.randomUUID()
-      payload.role = user.role
-      payload.email = user.email
-    }
-    return payload
+class CustomGoogleStrategy extends OAuthStrategy {
+  async getEntityQuery(profile) {
+    const email = (profile.email || (profile._json && profile._json.email) || '').toLowerCase().trim()
+    return { email, is_deleted: false }
   }
 
-  async create(data, params) {
-    const sessionId = crypto.randomUUID()
-    params.sessionId = sessionId
+  async findEntity(profile) {
+    const db = this.app.get('knexClient') || defaultDb
+    const email = (profile.email || (profile._json && profile._json.email) || '').toLowerCase().trim()
+    const googleSub = profile.sub || profile.id || null
 
-    const result = await super.create(data, params)
-
-    if (result.two_factor_required || !result.user) {
-      return result
+    if (!email) {
+      throw new NotAuthenticated('Google no proporcionó un correo electrónico válido.')
     }
 
-    const user = result.user
-    const db = this.app.get('knexClient')
-
-    // 1. Kick-out: Invalidate all previous active sessions for this user in school.user_sessions
-    await db('school.user_sessions')
-      .where({ user_id: user.id, is_active: true })
-      .update({
-        is_active: false,
-        ended_at: db.fn.now()
+    const user = await db('school.users')
+      .where(function () {
+        this.whereRaw('LOWER(email) = ?', [email])
+        if (googleSub) this.orWhere({ google_sub: String(googleSub) })
       })
+      .andWhere('is_deleted', false)
+      .first()
 
-    // 2. Insert new active session
-    const rawIp = params.ip || (params.headers && params.headers['x-forwarded-for']) || '127.0.0.1'
-    const cleanIp = String(rawIp).includes(',') ? String(rawIp).split(',')[0].trim() : String(rawIp)
-    const validIp = cleanIp.match(/^(\d{1,3}\.){3}\d{1,3}$/) ? cleanIp : '127.0.0.1'
-    const userAgent = (params.headers && params.headers['user-agent']) || 'Unknown Browser'
+    if (!user) {
+      // Admin-First strict policy: NO self-registration
+      throw new NotAuthenticated('Su correo de Google no está registrado ni autorizado por la Dirección del plantel.')
+    }
 
-    await db('school.user_sessions').insert({
-      user_id: user.id,
-      token: sessionId,
-      ip_address: validIp,
-      user_agent: String(userAgent).substring(0, 500),
-      started_at: db.fn.now(),
-      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      is_active: true
-    })
+    if (!user.is_active || user.status !== 'active') {
+      throw new NotAuthenticated('Su cuenta está inactiva o pendiente de autorización por la Dirección del plantel.')
+    }
 
-    await enrichUserWithProfile(user, db)
-    result.session_id = sessionId
-    result.user = user
-    return result
+    const policy = await getEffectiveRolePolicy(db, user.role)
+    const allowedByUser = user.auth_provider === 'google' || user.auth_provider === 'both'
+    if (!allowedByUser && !policy.allow_google_login) {
+      throw new NotAuthenticated('El acceso con Google aún no está habilitado para su cuenta.')
+    }
+
+    return user
+  }
+
+  async createEntity() {
+    // Admin-First strict policy: never auto-create accounts from OAuth
+    throw new NotAuthenticated('El auto-registro está deshabilitado. Solicite su alta a la Dirección del plantel.')
+  }
+
+  async updateEntity(entity, profile) {
+    const db = this.app.get('knexClient') || defaultDb
+    const googleSub = String(profile.sub || profile.id || '')
+    const nextProvider = entity.auth_provider === 'local' ? 'both' : entity.auth_provider
+
+    const [updatedUser] = await db('school.users')
+      .where({ id: entity.id })
+      .update({
+        google_sub: googleSub || entity.google_sub,
+        auth_provider: nextProvider,
+        avatar_url: entity.avatar_url || profile.picture || null,
+        updated_at: db.fn.now()
+      })
+      .returning('*')
+
+    return updatedUser || entity
+  }
+}
+
+class CustomAuthenticationService extends AuthenticationService {
+  async create(data, params) {
+    const db = this.app.get('knexClient')
+    const strategy = data && data.strategy
+
+    // Authenticate credentials via configured Feathers strategy
+    const authResult = await this.authenticate(data, params, ...this.configuration.authStrategies)
+    const user = authResult && authResult.user
+    if (!user) {
+      throw new NotAuthenticated('No se pudo autenticar al usuario.')
+    }
+
+    // Re-fetch authoritative DB row so all security flags are fresh
+    const dbUser = await db('school.users')
+      .where({ id: user.id, is_deleted: false })
+      .first()
+
+    if (!dbUser || !dbUser.is_active || dbUser.status !== 'active') {
+      throw new NotAuthenticated('Su cuenta está inactiva o pendiente de autorización por la Dirección del plantel.')
+    }
+
+    // For local/google interactive login, enforce first-login password change & 2FA state machine
+    if (strategy === 'local' || strategy === 'google') {
+      if (strategy === 'local' && dbUser.must_change_password) {
+        const tempToken = await this.createAccessToken(
+          { sub: dbUser.id, password_change_pending: true },
+          { expiresIn: '10m' }
+        )
+        const cleanUser = sanitizeUser(dbUser)
+        await enrichUserWithProfile(cleanUser, db)
+        return {
+          password_change_required: true,
+          temp_token: tempToken,
+          user: {
+            id: cleanUser.id,
+            email: cleanUser.email,
+            full_name: cleanUser.full_name,
+            role: cleanUser.role
+          }
+        }
+      }
+
+      return evaluatePostPasswordFlow({
+        app: this.app,
+        db,
+        user: dbUser,
+        params
+      })
+    }
+
+    // JWT refresh/verify path
+    const cleanUser = sanitizeUser(dbUser)
+    await enrichUserWithProfile(cleanUser, db)
+    return {
+      accessToken: authResult.accessToken,
+      user: cleanUser
+    }
   }
 
   async find(params) {
@@ -210,7 +229,7 @@ class CustomAuthenticationService extends AuthenticationService {
       throw new NotAuthenticated('No autenticado')
     }
     const db = this.app.get('knexClient')
-    const enrichedUser = await enrichUserWithProfile({ ...params.user }, db)
+    const enrichedUser = await enrichUserWithProfile(sanitizeUser(params.user), db)
     return {
       authenticated: true,
       user: enrichedUser,
@@ -219,16 +238,7 @@ class CustomAuthenticationService extends AuthenticationService {
   }
 
   async get(id, params) {
-    if (!params.user) {
-      throw new NotAuthenticated('No autenticado')
-    }
-    const db = this.app.get('knexClient')
-    const enrichedUser = await enrichUserWithProfile({ ...params.user }, db)
-    return {
-      authenticated: true,
-      user: enrichedUser,
-      session_id: params.authentication?.payload?.session_id || null
-    }
+    return this.find(params)
   }
 
   async remove(id, params) {
@@ -247,73 +257,6 @@ class CustomAuthenticationService extends AuthenticationService {
       success: true,
       message: 'Sesión finalizada exitosamente'
     }
-  }
-}
-
-class CustomGoogleStrategy extends OAuthStrategy {
-  async getEntityQuery(profile, _params) {
-    const email = (profile.email || (profile._json && profile._json.email) || '').toLowerCase().trim()
-    return { email, is_deleted: false }
-  }
-
-  async findEntity(profile, params) {
-    const db = this.app.get('knexClient') || defaultDb
-    const email = (profile.email || (profile._json && profile._json.email) || '').toLowerCase().trim()
-    if (!email) return null
-    const user = await db('school.users')
-      .where({ email, is_deleted: false })
-      .first()
-    return user || null
-  }
-
-  async createEntity(profile, params) {
-    const db = this.app.get('knexClient') || defaultDb
-    const email = (profile.email || (profile._json && profile._json.email) || '').toLowerCase().trim()
-    const name = profile.name || profile.displayName || ''
-    const parts = name.trim().split(' ')
-    const firstName = parts[0] || 'Usuario'
-    const lastName = parts.slice(1).join(' ') || 'Google'
-    const avatar = profile.picture || profile.avatar_url || null
-
-    const [newUser] = await db('school.users').insert({
-      email,
-      username: email,
-      role: 'parent',
-      status: 'active',
-      is_active: true,
-      avatar_url: avatar,
-      first_name: firstName,
-      last_name: lastName,
-      preferences: JSON.stringify({
-        google_id: profile.sub || profile.id,
-        onboarding_completed: false
-      }),
-      created_at: db.fn.now(),
-      updated_at: db.fn.now()
-    }).returning('*')
-
-    return newUser
-  }
-
-  async updateEntity(entity, profile, params) {
-    const db = this.app.get('knexClient') || defaultDb
-    let prefs = {}
-    try {
-      prefs = typeof entity.preferences === 'string' ? JSON.parse(entity.preferences) : (entity.preferences || {})
-    } catch (_) {}
-
-    prefs.google_id = profile.sub || profile.id
-
-    const [updatedUser] = await db('school.users')
-      .where({ id: entity.id })
-      .update({
-        avatar_url: entity.avatar_url || profile.picture || null,
-        preferences: JSON.stringify(prefs),
-        updated_at: db.fn.now()
-      })
-      .returning('*')
-
-    return updatedUser || entity
   }
 }
 
@@ -337,34 +280,6 @@ module.exports = function (app) {
       find: [authenticateHook],
       get: [authenticateHook],
       remove: [authenticateHook]
-    },
-    after: {
-      create: [
-        async (context) => {
-          const user = context.result && context.result.user
-          if (user && user.two_factor_enabled) {
-            // User has 2FA enabled: return temporary token requiring 2FA challenge
-            const tempToken = await service.createAccessToken(
-              { sub: user.id, two_factor_pending: true },
-              { expiresIn: '5m' }
-            )
-            context.result = {
-              two_factor_required: true,
-              temp_token: tempToken,
-              user: {
-                id: user.id,
-                email: user.email,
-                first_name: user.first_name,
-                last_name: user.last_name,
-                role: user.role
-              }
-            }
-          }
-          return context
-        }
-      ]
     }
   })
 }
-
-
