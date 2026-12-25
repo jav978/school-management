@@ -68,14 +68,32 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    _clearStaleSessionTokens() {
+      try {
+        const sessionCookie = useCookie('session_token')
+        if (sessionCookie) sessionCookie.value = null
+        const sessionIdCookie = useCookie('session_id')
+        if (sessionIdCookie) sessionIdCookie.value = null
+      } catch (_) {}
+      this.token = null
+      this.sessionId = null
+      this.user = null
+      this.isAuthenticated = false
+      if (import.meta.client) {
+        sessionStorage.removeItem('token')
+        sessionStorage.removeItem('session_id')
+        sessionStorage.removeItem('user')
+      }
+    },
+
     _applyAuthTransition(response) {
       if (response.password_change_required) {
+        this._clearStaleSessionTokens()
         this.passwordChangePending = true
         this.twoFactorPending = false
         this.twoFactorEnrollmentPending = false
         this.tempToken = response.temp_token
         this.tempUser = response.user
-        this.isAuthenticated = false
         if (import.meta.client) {
           sessionStorage.setItem('temp_pwd_token', response.temp_token)
           sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
@@ -84,6 +102,7 @@ export const useAuthStore = defineStore('auth', {
       }
 
       if (response.two_factor_enrollment_required) {
+        this._clearStaleSessionTokens()
         this.twoFactorEnrollmentPending = true
         this.passwordChangePending = false
         this.twoFactorPending = false
@@ -93,7 +112,6 @@ export const useAuthStore = defineStore('auth', {
           bot_configured: response.bot_configured,
           bot_username: response.bot_username
         }
-        this.isAuthenticated = false
         if (import.meta.client) {
           sessionStorage.setItem('temp_enroll_token', response.temp_token)
           sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
@@ -103,6 +121,7 @@ export const useAuthStore = defineStore('auth', {
       }
 
       if (response.two_factor_required) {
+        this._clearStaleSessionTokens()
         this.twoFactorPending = true
         this.passwordChangePending = false
         this.twoFactorEnrollmentPending = false
@@ -115,7 +134,6 @@ export const useAuthStore = defineStore('auth', {
           otp_sent: response.otp_sent !== false,
           otp_delivery_note: response.otp_delivery_note || null
         }
-        this.isAuthenticated = false
         if (import.meta.client) {
           sessionStorage.setItem('temp_2fa_token', response.temp_token)
           sessionStorage.setItem('temp_2fa_user', JSON.stringify(response.user))
@@ -324,6 +342,10 @@ export const useAuthStore = defineStore('auth', {
           if (savedTempUser) try { this.tempUser = JSON.parse(savedTempUser) } catch (_) {}
           if (savedMeta) try { this.twoFactorMeta = JSON.parse(savedMeta) } catch (_) {}
         }
+      }
+
+      if (this.passwordChangePending || this.twoFactorEnrollmentPending || this.twoFactorPending) {
+        return false
       }
 
       let token = null
