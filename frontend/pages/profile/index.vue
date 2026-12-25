@@ -189,30 +189,61 @@
               </button>
             </div>
 
-            <div v-else class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
-              <div v-if="pairingData.qr_code" class="bg-white p-2 rounded-lg border border-slate-200 flex-shrink-0">
-                <img :src="pairingData.qr_code" alt="QR vinculación Telegram" class="w-32 h-32 object-contain" />
+            <div v-else class="space-y-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+              <div class="flex flex-col sm:flex-row items-center gap-5">
+                <div v-if="pairingData.qr_code" class="bg-white p-2 rounded-lg border border-slate-200 flex-shrink-0">
+                  <img :src="pairingData.qr_code" alt="QR vinculación Telegram" class="w-32 h-32 object-contain" />
+                </div>
+                <div class="space-y-2.5 text-center sm:text-left flex-1 min-w-0">
+                  <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Vincula tu chat con @{{ pairingData.bot_username }}
+                  </p>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Pulsa <strong>Abrir en Telegram</strong> y presiona <strong>Iniciar</strong>. Si Telegram de escritorio no toma el enlace automáticamente, copia y pega el comando de abajo directamente en el chat del bot.
+                  </p>
+                  <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <a
+                      :href="pairingData.deep_link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold"
+                    >
+                      <ui-icon name="telegram" size="xs" />
+                      <span>Abrir en Telegram</span>
+                    </a>
+                    <button
+                      type="button"
+                      :disabled="checkingLink"
+                      @click="verifyLinkOnce(true)"
+                      class="btn-secondary text-xs py-2"
+                    >
+                      <ui-icon :name="checkingLink ? 'loader' : 'refresh'" size="xs" :class="{ 'animate-spin': checkingLink }" />
+                      <span>{{ checkingLink ? 'Verificando...' : 'Verificar ahora' }}</span>
+                    </button>
+                    <button type="button" @click="cancelPairing" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2 py-2 cursor-pointer">
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div class="space-y-2.5 text-center sm:text-left">
-                <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Abre @{{ pairingData.bot_username }} y pulsa Iniciar
-                </p>
-                <p class="text-xs text-slate-600 dark:text-slate-300">
-                  Esta pantalla detectará la vinculación automáticamente en cuanto confirmes en Telegram.
-                </p>
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                  <a
-                    :href="pairingData.deep_link"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold"
+
+              <!-- Copiable /start <token> command for Linux/Flatpak Desktop Telegram fallback -->
+              <div v-if="pairingData.start_command" class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Comando directo para enviar a @{{ pairingData.bot_username }}:
+                  </span>
+                  <button
+                    type="button"
+                    @click="copyStartCommand"
+                    class="inline-flex items-center gap-1 text-xs font-semibold text-blue-900 dark:text-blue-400 hover:underline cursor-pointer"
                   >
-                    <ui-icon name="telegram" size="xs" />
-                    <span>Abrir en Telegram</span>
-                  </a>
-                  <button type="button" @click="cancelPairing" class="btn-secondary text-xs py-2">
-                    Cancelar
+                    <ui-icon name="copy" size="xs" />
+                    <span>{{ copiedStartCmd ? 'Copiado' : 'Copiar comando' }}</span>
                   </button>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 break-all select-all">
+                  {{ pairingData.start_command }}
                 </div>
               </div>
             </div>
@@ -297,11 +328,14 @@ const twoFactor = ref({
   bot_username: null as string | null
 })
 const tgLoading = ref(false)
+const checkingLink = ref(false)
+const copiedStartCmd = ref(false)
 const pairingData = ref<any>(null)
 const freshBackupCodes = ref<string[]>([])
 const showUnlinkBox = ref(false)
 const unlinkPassword = ref('')
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let pollInFlight = false
 
 const syncUserToForm = () => {
   const u: any = authStore.user
@@ -336,24 +370,53 @@ const stopPolling = () => {
   }
 }
 
+const verifyLinkOnce = async (manual = false) => {
+  if (pollInFlight) return
+  pollInFlight = true
+  if (manual) {
+    checkingLink.value = true
+    errorMessage.value = ''
+  }
+  try {
+    const st: any = await authStore.checkTelegramLinkStatus(false)
+    if (st && st.linked) {
+      stopPolling()
+      pairingData.value = null
+      if (Array.isArray(st.backup_codes)) freshBackupCodes.value = st.backup_codes
+      successMessage.value = 'Bot de Telegram vinculado correctamente para 2FA.'
+      await fetchTwoFactorStatus()
+    } else if (manual) {
+      errorMessage.value = 'Aún no recibimos el comando en @' + (pairingData.value?.bot_username || 'SantaLuisaAuthBot') + '. Copia el comando /start completo y envíalo al chat del bot.'
+    }
+  } catch (err: any) {
+    if (manual) {
+      errorMessage.value = err?.data?.message || err?.message || 'Error verificando estado de vinculación.'
+    }
+  } finally {
+    pollInFlight = false
+    if (manual) checkingLink.value = false
+  }
+}
+
+const copyStartCommand = async () => {
+  if (!pairingData.value?.start_command) return
+  try {
+    await navigator.clipboard.writeText(pairingData.value.start_command)
+    copiedStartCmd.value = true
+    setTimeout(() => { copiedStartCmd.value = false }, 2500)
+  } catch (_) {}
+}
+
 const startTelegramLink = async () => {
   tgLoading.value = true
   errorMessage.value = ''
+  copiedStartCmd.value = false
   try {
     pairingData.value = await authStore.initTelegramLink(false)
     stopPolling()
-    pollTimer = setInterval(async () => {
-      try {
-        const st: any = await authStore.checkTelegramLinkStatus(false)
-        if (st && st.linked) {
-          stopPolling()
-          pairingData.value = null
-          if (Array.isArray(st.backup_codes)) freshBackupCodes.value = st.backup_codes
-          successMessage.value = 'Bot de Telegram vinculado correctamente para 2FA.'
-          await fetchTwoFactorStatus()
-        }
-      } catch (_) {}
-    }, 2500)
+    pollTimer = setInterval(() => {
+      verifyLinkOnce(false)
+    }, 4000)
   } catch (err: any) {
     errorMessage.value = err?.data?.message || err?.message || 'No se pudo iniciar la vinculación con Telegram.'
   } finally {

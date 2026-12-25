@@ -18,8 +18,8 @@ async function handleTelegramUpdate(app, update, params = {}) {
   const text = String(msg.text).trim()
   const tgUsername = msg.from && msg.from.username ? `@${msg.from.username}` : null
 
-  // 1. Handle /start <pairing_token>
-  const startMatch = text.match(/^\/start(?:\s+([A-Za-z0-9_-]{12,128}))?$/)
+  // 1. Handle /start <pairing_token> (also supports /start@BotName <token>)
+  const startMatch = text.match(/^\/start(?:@[A-Za-z0-9_]+)?(?:\s+([A-Za-z0-9_-]{12,128}))?$/)
   if (startMatch) {
     const rawToken = startMatch[1]
     if (!rawToken) {
@@ -133,44 +133,89 @@ async function handleTelegramUpdate(app, update, params = {}) {
   return { ok: true, action: 'help' }
 }
 
-let _lastUpdateOffset = 0
+const TELEGRAM_SYNC_LOCK_ID = 8842026
 
 async function syncPendingTelegramUpdates(app, params = {}) {
   if (!telegram.isConfigured() || process.env.TELEGRAM_USE_WEBHOOK === 'true') {
     return { synced: 0 }
   }
-  const res = await telegram.callTelegramApi('getUpdates', {
-    offset: _lastUpdateOffset || undefined,
-    timeout: 0,
-    limit: 20,
-    allowed_updates: ['message']
-  })
-  if (!res || !res.ok || !Array.isArray(res.result) || res.result.length === 0) {
-    return { synced: 0 }
-  }
 
-  let maxId = _lastUpdateOffset
-  for (const update of res.result) {
-    if (typeof update.update_id === 'number' && update.update_id >= maxId) {
-      maxId = update.update_id + 1
-    }
-    try {
-      await handleTelegramUpdate(app, update, params)
-    } catch (err) {
-      console.error('[TelegramSync] Update error:', err.message)
-    }
-  }
+  const db = app.get('knexClient')
+  if (!db) return { synced: 0 }
 
-  // Acknowledge processed updates on Telegram servers so they are not re-delivered
-  if (maxId > _lastUpdateOffset) {
-    _lastUpdateOffset = maxId
-    await telegram.callTelegramApi('getUpdates', {
-      offset: _lastUpdateOffset,
+  // Globally serialize getUpdates across all serverless instances using a Postgres transaction advisory lock
+  return db.transaction(async trx => {
+    const lockRes = await trx.raw('SELECT pg_try_advisory_xact_lock(?) AS locked', [TELEGRAM_SYNC_LOCK_ID])
+    const locked = Boolean(lockRes?.rows?.[0]?.locked)
+    if (!locked) {
+      return { synced: 0, skipped: 'locked' }
+    }
+
+    const stateRow = await trx('school.settings')
+      .where({ category: 'security', key: 'telegram_last_update_id', is_deleted: false })
+      .first()
+
+    // Throttle to at most 1 Telegram getUpdates call every 1.5s globally
+    if (stateRow && stateRow.updated_at) {
+      const ageMs = Date.now() - new Date(stateRow.updated_at).getTime()
+      if (ageMs < 1500) {
+        return { synced: 0, skipped: 'throttled' }
+      }
+    }
+
+    const currentOffset = stateRow && stateRow.value ? Number(stateRow.value) : 0
+    const res = await telegram.callTelegramApi('getUpdates', {
+      offset: currentOffset > 0 ? currentOffset : undefined,
       timeout: 0,
-      limit: 1
+      limit: 20,
+      allowed_updates: ['message']
     })
-  }
-  return { synced: res.result.length }
+
+    if (!res || !res.ok) {
+      return { synced: 0, error: res?.description || 'getUpdates_failed' }
+    }
+
+    const updates = Array.isArray(res.result) ? res.result : []
+    let nextOffset = currentOffset
+    for (const update of updates) {
+      if (typeof update.update_id === 'number' && update.update_id >= nextOffset) {
+        nextOffset = update.update_id + 1
+      }
+      try {
+        await handleTelegramUpdate(app, update, params)
+      } catch (err) {
+        console.error('[TelegramSync] Update error:', err.message)
+      }
+    }
+
+    // Acknowledge processed updates on Telegram servers
+    if (nextOffset > currentOffset) {
+      await telegram.callTelegramApi('getUpdates', {
+        offset: nextOffset,
+        timeout: 0,
+        limit: 1
+      })
+    }
+
+    // Persist offset & timestamp so all Lambda instances share exact cursor
+    if (stateRow) {
+      await trx('school.settings')
+        .where({ id: stateRow.id })
+        .update({ value: String(nextOffset), updated_at: trx.fn.now() })
+    } else {
+      await trx('school.settings').insert({
+        institution_id: 1,
+        category: 'security',
+        key: 'telegram_last_update_id',
+        value: String(nextOffset),
+        data_type: 'string',
+        is_public: false,
+        description: 'Cursor global de updates del Bot de Telegram 2FA'
+      })
+    }
+
+    return { synced: updates.length, offset: nextOffset }
+  })
 }
 
 module.exports = function (app) {

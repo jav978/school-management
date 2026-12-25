@@ -107,7 +107,7 @@ class TwoFactorService {
 
       const rawToken = crypto.randomBytes(20).toString('hex')
       const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex')
-      const expiresIn = 600 // 10 minutes
+      const expiresIn = 900 // 15 minutes
       const expiresAt = new Date(Date.now() + expiresIn * 1000)
 
       await this.db('school.auth_challenges').insert({
@@ -122,6 +122,7 @@ class TwoFactorService {
 
       const botUsername = telegram.getBotUsername() || 'SantaLuisaAuthBot'
       const deepLink = `https://t.me/${botUsername}?start=${rawToken}`
+      const startCommand = `/start ${rawToken}`
       const qrCode = await qrcode.toDataURL(deepLink, {
         errorCorrectionLevel: 'M',
         margin: 2,
@@ -131,11 +132,12 @@ class TwoFactorService {
 
       return {
         deep_link: deepLink,
+        start_command: startCommand,
         qr_code: qrCode,
         bot_username: botUsername,
         bot_configured: telegram.isConfigured(),
         expires_in: expiresIn,
-        ...(process.env.NODE_ENV !== 'production' && !telegram.isConfigured() ? { dev_start_command: `/start ${rawToken}` } : {})
+        ...(process.env.NODE_ENV !== 'production' && !telegram.isConfigured() ? { dev_start_command: startCommand } : {})
       }
     }
 

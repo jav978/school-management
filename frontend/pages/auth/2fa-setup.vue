@@ -83,29 +83,61 @@
             <span>El Bot de Telegram aún no tiene token activo en el servidor. Contacta al Administrador o usa una app autenticadora desde tu perfil.</span>
           </div>
 
-          <!-- QR + Direct Deep Link -->
-          <div class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
-            <div v-if="qrCode" class="bg-white p-2 rounded-lg border border-slate-200 flex-shrink-0">
-              <img :src="qrCode" alt="Código QR de vinculación Telegram" class="w-36 h-36 object-contain" />
+          <!-- QR + Direct Deep Link + Copiable Command -->
+          <div class="space-y-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+            <div class="flex flex-col sm:flex-row items-center gap-5">
+              <div v-if="qrCode" class="bg-white p-2 rounded-lg border border-slate-200 flex-shrink-0">
+                <img :src="qrCode" alt="Código QR de vinculación Telegram" class="w-36 h-36 object-contain" />
+              </div>
+              <div class="space-y-3 text-center sm:text-left">
+                <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Vincula tu cuenta en 2 pasos
+                </h2>
+                <ol class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal list-inside">
+                  <li>Escanea el QR o pulsa el botón para abrir <strong>@{{ botUsername }}</strong>.</li>
+                  <li>Si Telegram de escritorio no abre con el token, copia y pega el comando de abajo en el chat del bot.</li>
+                </ol>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <a
+                    v-if="deepLink"
+                    :href="deepLink"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold transition-colors"
+                  >
+                    <ui-icon name="telegram" size="sm" />
+                    <span>Abrir bot en Telegram</span>
+                  </a>
+                  <button
+                    type="button"
+                    :disabled="checkingLink"
+                    @click="verifyLinkOnce(true)"
+                    class="btn-secondary text-xs py-2"
+                  >
+                    <ui-icon :name="checkingLink ? 'loader' : 'refresh'" size="xs" :class="{ 'animate-spin': checkingLink }" />
+                    <span>{{ checkingLink ? 'Verificando...' : 'Verificar ahora' }}</span>
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="space-y-3 text-center sm:text-left">
-              <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Vincula tu cuenta en 2 pasos
-              </h2>
-              <ol class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal list-inside">
-                <li>Escanea el QR o pulsa el botón para abrir <strong>@{{ botUsername }}</strong>.</li>
-                <li>Presiona <strong>Iniciar</strong> en Telegram y espera la confirmación automática aquí.</li>
-              </ol>
-              <a
-                v-if="deepLink"
-                :href="deepLink"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold transition-colors"
-              >
-                <ui-icon name="telegram" size="sm" />
-                <span>Abrir bot en Telegram</span>
-              </a>
+
+            <div v-if="startCommand" class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Comando directo para @{{ botUsername }}:
+                </span>
+                <button
+                  type="button"
+                  @click="copyStartCommand"
+                  class="inline-flex items-center gap-1 text-xs font-semibold text-blue-900 dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  <ui-icon name="copy" size="xs" />
+                  <span>{{ copiedCmd ? 'Copiado' : 'Copiar comando' }}</span>
+                </button>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 break-all select-all">
+                {{ startCommand }}
+              </div>
             </div>
           </div>
 
@@ -163,7 +195,10 @@ const authStore = useAuthStore()
 
 const initializing = ref(true)
 const completing = ref(false)
+const checkingLink = ref(false)
+const copiedCmd = ref(false)
 const deepLink = ref('')
+const startCommand = ref('')
 const qrCode = ref('')
 const botUsername = ref('SantaLuisaAuthBot')
 const botConfigured = ref(false)
@@ -174,6 +209,7 @@ const copiedBackups = ref(false)
 const errorMessage = ref('')
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let pollInFlight = false
 
 const userEmail = computed(() => authStore.tempUser?.email || '')
 
@@ -187,9 +223,11 @@ const stopPolling = () => {
 const initPairing = async () => {
   initializing.value = true
   errorMessage.value = ''
+  copiedCmd.value = false
   try {
     const res: any = await authStore.initTelegramLink(true)
     deepLink.value = res.deep_link || ''
+    startCommand.value = res.start_command || ''
     qrCode.value = res.qr_code || ''
     botUsername.value = res.bot_username || 'SantaLuisaAuthBot'
     botConfigured.value = Boolean(res.bot_configured)
@@ -201,23 +239,49 @@ const initPairing = async () => {
   }
 }
 
+const verifyLinkOnce = async (manual = false) => {
+  if (pollInFlight) return
+  pollInFlight = true
+  if (manual) {
+    checkingLink.value = true
+    errorMessage.value = ''
+  }
+  try {
+    const st: any = await authStore.checkTelegramLinkStatus(true)
+    if (st && st.linked) {
+      stopPolling()
+      linkedSuccess.value = true
+      linkedUsername.value = st.telegram_username || ''
+      if (Array.isArray(st.backup_codes)) {
+        backupCodes.value = st.backup_codes
+      }
+    } else if (manual) {
+      errorMessage.value = `Aún no recibimos el comando en @${botUsername.value}. Copia el comando /start completo y envíalo al bot.`
+    }
+  } catch (err: any) {
+    if (manual) {
+      errorMessage.value = err?.data?.message || err?.message || 'Error verificando vinculación.'
+    }
+  } finally {
+    pollInFlight = false
+    if (manual) checkingLink.value = false
+  }
+}
+
+const copyStartCommand = async () => {
+  if (!startCommand.value) return
+  try {
+    await navigator.clipboard.writeText(startCommand.value)
+    copiedCmd.value = true
+    setTimeout(() => { copiedCmd.value = false }, 2500)
+  } catch (_) {}
+}
+
 const startPolling = () => {
   stopPolling()
-  pollTimer = setInterval(async () => {
-    try {
-      const st: any = await authStore.checkTelegramLinkStatus(true)
-      if (st && st.linked) {
-        stopPolling()
-        linkedSuccess.value = true
-        linkedUsername.value = st.telegram_username || ''
-        if (Array.isArray(st.backup_codes)) {
-          backupCodes.value = st.backup_codes
-        }
-      }
-    } catch (_) {
-      // Keep polling gently unless user cancels
-    }
-  }, 2500)
+  pollTimer = setInterval(() => {
+    verifyLinkOnce(false)
+  }, 4000)
 }
 
 const copyBackupCodes = async () => {
