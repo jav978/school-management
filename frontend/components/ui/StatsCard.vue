@@ -5,7 +5,7 @@
         <p class="text-sm text-gray-500">{{ label }}</p>
         <p class="text-3xl font-bold text-gray-800 mt-1">{{ value }}</p>
       </div>
-      <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
         <ui-icon :name="icon" size="md" />
       </div>
     </div>

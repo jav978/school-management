@@ -29,7 +29,7 @@
             Hijas de la Caridad de San Vicente de Paúl • Distrito Escolar N° 1
           </p>
           <p class="text-[8.5px] sm:text-[10px] text-slate-500 font-mono mt-0.5 leading-tight">
-            DEA: S0098D0101 • RIF: J-315628015 • Calle Real del Prado de María, Caracas
+            DEA: S0098D0101 • RIF: J-31562801-5 • Caracas - Distrito Capital
           </p>
         </div>
       </div>

@@ -75,7 +75,7 @@
 
       <!-- Loading State -->
       <div v-if="isLoading" class="p-12 text-center">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-500 mb-3 animate-spin">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full mb-3 animate-spin text-slate-600 dark:text-slate-300">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
@@ -86,7 +86,7 @@
 
       <!-- Empty State -->
       <div v-else-if="filteredStudents.length === 0" class="p-12 text-center">
-        <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400 mb-3">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-3">
           <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>

@@ -19,7 +19,7 @@
         >
           <!-- Icon Badge -->
           <div 
-            class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+            class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-slate-600 dark:text-slate-300"
           >
             <ui-icon :name="styleMap[toast.type]?.icon || 'info'" size="md" />
           </div>

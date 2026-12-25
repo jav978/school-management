@@ -4,7 +4,7 @@
     <div class="surface-card p-5 space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-start gap-3">
-          <div class="w-10 h-10 rounded-lg bg-blue-900/10 dark:bg-blue-500/15 text-blue-900 dark:text-blue-300 border border-blue-900/15 dark:border-blue-500/20 flex items-center justify-center flex-shrink-0">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-600 dark:text-slate-300">
             <ui-icon name="backups" size="md" />
           </div>
           <div>
@@ -102,7 +102,7 @@
               <span class="text-sm font-semibold text-slate-900 dark:text-slate-100">{{ eng.label }}</span>
               <span
                 v-if="selectedDialect === eng.id"
-                class="w-4 h-4 rounded-full bg-blue-900 dark:bg-blue-500 text-white flex items-center justify-center"
+                class="w-4 h-4 rounded-full text-white flex items-center justify-center"
               >
                 <ui-icon name="check" size="xs" />
               </span>
@@ -583,7 +583,7 @@
 
       <!-- Final Success Receipt -->
       <div v-else class="surface-card p-6 space-y-5 text-center">
-        <div class="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 mx-auto flex items-center justify-center">
+        <div class="w-14 h-14 rounded-full mx-auto flex items-center justify-center text-slate-600 dark:text-slate-300">
           <ui-icon name="check" size="xl" />
         </div>
         <div>

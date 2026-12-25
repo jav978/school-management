@@ -228,7 +228,49 @@
             <NuxtLink to="/grades" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
               <span class="inline-flex items-center gap-2.5">
                 <ui-icon name="grades" size="sm" />
-                <span>Registro dual (1–20 y C / P / I)</span>
+                <span>Registro lineal (C1–C10 · Sábana PDF)</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/specialist-boletas" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="paperclip" size="sm" />
+                <span>Boletas de especialistas (Preesc.–6to)</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/video-exams" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="video" size="sm" />
+                <span>Videoexámenes</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/distinctions" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="trophy" size="sm" />
+                <span>Estudiantes sobresalientes</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/behavior" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="behavior" size="sm" />
+                <span>Incidencias de estudiante o aula</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/schedules" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="schedules" size="sm" />
+                <span>Mi horario docente</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/help" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="help" size="sm" />
+                <span>Videos de ayuda</span>
               </span>
               <ui-icon name="chevronRight" size="xs" />
             </NuxtLink>

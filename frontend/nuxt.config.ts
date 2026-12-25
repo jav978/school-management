@@ -1,7 +1,17 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { fileURLToPath } from 'node:url'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
+  vite: {
+    resolve: {
+      alias: {
+        scule: fileURLToPath(import.meta.resolve('scule')),
+        'perfect-debounce': fileURLToPath(import.meta.resolve('perfect-debounce'))
+      }
+    }
+  },
   nitro: {
     preset: '@aws-amplifygen3/adapter-nuxt/nitro.config'
   },

@@ -37,8 +37,8 @@ export const useInstitution = () => {
     id: 1,
     name: 'U.E Colegio "Santa Luisa"',
     legal_name: 'U.E Colegio Santa Luisa',
-    tax_id: 'J-315628015',
-    rif: 'J-315628015',
+    tax_id: 'J-31562801-5',
+    rif: 'J-31562801-5',
     logo_url: null,
     official_seal_url: null,
     signatures: [

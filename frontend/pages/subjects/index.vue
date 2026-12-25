@@ -4,7 +4,7 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
             <ui-icon name="subjects" size="lg" />
           </div>
           <div>
@@ -44,7 +44,7 @@
           </p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ totalSubjects }}</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="subjects" size="md" />
         </div>
       </div>
@@ -54,7 +54,7 @@
           <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Escala 1–20 (Media)</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ quantitativeCount }}</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="grades" size="md" />
         </div>
       </div>
@@ -64,7 +64,7 @@
           <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Escala C / P / I (Primaria)</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ qualitativeCount }}</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="listChecks" size="md" />
         </div>
       </div>
@@ -78,7 +78,7 @@
             {{ isTeacher ? classSubjects.length : mppeSubjectsCount }}
           </p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="building" size="md" />
         </div>
       </div>
@@ -284,7 +284,7 @@
 
     <!-- Empty State -->
     <div v-else-if="filteredSubjects.length === 0" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-12 text-center">
-      <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-500 dark:text-slate-400 mb-3">
+      <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto text-slate-500 dark:text-slate-400 mb-3">
         <ui-icon name="subjects" size="lg" />
       </div>
       <h3 class="text-sm font-bold text-slate-900 dark:text-white">No se encontraron materias</h3>
@@ -503,7 +503,7 @@
         >
           <div class="flex-shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
                 <ui-icon name="subjects" size="md" />
               </div>
               <div>
@@ -731,7 +731,7 @@
         @click.self="closeDeleteModal"
       >
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 text-center">
-          <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
+          <div class="w-12 h-12 rounded-xl text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
             <ui-icon name="alert" size="lg" />
           </div>
           <h3 class="text-base font-bold font-display text-slate-900 dark:text-white">¿Eliminar Materia?</h3>

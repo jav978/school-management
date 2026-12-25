@@ -5,6 +5,7 @@
       subtitle="Registro de incidencias disciplinarias, citaciones a representantes y reconocimientos de conducta"
     >
       <template #actions>
+        <ui-help-video-button module-key="incidents" />
         <button v-if="canManage" type="button" class="btn-primary" @click="openModal()">
           <ui-icon name="plus" size="sm" />
           <span>Registrar incidencia</span>
@@ -48,10 +49,16 @@
                 {{ formatDate(inc.incident_date) }}
               </td>
               <td class="py-3 px-4">
-                <p class="font-medium text-slate-900 dark:text-slate-100">
-                  {{ inc.student_first_name }} {{ inc.student_last_name }}
-                </p>
-                <p class="text-xs text-slate-500 font-mono">{{ inc.student_code }}</p>
+                <template v-if="inc.scope === 'classroom'">
+                  <p class="font-medium text-slate-900 dark:text-slate-100">Incidencia de Aula</p>
+                  <p class="text-xs text-slate-500">{{ inc.class_name || 'Sección general' }}</p>
+                </template>
+                <template v-else>
+                  <p class="font-medium text-slate-900 dark:text-slate-100">
+                    {{ inc.student_first_name }} {{ inc.student_last_name }}
+                  </p>
+                  <p class="text-xs text-slate-500 font-mono">{{ inc.student_code }}</p>
+                </template>
               </td>
               <td class="py-3 px-4 max-w-md">
                 <p class="font-medium text-slate-900 dark:text-slate-100">{{ inc.title }}</p>
@@ -87,15 +94,42 @@
     </div>
 
     <!-- Modal: New Incident -->
-    <ui-modal :show="showModal" title="Registrar incidencia o reconocimiento" size="lg" @close="showModal = false">
+    <ui-modal :show="showModal" title="Registrar incidencia de estudiante o de aula" size="lg" @close="showModal = false">
       <form id="incident-form" @submit.prevent="submitIncident" class="space-y-4">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            @click="form.values.scope = 'student'"
+            :class="form.values.scope === 'student' ? 'bg-brand-primary text-white border-brand-primary' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+            class="py-2 px-3 rounded-lg border text-xs font-semibold cursor-pointer"
+          >
+            Incidencia Individual (Estudiante)
+          </button>
+          <button
+            type="button"
+            @click="form.values.scope = 'classroom'; form.values.incident_type = 'aula'"
+            :class="form.values.scope === 'classroom' ? 'bg-brand-primary text-white border-brand-primary' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+            class="py-2 px-3 rounded-lg border text-xs font-semibold cursor-pointer"
+          >
+            Incidencia en el Aula / Sección
+          </button>
+        </div>
+
         <ui-select
+          v-if="form.values.scope === 'student'"
           v-model="form.values.student_id"
           label="Estudiante"
           placeholder="Selecciona un estudiante"
           :options="studentOptions"
           required
           :error="form.errors.student_id"
+        />
+        <ui-select
+          v-else
+          v-model="form.values.class_id"
+          label="Sección / Aula"
+          placeholder="Selecciona la sección o aula"
+          :options="classOptions"
         />
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -150,6 +184,7 @@ const toast = useToast()
 
 const incidents = ref<any[]>([])
 const students = ref<any[]>([])
+const classOptions = ref<Array<{ value: string; label: string }>>([])
 const loading = ref(true)
 const showModal = ref(false)
 const deleteTarget = ref<any>(null)
@@ -162,6 +197,7 @@ const canManage = computed(() => ['admin', 'coordinator', 'control_estudio', 'te
 
 const typeOptions = [
   { value: 'conducta', label: 'Conducta' },
+  { value: 'aula', label: 'Incidencia en Aula / Infraestructura' },
   { value: 'uniforme', label: 'Uniforme y presentación' },
   { value: 'retraso_reiterado', label: 'Retraso reiterado' },
   { value: 'citacion', label: 'Citación a representante' },
@@ -190,18 +226,25 @@ const studentOptions = computed(() =>
 )
 
 const schema = z.object({
-  student_id: z.coerce.number().int().positive('Debes seleccionar un estudiante'),
+  scope: z.enum(['student', 'classroom']).default('student'),
+  student_id: z.any().optional(),
+  class_id: z.any().optional(),
   incident_date: z.string().min(4, 'Fecha obligatoria'),
-  incident_type: z.enum(['conducta', 'uniforme', 'retraso_reiterado', 'reconocimiento', 'citacion']).default('conducta'),
+  incident_type: z.enum(['conducta', 'uniforme', 'retraso_reiterado', 'reconocimiento', 'citacion', 'aula']).default('conducta'),
   severity: z.enum(['positiva', 'leve', 'moderada', 'grave']).default('leve'),
   title: z.string().trim().min(3, 'Mínimo 3 caracteres'),
   description: z.string().trim().min(5, 'Describe el hecho con al menos 5 caracteres'),
   action_taken: z.string().optional().default(''),
   parent_notified: z.boolean().default(false)
+}).refine((d) => d.scope === 'classroom' || Boolean(Number(d.student_id)), {
+  message: 'Debes seleccionar un estudiante',
+  path: ['student_id']
 })
 
 const form = useZodForm(schema, {
+  scope: 'student',
   student_id: '' as any,
+  class_id: '' as any,
   incident_date: new Date().toISOString().slice(0, 10),
   incident_type: 'conducta',
   severity: 'leve',
@@ -247,8 +290,21 @@ const fetchIncidents = async () => {
 const fetchStudents = async () => {
   if (!canManage.value) return
   try {
-    const res: any = await api.service('students').find({ $limit: 100 })
-    students.value = Array.isArray(res) ? res : (res?.data || [])
+    const [stRes, csRes]: any = await Promise.all([
+      api.service('students').find({ $limit: 100 }).catch(() => ({ data: [] })),
+      api.get('class-subjects').catch(() => ({ data: [] }))
+    ])
+    students.value = Array.isArray(stRes) ? stRes : (stRes?.data || [])
+    const csList = Array.isArray(csRes) ? csRes : (csRes?.data || [])
+    const seen = new Set<string>()
+    classOptions.value = csList
+      .filter((c: any) => {
+        const key = String(c.class_id || '')
+        if (!key || seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      .map((c: any) => ({ value: String(c.class_id), label: c.class_name || `${c.grade_name || ''} ${c.section || ''}`.trim() }))
   } catch (_) {}
 }
 
@@ -258,8 +314,16 @@ const openModal = () => {
 }
 
 const submitIncident = () => {
-  form.handleSubmit(async (payload) => {
-    await api.service('disciplinary-incidents').create(payload)
+  form.handleSubmit(async (payload: any) => {
+    const body: any = { ...payload }
+    if (body.scope === 'classroom') {
+      body.student_id = null
+      body.class_id = body.class_id ? Number(body.class_id) : null
+    } else {
+      body.student_id = Number(body.student_id)
+      body.class_id = null
+    }
+    await api.service('disciplinary-incidents').create(body)
     toast.success('Registro guardado correctamente')
     showModal.value = false
     await fetchIncidents()

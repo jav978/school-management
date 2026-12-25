@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
           <ui-icon name="exams" size="lg" />
         </div>
         <div>
@@ -36,7 +36,7 @@
           <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Exámenes</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ exams.length }}</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="fileText" size="md" />
         </div>
       </div>
@@ -46,7 +46,7 @@
           <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Programados</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ stats.programados }}</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="calendar" size="md" />
         </div>
       </div>
@@ -56,7 +56,7 @@
           <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Preguntas en Banco</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ questions.length }}</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="listChecks" size="md" />
         </div>
       </div>
@@ -66,7 +66,7 @@
           <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Escalas MPPE</p>
           <p class="text-lg font-bold font-display text-slate-900 dark:text-white mt-1">1–20 · C/P/I</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="grades" size="md" />
         </div>
       </div>
@@ -163,7 +163,7 @@
       <!-- Right: Question Builder -->
       <div class="lg:col-span-7 space-y-4">
         <div v-if="!selectedExam" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-12 text-center">
-          <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-500 dark:text-slate-400 mb-3">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto text-slate-500 dark:text-slate-400 mb-3">
             <ui-icon name="exams" size="lg" />
           </div>
           <h3 class="text-sm font-bold text-slate-900 dark:text-white">Selecciona un examen</h3>
@@ -324,7 +324,7 @@
                 <img src="/logocolegio.png" alt="U.E. Colegio Santa Luisa" class="w-12 h-12 object-contain" />
                 <div>
                   <h1 class="text-base font-black tracking-tight uppercase">U.E. Colegio "Santa Luisa"</h1>
-                  <p class="text-[10px] text-slate-500 font-medium">Inscrito en el M.P.P.E. • Código DEA: S3423D0104</p>
+                  <p class="text-[10px] text-slate-500 font-medium">DEA: S0098D0101 / RIF: J-31562801-5</p>
                   <p class="text-[10px] text-slate-500 font-medium">Calle Real del Prado de María, Caracas</p>
                 </div>
               </div>
@@ -397,7 +397,7 @@
         <div data-testid="exam-modal" class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
           <div class="flex-shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
                 <ui-icon name="exams" size="md" />
               </div>
               <div>
@@ -499,7 +499,7 @@
     <Teleport to="body">
       <div v-if="isDeleteExamModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs" @click.self="isDeleteExamModalOpen = false; examToDelete = null">
         <div data-testid="delete-exam-modal" class="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800 text-center">
-          <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
+          <div class="w-12 h-12 rounded-xl text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
             <ui-icon name="trash" size="lg" />
           </div>
           <h3 class="text-base font-bold text-slate-900 dark:text-white">¿Eliminar este examen?</h3>
@@ -524,7 +524,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
           <div class="flex-shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
                 <ui-icon name="edit" size="md" />
               </div>
               <div>
@@ -597,7 +597,7 @@
     <Teleport to="body">
       <div v-if="isDeleteQuestionModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs" @click.self="isDeleteQuestionModalOpen = false; questionToDelete = null">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800 text-center">
-          <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
+          <div class="w-12 h-12 rounded-xl text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
             <ui-icon name="trash" size="lg" />
           </div>
           <h3 class="text-base font-bold text-slate-900 dark:text-white">¿Eliminar esta pregunta?</h3>

@@ -146,7 +146,7 @@
         >
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+              <div class="w-9 h-9 rounded-lg text-slate-700 dark:text-slate-200 flex items-center justify-center">
                 <ui-icon :name="mod.icon" size="md" />
               </div>
               <span class="px-2.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-md text-xs font-medium tabular-nums">

@@ -47,7 +47,7 @@
           <p class="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">{{ $t('totalStudents', 'Total Estudiantes') }}</p>
           <p class="text-3xl font-black font-display text-brand-primary dark:text-white mt-1 leading-tight tracking-tight">{{ totalStudents }}</p>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" />
           </svg>
@@ -65,7 +65,7 @@
             </span>
           </div>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -83,7 +83,7 @@
             </span>
           </div>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
           </svg>
@@ -96,7 +96,7 @@
           <p class="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">{{ $t('registeredGrades', 'Años Registrados') }}</p>
           <p class="text-3xl font-black font-display text-slate-700 dark:text-slate-200 mt-1 leading-tight tracking-tight">{{ uniqueGradesCount }}</p>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
           </svg>
@@ -170,7 +170,7 @@
 
     <!-- Empty State Editorial (Sin datos o filtros sin coincidencias) -->
     <div v-else-if="filteredStudents.length === 0" class="glass-card rounded-3xl p-12 sm:p-16 text-center max-w-2xl mx-auto border border-dashed border-slate-300 dark:border-white/10">
-      <div class="w-16 h-16 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center mx-auto text-3xl mb-4 border border-brand-primary/20 dark:border-brand-purple/40 shadow-inner">
+      <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto text-3xl mb-4 text-slate-600 dark:text-slate-300">
         <ui-icon name="students" size="sm" />
       </div>
       <h3 class="text-lg font-bold text-slate-900 dark:text-white font-display tracking-tight">
@@ -449,7 +449,7 @@
           <!-- Modal Header Banner -->
           <div class="bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary px-6 py-4.5 flex items-center justify-between text-white flex-shrink-0 border-b border-brand-gold/30 shadow-md">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-xl flex-shrink-0 shadow-inner">
+              <div class="w-10 h-10 rounded-2xl backdrop-blur-md flex items-center justify-center text-xl flex-shrink-0 text-slate-600 dark:text-slate-300">
                 <ui-icon name="students" size="sm" />
               </div>
               <div>
@@ -898,7 +898,7 @@
     <Teleport to="body">
       <div v-if="studentToDisable" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0B1120]/80 backdrop-blur-xs">
         <div class="relative w-full max-w-md bg-white dark:bg-[#111827] border border-amber-400/40 shadow-2xl rounded-3xl p-6 text-center animate-fade-in">
-          <div class="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-center mx-auto text-2xl mb-4 text-amber-600 dark:text-brand-gold shadow-inner">
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto text-2xl mb-4 text-slate-600 dark:text-slate-300">
             <ui-icon name="alert" size="sm" />
           </div>
           

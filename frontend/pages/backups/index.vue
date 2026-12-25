@@ -4,7 +4,7 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/40 shadow-sm">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-slate-600 dark:text-slate-300">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
             </svg>
@@ -67,7 +67,7 @@
             {{ backups.length > 0 ? `${backups[0].size_mb} MB compresos` : 'Iniciar primer respaldo' }}
           </span>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-slate-600 dark:text-slate-300">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -90,7 +90,7 @@
             Retención: {{ schedulerConfig.retention_days || 30 }} días
           </span>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/30 flex items-center justify-center text-amber-600 dark:text-amber-400 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-slate-600 dark:text-slate-300">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
@@ -110,7 +110,7 @@
             {{ backups.length }} archivo(s) comprimido(s)
           </span>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-500 dark:text-slate-300 flex-shrink-0">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
           </svg>
@@ -133,7 +133,7 @@
             Generados pre-migración/restauración
           </span>
         </div>
-        <div class="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/30 flex items-center justify-center text-purple-600 dark:text-purple-400 flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-slate-600 dark:text-slate-300">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
@@ -202,7 +202,7 @@
         <div v-if="showConfigCard" class="glass-card rounded-2xl p-6 border border-indigo-200/50 dark:border-indigo-900/30">
           <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 mb-4">
             <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -345,7 +345,7 @@
                 <!-- Archivo -->
                 <td class="py-3.5 px-4 sm:px-6">
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-300 flex-shrink-0">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 flex-shrink-0">
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
@@ -445,11 +445,7 @@
             class="flex items-center gap-3 p-3 rounded-xl border transition-all"
           >
             <div 
-              :class="[
-                currentStep === idx + 1 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30' : 
-                currentStep > idx + 1 ? 'bg-emerald-600 text-white' : 
-                'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-              ]"
+              :class="[ currentStep === idx + 1 ? ' text-white ' : currentStep > idx + 1 ? ' text-white' : ' text-slate-600 dark:text-slate-400' ]"
               class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black flex-shrink-0"
             >
               <svg v-if="currentStep > idx + 1" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -699,7 +695,7 @@
               <p class="text-3xl font-black font-display text-emerald-600 dark:text-emerald-400 mt-1">{{ validationResult?.valid_count || 0 }}</p>
               <p class="text-[10px] text-slate-400 mt-0.5">Listas para inserción limpia</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-600 dark:text-slate-300">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
             </div>
           </div>
@@ -711,7 +707,7 @@
               <p class="text-3xl font-black font-display text-amber-600 dark:text-amber-400 mt-1">{{ validationResult?.warning_count || 0 }}</p>
               <p class="text-[10px] text-slate-400 mt-0.5">Auto-corregidas por el motor</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-600 dark:text-slate-300">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             </div>
           </div>
@@ -723,7 +719,7 @@
               <p class="text-3xl font-black font-display text-rose-600 dark:text-rose-400 mt-1">{{ validationResult?.error_count || 0 }}</p>
               <p class="text-[10px] text-slate-400 mt-0.5">Se exportarán a CSV descargable</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 flex items-center justify-center text-rose-600 dark:text-rose-400">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-slate-600 dark:text-slate-300">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </div>
           </div>
@@ -798,7 +794,7 @@
         <!-- Pre-execution confirmation card -->
         <div v-if="!migrationFinished" class="glass-card rounded-2xl p-6 border border-indigo-200 dark:border-indigo-900/40 space-y-5 max-w-2xl mx-auto">
           <div class="flex items-center gap-3.5 pb-4 border-b border-slate-100 dark:border-white/10">
-            <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-slate-600 dark:text-slate-300">
               <ui-icon name="shieldCheck" size="sm" />
             </div>
             <div>
@@ -860,7 +856,7 @@
 
         <!-- Migration Completed Success Card -->
         <div v-else class="glass-card rounded-2xl p-8 border border-emerald-200 dark:border-emerald-800/40 text-center max-w-xl mx-auto space-y-5 animate-scale-up">
-          <div class="w-16 h-16 rounded-3xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800/40 shadow-sm">
+          <div class="w-16 h-16 rounded-3xl flex items-center justify-center mx-auto text-slate-600 dark:text-slate-300">
             <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
           </div>
 
@@ -917,7 +913,7 @@
         @click.self="closeRestoreModal"
       >
         <div class="bg-white dark:bg-[#111827] rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-white/10 space-y-5 animate-scale-up">
-          <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-200/60 dark:border-rose-800/40 shadow-inner">
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto text-slate-600 dark:text-slate-300">
             <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>

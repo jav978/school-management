@@ -19,8 +19,12 @@ async function resolveTeacherId(dbInstance, user) {
   return row ? Number(row.id) : null
 }
 
-async function getTeacherClassSubjects(dbInstance, teacherId) {
+async function getTeacherClassSubjects(dbInstance, teacherIdOrUser) {
   const db = dbInstance || defaultDb
+  if (!teacherIdOrUser) return []
+  const teacherId = typeof teacherIdOrUser === 'object'
+    ? await resolveTeacherId(db, teacherIdOrUser)
+    : Number(teacherIdOrUser)
   if (!teacherId) return []
   return db('school.class_subjects as cs')
     .join('school.classes as cl', 'cl.id', 'cs.class_id')

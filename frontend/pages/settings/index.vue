@@ -16,7 +16,7 @@
               <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-brand-primary/10 via-brand-purple/10 to-transparent border border-brand-primary/20 dark:border-white/10">
                 <div class="flex items-center justify-between mb-3">
                   <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-brand-primary/20 text-brand-primary text-xs font-bold"><ui-icon name="sparkles" size="sm" /></span>
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300"><ui-icon name="sparkles" size="sm" /></span>
                     <span class="text-xs font-black uppercase tracking-wider text-brand-primary dark:text-brand-gold">
                       {{ t('liveSimulator', 'Simulador de Barra Lateral / Banner') }}
                     </span>
@@ -330,7 +330,7 @@
           <div class="space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
               <div class="flex items-start gap-3.5">
-                <div class="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-brand-gold flex items-center justify-center font-bold text-lg flex-shrink-0">
+                <div class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-lg flex-shrink-0 text-slate-600 dark:text-slate-300">
                   <ui-icon name="shieldCheck" size="sm" />
                 </div>
                 <div>

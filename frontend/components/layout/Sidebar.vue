@@ -132,7 +132,8 @@ const navSections: NavSection[] = [
       { path: '/schedules', key: 'schedules', fallback: 'Horarios', icon: 'schedules', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/planning', key: 'planning', fallback: 'Planificación', icon: 'planning', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher'] },
       { path: '/assignments', key: 'assignments', fallback: 'Tareas y Entregas', icon: 'assignments', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/exams', key: 'exams', fallback: 'Exámenes', icon: 'exams', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher'] }
+      { path: '/exams', key: 'exams', fallback: 'Exámenes', icon: 'exams', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher'] },
+      { path: '/video-exams', key: 'videoExams', fallback: 'Videoexámenes', icon: 'video', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] }
     ]
   },
   {
@@ -140,9 +141,11 @@ const navSections: NavSection[] = [
     title: 'Evaluación y documentos',
     items: [
       { path: '/grades', key: 'grades', fallback: 'Calificaciones', icon: 'grades', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/distinctions', key: 'distinctions', fallback: 'Estudiantes Sobresalientes', icon: 'trophy', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/attendance', key: 'attendance', fallback: 'Asistencia', icon: 'attendance', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/behavior', key: 'behavior', fallback: 'Convivencia Escolar', icon: 'behavior', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/behavior', key: 'behavior', fallback: 'Incidencias y Convivencia', icon: 'behavior', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/boletas', key: 'boletas', fallback: 'Boletas de Notas', icon: 'boletas', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/specialist-boletas', key: 'specialistBoletas', fallback: 'Boletas Especialistas', icon: 'paperclip', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/certificates', key: 'certificates', fallback: 'Diplomas y Certificados', icon: 'certificates', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
       { path: '/idcards', key: 'idcards', fallback: 'Carnets Escolares', icon: 'idcards', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
       { path: '/supplies', key: 'supplies', fallback: 'Útiles Escolares', icon: 'supplies', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] }
@@ -154,6 +157,7 @@ const navSections: NavSection[] = [
     items: [
       { path: '/finance', key: 'finance', fallback: 'Finanzas y Cobranzas', icon: 'finance', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'parent'] },
       { path: '/communication', key: 'communication', fallback: 'Comunicación y Avisos', icon: 'communication', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/help', key: 'help', fallback: 'Videos de Ayuda', icon: 'video', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/reports', key: 'reports', fallback: 'Reportes', icon: 'reports', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
       { path: '/feedback', key: 'feedback', fallback: 'Satisfacción', icon: 'feedback', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] }
     ]

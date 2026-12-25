@@ -4,7 +4,7 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
       <div>
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-brand-purple/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-purple dark:text-brand-gold border border-brand-purple/20">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-slate-600 dark:text-slate-300">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
             </svg>
@@ -195,7 +195,7 @@
                     </div>
                   </div>
                   <!-- Ícono circular cian de silueta -->
-                  <div class="w-7 h-7 rounded-full bg-[#0891B2] flex items-center justify-center text-white text-xs shadow-xs flex-shrink-0">
+                  <div class="w-7 h-7 rounded-full 0891B2] flex items-center justify-center text-white text-xs flex-shrink-0">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                     </svg>
@@ -469,7 +469,7 @@
           <!-- Standardized Institutional Modal Header -->
           <div class="px-6 py-4 bg-brand-purple text-white flex items-center justify-between shadow-xs">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-white text-lg">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white text-lg">
                 <ui-icon name="idcards" size="sm" />
               </div>
               <div>
@@ -622,7 +622,7 @@
           <!-- Batch Header -->
           <div class="px-6 py-4 bg-gradient-to-r from-brand-purple to-indigo-900 text-white flex items-center justify-between shadow-xs">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl font-bold shadow-md">
+              <div class="w-10 h-10 rounded-xl text-slate-950 flex items-center justify-center text-xl font-bold">
                 <ui-icon name="folder" size="sm" />
               </div>
               <div>
@@ -1012,7 +1012,7 @@
                             <h4 class="text-[7.5px] font-black text-white tracking-tight uppercase leading-tight mt-0.5">SANTA LUISA</h4>
                           </div>
                         </div>
-                        <div class="w-4 h-4 rounded-full bg-[#0891B2] flex items-center justify-center text-white text-[7px] flex-shrink-0">
+                        <div class="w-4 h-4 rounded-full 0891B2] flex items-center justify-center text-white text-[7px] flex-shrink-0">
                           <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                           </svg>
@@ -1286,7 +1286,7 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in"
       >
         <div class="relative w-full max-w-md bg-white dark:bg-[#160d33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 p-6 space-y-4">
-          <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl mx-auto">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl mx-auto text-slate-600 dark:text-slate-300">
             <ui-icon name="alert" size="sm" />
           </div>
 

@@ -18,7 +18,7 @@
 
         <!-- Vista de Estado Pendiente (Docente / Administrativo) -->
         <div v-if="pendingApproval" class="text-center space-y-5 py-4">
-          <div class="w-16 h-16 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-3xl flex items-center justify-center mx-auto text-3xl shadow-inner border border-amber-200/60 dark:border-amber-800/40">
+          <div class="w-16 h-16 rounded-3xl flex items-center justify-center mx-auto text-3xl text-slate-600 dark:text-slate-300">
             <ui-icon name="clock" size="sm" />
           </div>
           <h2 class="text-lg font-bold text-slate-850 dark:text-white">
@@ -64,7 +64,7 @@
                     : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 ]"
               >
-                <div class="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-300 flex items-center justify-center text-lg flex-shrink-0">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 text-slate-600 dark:text-slate-300">
                   <ui-icon name="user" size="sm" />
                 </div>
                 <div>
@@ -88,7 +88,7 @@
                     : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 ]"
               >
-                <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center text-lg flex-shrink-0">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 text-slate-600 dark:text-slate-300">
                   <ui-icon name="students" size="sm" />
                 </div>
                 <div>
@@ -112,7 +112,7 @@
                     : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 ]"
               >
-                <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300 flex items-center justify-center text-lg flex-shrink-0">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 text-slate-600 dark:text-slate-300">
                   <ui-icon name="user" size="sm" />
                 </div>
                 <div>
@@ -136,7 +136,7 @@
                     : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 ]"
               >
-                <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-lg flex-shrink-0">
+                <div class="w-10 h-10 rounded-xl text-slate-700 dark:text-slate-300 flex items-center justify-center text-lg flex-shrink-0">
                   <ui-icon name="building" size="sm" />
                 </div>
                 <div>

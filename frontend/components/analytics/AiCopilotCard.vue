@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-start gap-3">
-        <div class="w-10 h-10 rounded-lg bg-blue-900/10 dark:bg-blue-500/15 text-blue-900 dark:text-blue-300 border border-blue-900/15 dark:border-blue-500/20 flex items-center justify-center flex-shrink-0">
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-600 dark:text-slate-300">
           <ui-icon name="brain" size="md" />
         </div>
         <div>

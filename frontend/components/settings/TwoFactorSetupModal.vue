@@ -10,7 +10,7 @@
         <!-- Modal Header -->
         <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-orange-100 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-lg">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-lg text-slate-600 dark:text-slate-300">
               <ui-icon name="lock" size="sm" />
             </div>
             <div>

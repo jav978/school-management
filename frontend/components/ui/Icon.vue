@@ -102,7 +102,10 @@ import {
   MessageSquare,
   CheckCircle,
   XCircle,
-  ExternalLink
+  ExternalLink,
+  Video,
+  Trophy,
+  Paperclip
 } from 'lucide-vue-next'
 
 const props = withDefaults(defineProps<{
@@ -216,7 +219,11 @@ const iconMap: Record<string, any> = {
   message: MessageSquare,
   checkCircle: CheckCircle,
   xCircle: XCircle,
-  externalLink: ExternalLink
+  externalLink: ExternalLink,
+  video: Video,
+  trophy: Trophy,
+  paperclip: Paperclip,
+  duplicate: Copy
 }
 
 const pixelMap: Record<string, number> = {

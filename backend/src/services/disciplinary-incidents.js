@@ -6,16 +6,22 @@ const { validateZod } = require('../hooks/validation')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
 
 const incidentSchema = z.object({
-  student_id: z.coerce.number().int().positive('Debe seleccionar un estudiante válido'),
+  scope: z.enum(['student', 'classroom']).optional().default('student'),
+  student_id: z.coerce.number().int().positive().optional().nullable(),
+  class_id: z.coerce.number().int().positive().optional().nullable(),
+  class_subject_id: z.coerce.number().int().positive().optional().nullable(),
   academic_year_id: z.coerce.number().int().positive().optional().nullable(),
   incident_date: z.string().trim().min(4, 'Fecha inválida').optional(),
-  incident_type: z.enum(['conducta', 'uniforme', 'retraso_reiterado', 'reconocimiento', 'citacion']).default('conducta'),
+  incident_type: z.enum(['conducta', 'uniforme', 'retraso_reiterado', 'reconocimiento', 'citacion', 'aula']).default('conducta'),
   severity: z.enum(['positiva', 'leve', 'moderada', 'grave']).default('leve'),
   title: z.string().trim().min(3, 'El título debe tener al menos 3 caracteres').max(200),
   description: z.string().trim().min(5, 'Describa el incidente con al menos 5 caracteres').max(3000),
   action_taken: z.string().trim().max(2000).optional().nullable(),
   parent_notified: z.boolean().optional().default(false),
   status: z.enum(['abierta', 'en_seguimiento', 'resuelta', 'archivada']).default('abierta')
+}).refine(d => d.scope === 'classroom' || Boolean(d.student_id), {
+  message: 'Debe seleccionar un estudiante para incidencias individuales.',
+  path: ['student_id']
 })
 
 class DisciplinaryIncidentsService extends KnexService {
@@ -27,6 +33,7 @@ class DisciplinaryIncidentsService extends KnexService {
 
     let q = db('school.disciplinary_incidents as di')
       .leftJoin('school.students as s', 's.id', 'di.student_id')
+      .leftJoin('school.classes as c', 'c.id', 'di.class_id')
       .leftJoin('school.users as u', 'u.id', 'di.reported_by')
       .where('di.is_deleted', false)
       .select(
@@ -34,9 +41,13 @@ class DisciplinaryIncidentsService extends KnexService {
         's.first_name as student_first_name',
         's.last_name as student_last_name',
         's.student_id as student_code',
+        'c.name as class_name',
         'u.username as reporter_username',
         'u.email as reporter_email'
       )
+
+    if (query.scope) q = q.where('di.scope', query.scope)
+    if (query.class_id) q = q.where('di.class_id', Number(query.class_id))
 
     if (query.student_id) q = q.where('di.student_id', query.student_id)
     if (query.severity) q = q.where('di.severity', query.severity)

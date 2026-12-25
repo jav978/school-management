@@ -158,4 +158,108 @@ module.exports = function (app) {
       patch: [validateZod(patchMessageSchema)]
     }
   })
+
+  // Role-scoped safe contacts directory for Teacher <-> Parent/Student communication
+  const { getTeacherClassSubjects } = require('../lib/teacher-scope')
+  app.use('message-contacts', {
+    async find(params) {
+      const db = app.get('knexClient')
+      const user = params?.user
+      if (!user) return { data: [] }
+
+      const contacts = []
+      const seen = new Set([Number(user.id)])
+      const pushContact = (u, roleLabel, contextLabel) => {
+        if (!u || !u.id || seen.has(Number(u.id))) return
+        seen.add(Number(u.id))
+        contacts.push({
+          user_id: Number(u.id),
+          name: u.full_name || u.username || u.email,
+          email: u.email,
+          role: u.role,
+          role_label: roleLabel,
+          context: contextLabel
+        })
+      }
+
+      // Always include active coordinators / admin support
+      const coords = await db('school.users')
+        .where({ is_deleted: false, is_active: true })
+        .whereRaw('role::text = ANY(?)', [['admin', 'coordinator', 'control_estudio', 'staff']])
+        .select('id', 'username', 'email', 'role')
+        .limit(10)
+      for (const c of coords) {
+        pushContact(c, c.role === 'admin' ? 'Dirección / Admin' : 'Coordinación', 'Soporte institucional')
+      }
+
+      if (user.role === 'teacher') {
+        const assigned = await getTeacherClassSubjects(db, user)
+        const classIds = [...new Set(assigned.map(a => a.class_id).filter(Boolean))]
+        if (classIds.length) {
+          const students = await db('school.students as st')
+            .leftJoin('school.users as u', 'u.id', 'st.user_id')
+            .leftJoin('school.classes as cl', 'cl.id', 'st.current_class_id')
+            .whereIn('st.current_class_id', classIds)
+            .andWhere('st.is_deleted', false)
+            .select('st.id as student_id', 'st.first_name', 'st.last_name', 'cl.name as class_name', 'u.id', 'u.username', 'u.email', 'u.role')
+          for (const s of students) {
+            if (s.id) pushContact({ ...s, full_name: `${s.first_name} ${s.last_name}` }, 'Estudiante', s.class_name || 'Sección asignada')
+          }
+          const stIds = students.map(s => s.student_id)
+          if (stIds.length) {
+            const parents = await db('school.student_parents as sp')
+              .join('school.parents as p', 'p.id', 'sp.parent_id')
+              .join('school.users as u', 'u.id', 'p.user_id')
+              .join('school.students as st', 'st.id', 'sp.student_id')
+              .whereIn('sp.student_id', stIds)
+              .select('u.id', 'u.username', 'u.email', 'u.role', 'p.first_name', 'p.last_name', 'st.first_name as st_first', 'st.last_name as st_last')
+            for (const p of parents) {
+              pushContact({ ...p, full_name: `${p.first_name} ${p.last_name}` }, 'Representante', `Rep. de ${p.st_first} ${p.st_last}`)
+            }
+          }
+        }
+      } else if (user.role === 'student' || user.role === 'parent') {
+        let classIds = []
+        if (user.role === 'student') {
+          const st = await db('school.students').where({ user_id: user.id }).first()
+          if (st?.current_class_id) classIds = [st.current_class_id]
+        } else {
+          const par = await db('school.parents').where({ user_id: user.id }).first()
+          if (par) {
+            const rows = await db('school.student_parents as sp')
+              .join('school.students as st', 'st.id', 'sp.student_id')
+              .where('sp.parent_id', par.id)
+              .select('st.current_class_id')
+            classIds = [...new Set(rows.map(r => r.current_class_id).filter(Boolean))]
+          }
+        }
+        if (classIds.length) {
+          const teachers = await db('school.class_subjects as cs')
+            .join('school.teachers as t', 't.id', 'cs.teacher_id')
+            .join('school.users as u', 'u.id', 't.user_id')
+            .join('school.subjects as sub', 'sub.id', 'cs.subject_id')
+            .whereIn('cs.class_id', classIds)
+            .andWhere('cs.is_deleted', false)
+            .select('u.id', 'u.username', 'u.email', 'u.role', 't.first_name', 't.last_name', 'sub.name as subject_name')
+          for (const t of teachers) {
+            pushContact({ ...t, full_name: `Prof. ${t.first_name} ${t.last_name}` }, 'Docente', t.subject_name)
+          }
+        }
+      } else {
+        // Admin / coordinator sees all active teacher & parent accounts
+        const allUsers = await db('school.users')
+          .where({ is_deleted: false, is_active: true })
+          .whereRaw('role::text = ANY(?)', [['teacher', 'parent', 'student']])
+          .select('id', 'username', 'email', 'role')
+          .limit(50)
+        for (const u of allUsers) pushContact(u, u.role, 'Comunidad educativa')
+      }
+
+      return { total: contacts.length, data: contacts }
+    }
+  })
+
+  app.service('message-contacts').hooks({
+    before: { all: [authenticateHook] }
+  })
 }

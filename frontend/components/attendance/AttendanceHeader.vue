@@ -2,7 +2,7 @@
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
       <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 dark:bg-brand-purple/20 flex items-center justify-center text-indigo-600 dark:text-brand-gold border border-indigo-500/20 dark:border-brand-purple/40 text-xl shadow-xs">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl text-slate-600 dark:text-slate-300">
           <ui-icon name="planning" size="sm" />
         </div>
         <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
