@@ -16,6 +16,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@aws-amplifygen3/db-js": "^1.0.0",
     "@feathersjs/authentication": "^5.0.45",
     "@feathersjs/authentication-local": "^5.0.45",
     "@feathersjs/authentication-oauth": "^5.0.45",

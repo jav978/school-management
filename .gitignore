@@ -24,6 +24,12 @@ frontend/.vercel
 .amplify/
 frontend/.amplify/
 backend/.amplify/
+.secrets/
+frontend/.secrets/
+backend/.secrets/
+amplify.local.json
+frontend/amplify.local.json
+backend/amplify.local.json
 
 # IDE
 .vscode

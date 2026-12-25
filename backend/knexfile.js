@@ -27,7 +27,7 @@ module.exports = {
     connection: buildConnection(),
     searchPath: ['school', 'public'],
     migrations: {
-      directory: './migrations'
+      directory: './knex-migrations'
     },
     seeds: {
       directory: './seeds'
@@ -38,7 +38,7 @@ module.exports = {
     connection: buildConnection(),
     searchPath: ['school', 'public'],
     migrations: {
-      directory: './migrations'
+      directory: './knex-migrations'
     },
     seeds: {
       directory: './seeds'

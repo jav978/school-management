@@ -2,6 +2,7 @@
 .env.*
 node_modules/
 .amplify/
+knex-migrations/
 storage/
 public/uploads/
 test/
