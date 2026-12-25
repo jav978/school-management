@@ -37,8 +37,101 @@
       <button type="button" @click="fetchData" class="text-xs font-semibold underline cursor-pointer">Reintentar</button>
     </div>
 
-    <!-- KPI Strip: Real Institutional Demographics & Solvency -->
-    <section aria-label="Estadísticas demográficas y financieras" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 print:hidden">
+    <!-- Native Vector PDF Center (PDFKit — zero screenshots, crisp selectable typography) -->
+    <section aria-label="Reportes PDF Vectoriales Oficiales" class="surface-card p-5 space-y-4 print:hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <ui-icon name="document" size="md" class="text-slate-700 dark:text-slate-300" />
+          <div>
+            <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
+              Reportes PDF Vectoriales Oficiales
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Generados nativamente en servidor (PDFKit) con texto seleccionable, escudos oficiales y código DEA S0098D0101.
+            </p>
+          </div>
+        </div>
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 self-start">
+          Motor Vectorial Nativo
+        </span>
+      </div>
+
+      <div v-if="vectorPdfError" class="px-3 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs">
+        {{ vectorPdfError }}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <button
+          type="button"
+          :disabled="vectorDownloading !== null"
+          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'teacher_media', academic_year: activeYearName }, 'Horario_Media_SantaLuisa.pdf', 'v_media')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+        >
+          <div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white">Horario · Educación Media General</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Matriz semanal 45 min + bloques G1/G2</p>
+          </div>
+          <ui-icon :name="vectorDownloading === 'v_media' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_media' ? 'animate-spin' : ''" />
+        </button>
+
+        <button
+          type="button"
+          :disabled="vectorDownloading !== null"
+          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'teacher_primaria', academic_year: activeYearName }, 'Horario_Primaria_SantaLuisa.pdf', 'v_prim')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+        >
+          <div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white">Horario · Inicial y Primaria</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Preescolar a 6to Grado · Acto Cívico y Recesos</p>
+          </div>
+          <ui-icon :name="vectorDownloading === 'v_prim' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_prim' ? 'animate-spin' : ''" />
+        </button>
+
+        <button
+          type="button"
+          :disabled="vectorDownloading !== null"
+          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'blank_media', academic_year: activeYearName }, 'Borrador_Disponibilidad_Media.pdf', 'v_bmedia')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+        >
+          <div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white">Borrador en Blanco · Media General</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Cuadrícula limpia para planificar a lápiz</p>
+          </div>
+          <ui-icon :name="vectorDownloading === 'v_bmedia' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_bmedia' ? 'animate-spin' : ''" />
+        </button>
+
+        <button
+          type="button"
+          :disabled="vectorDownloading !== null"
+          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'blank_primaria', academic_year: activeYearName }, 'Borrador_Disponibilidad_Primaria.pdf', 'v_bprim')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+        >
+          <div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white">Borrador en Blanco · Inicial y Primaria</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Disponibilidad docente Preescolar–6to Grado</p>
+          </div>
+          <ui-icon :name="vectorDownloading === 'v_bprim' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_bprim' ? 'animate-spin' : ''" />
+        </button>
+
+        <button
+          v-if="isAdminOrControl"
+          type="button"
+          data-testid="download-commercial-proposal-pdf-btn"
+          :disabled="vectorDownloading !== null"
+          @click="downloadVectorPdf('/reports-pdf/commercial-proposal', {}, 'Propuesta_Comercial_SaaS_SantaLuisa_2026.pdf', 'v_prop')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+        >
+          <div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white">Propuesta Comercial y Costos SaaS</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reporte ejecutivo VPS vs AWS Amplify Gen 3</p>
+          </div>
+          <ui-icon :name="vectorDownloading === 'v_prop' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_prop' ? 'animate-spin' : ''" />
+        </button>
+      </div>
+    </section>
+
+    <!-- KPI Strip: Real Institutional Demographics & Solvency (Restricted to Admin / Control de Estudios / Coordinator) -->
+    <section v-if="isAdminOrControl" aria-label="Estadísticas demográficas y financieras" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 print:hidden">
       <!-- 1. Estudiantes por género -->
       <div class="surface-card p-5 flex flex-col justify-between space-y-3">
         <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
@@ -464,13 +557,19 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
+import { useAuthStore } from '~/stores/auth'
 import { usePdfExport } from '~/composables/usePdfExport'
+import { useVectorPdf } from '~/composables/useVectorPdf'
 import { useInstitution } from '~/composables/useInstitution'
 import { exportToExcel, exportToWord, exportToCsv } from '~/utils/exportFormats'
 
 const api = useApi()
+const authStore = useAuthStore()
 const { downloadPdf, printDocument, isExporting } = usePdfExport()
+const { downloadingKey: vectorDownloading, pdfError: vectorPdfError, downloadVectorPdf } = useVectorPdf()
 const { institution, fetchInstitution } = useInstitution()
+
+const isAdminOrControl = computed(() => ['admin', 'control_estudio', 'coordinator'].includes(authStore.user?.role || ''))
 
 const loading = ref(false)
 const loadError = ref('')

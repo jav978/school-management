@@ -36,12 +36,12 @@
 
         <button
           type="button"
-          :disabled="!selectedClassSubject"
-          @click="showPdfModal = true"
+          :disabled="!selectedClassSubject || downloadingKey === 'plan'"
+          @click="downloadPlanVectorPdf"
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <ui-icon name="print" size="xs" />
-          <span>Imprimir PDF</span>
+          <ui-icon :name="downloadingKey === 'plan' ? 'loader' : 'download'" size="xs" :class="downloadingKey === 'plan' ? 'animate-spin' : ''" />
+          <span>{{ downloadingKey === 'plan' ? 'Generando PDF...' : 'Descargar Plan PDF' }}</span>
         </button>
 
         <button
@@ -474,10 +474,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useVectorPdf } from '~/composables/useVectorPdf'
 
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
+const { downloadingKey, downloadVectorPdf } = useVectorPdf()
 
 const classSubjects = ref<any[]>([])
 const selectedClassSubjectId = ref<any>('')
@@ -688,6 +690,18 @@ const confirmDuplicateMoment = async () => {
   } catch (err: any) {
     toast.error(err?.data?.message || 'No se pudo duplicar el momento.')
   }
+}
+
+const downloadPlanVectorPdf = async () => {
+  if (!selectedClassSubjectId.value) return
+  const ok = await downloadVectorPdf(
+    '/reports-pdf/evaluation-plan',
+    { class_subject_id: Number(selectedClassSubjectId.value), moment: activeMoment.value },
+    `Plan_Evaluacion_M${activeMoment.value}.pdf`,
+    'plan'
+  )
+  if (ok) toast.success('Plan de evaluación PDF vectorial generado.')
+  else toast.error('No se pudo generar el plan en PDF.')
 }
 
 const triggerPrint = () => window.print()

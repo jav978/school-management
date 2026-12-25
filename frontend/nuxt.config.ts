@@ -3,12 +3,13 @@ import { fileURLToPath } from 'node:url'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
   vite: {
     resolve: {
       alias: {
         scule: fileURLToPath(import.meta.resolve('scule')),
-        'perfect-debounce': fileURLToPath(import.meta.resolve('perfect-debounce'))
+        'perfect-debounce': fileURLToPath(import.meta.resolve('perfect-debounce')),
+        birpc: fileURLToPath(import.meta.resolve('birpc'))
       }
     }
   },

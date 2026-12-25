@@ -39,12 +39,12 @@
 
         <button
           type="button"
-          :disabled="!gradebook"
-          @click="openSabanaPdf"
+          :disabled="!gradebook || downloadingKey === 'sabana'"
+          @click="downloadSabanaVectorPdf"
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <ui-icon name="print" size="xs" />
-          <span>Exportar PDF</span>
+          <ui-icon :name="downloadingKey === 'sabana' ? 'loader' : 'download'" size="xs" :class="downloadingKey === 'sabana' ? 'animate-spin' : ''" />
+          <span>{{ downloadingKey === 'sabana' ? 'Generando PDF...' : 'Exportar Sábana PDF' }}</span>
         </button>
 
         <button
@@ -529,10 +529,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useVectorPdf } from '~/composables/useVectorPdf'
 
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
+const { downloadingKey, downloadVectorPdf } = useVectorPdf()
 
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || 'student')
 const isStaffOrTeacher = computed(() => ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(currentRole.value))
@@ -759,6 +761,18 @@ const saveAllChanges = async () => {
   } finally {
     saving.value = false
   }
+}
+
+const downloadSabanaVectorPdf = async () => {
+  if (!selectedClassSubjectId.value) return
+  const ok = await downloadVectorPdf(
+    '/reports-pdf/sabana',
+    { class_subject_id: Number(selectedClassSubjectId.value), moment: activeMoment.value },
+    `Sabana_Calificaciones_M${activeMoment.value}.pdf`,
+    'sabana'
+  )
+  if (ok) toast.success('Sábana de calificaciones PDF vectorial generada.')
+  else toast.error('No se pudo generar la sábana PDF.')
 }
 
 const openSabanaPdf = () => {
