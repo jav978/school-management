@@ -13,6 +13,7 @@ const cache = require('./cache')
 dotenv.config()
 
 const app = express(feathers())
+app.set('trust proxy', 1)
 
 // Strict CORS allowlist (local dev + configured FRONTEND_URL / CORS_ORIGINS)
 const allowedOrigins = new Set([

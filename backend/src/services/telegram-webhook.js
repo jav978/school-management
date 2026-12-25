@@ -133,6 +133,46 @@ async function handleTelegramUpdate(app, update, params = {}) {
   return { ok: true, action: 'help' }
 }
 
+let _lastUpdateOffset = 0
+
+async function syncPendingTelegramUpdates(app, params = {}) {
+  if (!telegram.isConfigured() || process.env.TELEGRAM_USE_WEBHOOK === 'true') {
+    return { synced: 0 }
+  }
+  const res = await telegram.callTelegramApi('getUpdates', {
+    offset: _lastUpdateOffset || undefined,
+    timeout: 0,
+    limit: 20,
+    allowed_updates: ['message']
+  })
+  if (!res || !res.ok || !Array.isArray(res.result) || res.result.length === 0) {
+    return { synced: 0 }
+  }
+
+  let maxId = _lastUpdateOffset
+  for (const update of res.result) {
+    if (typeof update.update_id === 'number' && update.update_id >= maxId) {
+      maxId = update.update_id + 1
+    }
+    try {
+      await handleTelegramUpdate(app, update, params)
+    } catch (err) {
+      console.error('[TelegramSync] Update error:', err.message)
+    }
+  }
+
+  // Acknowledge processed updates on Telegram servers so they are not re-delivered
+  if (maxId > _lastUpdateOffset) {
+    _lastUpdateOffset = maxId
+    await telegram.callTelegramApi('getUpdates', {
+      offset: _lastUpdateOffset,
+      timeout: 0,
+      limit: 1
+    })
+  }
+  return { synced: res.result.length }
+}
+
 module.exports = function (app) {
   app.post('/telegram-webhook', async (req, res) => {
     const secretHeader = req.headers['x-telegram-bot-api-secret-token']
@@ -155,3 +195,4 @@ module.exports = function (app) {
 }
 
 module.exports.handleTelegramUpdate = handleTelegramUpdate
+module.exports.syncPendingTelegramUpdates = syncPendingTelegramUpdates

@@ -11,6 +11,7 @@ const bcrypt = require('bcryptjs')
 const { BadRequest, NotAuthenticated, Forbidden } = require('@feathersjs/errors')
 const { authenticateHook } = require('../hooks/auth')
 const telegram = require('../lib/telegram')
+const { syncPendingTelegramUpdates } = require('./telegram-webhook')
 const {
   generateBackupCodes,
   hashBackupCodes,
@@ -140,8 +141,18 @@ class TwoFactorService {
 
     // B. Poll Telegram Link Status (returns one-time backup codes right after pairing)
     if (action === 'telegram_link_status') {
-      const { user, isEnrollmentFlow } = await this.resolveEnrollmentOrAuthUser(data, params)
-      const linked = Boolean(user.telegram_chat_id && user.two_factor_enabled && user.two_factor_method === 'telegram')
+      const resolved = await this.resolveEnrollmentOrAuthUser(data, params)
+      let user = resolved.user
+      const isEnrollmentFlow = resolved.isEnrollmentFlow
+      let linked = Boolean(user.telegram_chat_id && user.two_factor_enabled && user.two_factor_method === 'telegram')
+
+      // On serverless platforms whose CDN blocks User-Agent-less Telegram webhooks (e.g. CloudFront),
+      // sync pending /start <token> updates on demand right here during link-status polling.
+      if (!linked && telegram.isConfigured()) {
+        await syncPendingTelegramUpdates(this.app, params)
+        user = await this.db('school.users').where({ id: user.id, is_deleted: false }).first()
+        linked = Boolean(user && user.telegram_chat_id && user.two_factor_enabled && user.two_factor_method === 'telegram')
+      }
 
       let backupCodes = null
       if (linked) {
