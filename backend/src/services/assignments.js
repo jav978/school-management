@@ -4,6 +4,12 @@ const { z } = require('zod')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { validateZod } = require('../hooks/validation')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
+const {
+  resolveTeacherId,
+  normalizeQualitativeCode,
+  qualitativeCodeToPoints,
+  suggestMppeLiteralFromQualitative
+} = require('../lib/teacher-scope')
 
 const assignmentSchema = z.object({
   class_subject_id: z.coerce.number().int().positive().optional().nullable(),
@@ -20,13 +26,17 @@ const assignmentSchema = z.object({
 })
 
 const submissionSchema = z.object({
-  assignment_id: z.coerce.number().int().positive(),
-  student_id: z.coerce.number().int().positive(),
+  assignment_id: z.coerce.number().int().positive().optional(),
+  student_id: z.coerce.number().int().positive().optional(),
   text_content: z.string().trim().max(5000).optional().nullable(),
   file_urls: z.array(z.string()).optional().default([]),
   marks_obtained: z.coerce.number().min(0).max(100).optional().nullable(),
+  grading_mode: z.enum(['quantitative', 'qualitative']).optional(),
+  qualitative_code: z.enum(['C', 'P', 'I']).optional().nullable(),
+  mppe_literal: z.enum(['A', 'B', 'C', 'D', 'E']).optional().nullable(),
+  pedagogical_observation: z.string().trim().max(2000).optional().nullable(),
   feedback: z.string().trim().max(2000).optional().nullable(),
-  status: z.enum(['pending', 'submitted', 'late', 'graded', 'resubmit']).default('submitted')
+  status: z.enum(['pending', 'submitted', 'late', 'graded', 'resubmit']).optional()
 })
 
 class AssignmentsService extends KnexService {
@@ -40,18 +50,31 @@ class AssignmentsService extends KnexService {
       .leftJoin('school.class_subjects as cs', 'cs.id', 'a.class_subject_id')
       .leftJoin('school.subjects as s', 's.id', 'cs.subject_id')
       .leftJoin('school.classes as c', 'c.id', 'cs.class_id')
+      .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
       .leftJoin('school.teachers as t', 't.id', 'cs.teacher_id')
       .where('a.is_deleted', false)
       .select(
         'a.*',
         's.name as subject_name',
+        's.code as subject_code',
+        'c.id as class_id',
         'c.name as class_name',
+        'g.name as grade_name',
+        'g.education_level',
+        'g.grading_mode',
         't.first_name as teacher_first_name',
         't.last_name as teacher_last_name'
       )
 
+    if (params?.user?.role === 'teacher') {
+      const teacherId = await resolveTeacherId(db, params.user)
+      q = q.where('cs.teacher_id', teacherId || -1)
+    } else if (query.teacher_id) {
+      q = q.where('cs.teacher_id', query.teacher_id)
+    }
+
     if (query.term_id) q = q.where('a.term_id', query.term_id)
-    if (query.teacher_id) q = q.where('cs.teacher_id', query.teacher_id)
+    if (query.class_subject_id) q = q.where('a.class_subject_id', query.class_subject_id)
     if (query.assignment_type) q = q.where('a.assignment_type', query.assignment_type)
     if (params?.user && ['student', 'parent'].includes(params.user.role)) {
       q = q.where('a.is_published', true)
@@ -170,7 +193,21 @@ class AssignmentSubmissionsService extends KnexService {
   async patch(id, data, params) {
     const db = this.getModel(params)
     const update = { ...data, updated_at: db.fn.now(), updated_by: params?.user?.id || null }
-    if (data.marks_obtained !== undefined && data.marks_obtained !== null) {
+    delete update.text_content
+    if (data.qualitative_code) {
+      const qCode = normalizeQualitativeCode(data.qualitative_code)
+      if (qCode) {
+        update.grading_mode = 'qualitative'
+        update.qualitative_code = qCode
+        update.mppe_literal = data.mppe_literal || suggestMppeLiteralFromQualitative(qCode)
+        update.marks_obtained = data.marks_obtained ?? qualitativeCodeToPoints(qCode)
+        update.grade_letter = update.mppe_literal
+        update.status = 'graded'
+        update.graded_at = db.fn.now()
+        update.graded_by = params?.user?.id || null
+      }
+    } else if (data.marks_obtained !== undefined && data.marks_obtained !== null) {
+      update.grading_mode = data.grading_mode || 'quantitative'
       update.status = 'graded'
       update.graded_at = db.fn.now()
       update.graded_by = params?.user?.id || null

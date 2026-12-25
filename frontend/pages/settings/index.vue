@@ -16,7 +16,7 @@
               <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-brand-primary/10 via-brand-purple/10 to-transparent border border-brand-primary/20 dark:border-white/10">
                 <div class="flex items-center justify-between mb-3">
                   <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-brand-primary/20 text-brand-primary text-xs font-bold">✨</span>
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-brand-primary/20 text-brand-primary text-xs font-bold"><ui-icon name="sparkles" size="sm" /></span>
                     <span class="text-xs font-black uppercase tracking-wider text-brand-primary dark:text-brand-gold">
                       {{ t('liveSimulator', 'Simulador de Barra Lateral / Banner') }}
                     </span>
@@ -79,7 +79,7 @@
                     data-testid="btn-upload-logo"
                     class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-primary hover:bg-brand-purple text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
                   >
-                    <span>📷</span>
+                    <span><ui-icon name="qrCode" size="sm" /></span>
                     <span>{{ isUploadingLogo ? t('saving', 'Cargando...') : t('changeLogo', 'Cambiar Logo') }}</span>
                   </button>
                   <button
@@ -130,7 +130,7 @@
             <div class="space-y-5">
               <!-- Notice box -->
               <div class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
-                <span class="text-base flex-shrink-0">🏛️</span>
+                <span class="text-base flex-shrink-0"><ui-icon name="building" size="sm" /></span>
                 <div>
                   <p class="font-bold">{{ t('mppeNotice', 'Normativa del MPPE y SENIAT (Venezuela)') }}</p>
                   <p class="mt-0.5 text-amber-800/85 dark:text-amber-300/85">
@@ -267,7 +267,7 @@
               class="btn-primary inline-flex items-center gap-2 cursor-pointer shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span v-if="isSaving" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-              <span v-else>💾</span>
+              <span v-else><ui-icon name="check" size="sm" /></span>
               <span>{{ isSaving ? t('saving', 'Guardando...') : t('saveGeneralSettings', 'Guardar Configuración General') }}</span>
             </button>
           </div>
@@ -331,7 +331,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
               <div class="flex items-start gap-3.5">
                 <div class="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-brand-gold flex items-center justify-center font-bold text-lg flex-shrink-0">
-                  🛡️
+                  <ui-icon name="shieldCheck" size="sm" />
                 </div>
                 <div>
                   <div class="flex items-center gap-2">
@@ -355,13 +355,13 @@
                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex-shrink-0 shadow-xs active:scale-[0.98]"
                 :class="is2FAEnabled ? 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-600' : 'bg-orange-600 hover:bg-orange-700 text-white shadow-orange-500/20'"
               >
-                <span>{{ is2FAEnabled ? '⚙ Gestionar 2FA' : '🔐 Configurar 2FA' }}</span>
+                <span>{{ is2FAEnabled ? 'Gestionar 2FA': 'Configurar 2FA'}}</span>
               </button>
             </div>
 
             <!-- Global Route & Password Policies Note -->
             <div class="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 text-xs text-blue-800 dark:text-blue-300 flex items-start gap-3">
-              <span class="text-base">ℹ️</span>
+              <span class="text-base"><ui-icon name="info" size="sm" /></span>
               <div>
                 <p class="font-bold">Protección Activa de Rutas y Sesión</p>
                 <p class="mt-0.5 text-blue-700/80 dark:text-blue-300/80">

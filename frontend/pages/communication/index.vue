@@ -6,7 +6,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-primary dark:text-brand-gold border border-brand-primary/20 dark:border-brand-purple/40 text-xl shadow-xs">
-            📢
+            <ui-icon name="communication" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
             Avisos y Comunicados
@@ -21,7 +21,7 @@
       <div class="flex items-center gap-2.5">
         <!-- Active child indicator for parents -->
         <div v-if="isParent && activeStudent" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 text-xs">
-          <span class="text-base">{{ isCarlos ? '👦' : '👧' }}</span>
+          <span class="text-base">{{ isCarlos ? '': ''}}</span>
           <div>
             <span class="font-extrabold text-slate-800 dark:text-slate-100">{{ activeStudent.full_name }}</span>
             <span class="text-[10px] text-amber-700 dark:text-brand-gold font-bold ml-1.5">{{ activeStudent.grade }}</span>
@@ -183,7 +183,7 @@
                 {{ getPriorityLabel(a.priority) }}
               </span>
               <span v-if="a.is_pinned" class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md">
-                ★ Destacado
+                <ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Destacado
               </span>
             </div>
 
@@ -260,7 +260,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                📢
+                <ui-icon name="communication" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">

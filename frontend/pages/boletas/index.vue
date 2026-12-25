@@ -22,7 +22,7 @@
       <div class="flex items-center gap-3 w-full sm:w-auto">
         <!-- Active child indicator for parents -->
         <div v-if="isParent" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 text-xs">
-          <span class="text-base">{{ isCarlos ? '👦' : '👧' }}</span>
+          <span class="text-base">{{ isCarlos ? '': ''}}</span>
           <div>
             <span class="font-extrabold text-slate-800 dark:text-slate-100">{{ activeStudent.full_name }}</span>
             <span class="text-[10px] text-amber-700 dark:text-brand-gold font-bold ml-1.5">{{ activeStudent.grade }}</span>
@@ -50,7 +50,7 @@
           class="px-3.5 py-2.5 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition-all"
           :title="!isSolvent ? 'Impresión bloqueada: El representante no se encuentra solvente' : 'Imprimir Boleta de Calificaciones'"
         >
-          <span>🖨️ {{ $t('printReportCard', 'Imprimir Boleta') }}</span>
+          <span><ui-icon name="print" size="sm" /> {{ $t('printReportCard', 'Imprimir Boleta') }}</span>
         </button>
 
         <button 
@@ -62,7 +62,7 @@
           title="Descargar boletín en formato PDF"
         >
           <span v-if="isExporting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-          <span v-else>📥</span>
+          <span v-else><ui-icon name="download" size="sm" /></span>
           <span>{{ isExporting ? 'Generando...' : $t('downloadPdfBtn', 'Descargar PDF') }}</span>
         </button>
       </div>
@@ -173,7 +173,7 @@
     </div>
 
     <div v-else-if="!activeReportCard" class="bg-white dark:bg-[#111827] rounded-2xl p-12 text-center border border-slate-100 dark:border-white/10">
-      <p class="text-4xl mb-2">📄</p>
+      <p class="text-4xl mb-2"><ui-icon name="fileText" size="sm" /></p>
       <h3 class="text-base font-bold text-slate-700 dark:text-slate-200">No hay boletas disponibles</h3>
       <p class="text-xs text-slate-400 mt-1">Presiona "Emitir Nueva Boleta" para crear una evaluación formal.</p>
     </div>
@@ -181,7 +181,7 @@
     <!-- SI EL REPRESENTANTE NO ESTÁ SOLVENTE: RESTRICCIÓN ADMINISTRATIVA -->
     <div v-else-if="!isSolvent" class="bg-white dark:bg-[#111827] border-2 border-dashed border-amber-400/50 dark:border-amber-500/40 rounded-3xl p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-xl space-y-6 animate-fade-in print:hidden">
       <div class="w-20 h-20 rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-600 dark:text-brand-gold flex items-center justify-center mx-auto text-4xl shadow-inner">
-        🔒
+        <ui-icon name="lock" size="sm" />
       </div>
 
       <div>
@@ -199,7 +199,7 @@
 
       <div class="p-4 bg-slate-50 dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto text-left space-y-2">
         <p class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-          <span>🏛️</span> ¿Cómo consultar su boleta?
+          <span><ui-icon name="building" size="sm" /></span> ¿Cómo consultar su boleta?
         </p>
         <p>• Acérquese a la oficina de <strong>Control de Estudios o Administración</strong> del plantel para revisar su estado de cuenta.</p>
         <p>• Si ya realizó su pago, registre su comprobante en el módulo de <strong>Tesorería y Finanzas</strong> para su oportuna conciliación.</p>
@@ -210,14 +210,14 @@
           to="/finance"
           class="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2"
         >
-          <span>💳 Ir a Tesorería y Pagos</span>
+          <span><ui-icon name="finance" size="xs" class="mr-1 align-text-bottom" /> Ir a Tesorería y Pagos</span>
         </NuxtLink>
         <button 
           @click="toggleSolvency"
           type="button"
           class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all cursor-pointer"
         >
-          <span>⚖️ Conceder Solvencia (Administrador)</span>
+          <span><ui-icon name="sliders" size="xs" class="mr-1 align-text-bottom" /> Conceder Solvencia (Administrador)</span>
         </button>
       </div>
     </div>
@@ -481,7 +481,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                📑
+                <ui-icon name="planning" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">

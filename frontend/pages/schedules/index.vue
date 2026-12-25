@@ -9,12 +9,12 @@
             Santa Luisa • Horario Oficial
           </span>
           <span v-if="!canManage" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-            👁 Consulta (Solo Lectura)
+            <ui-icon name="eye" size="xs" class="mr-1 align-text-bottom" /> Consulta (Solo Lectura)
           </span>
         </div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-primary dark:text-brand-gold border border-brand-primary/20 dark:border-brand-purple/40 text-xl shadow-xs">
-            🗓️
+            <ui-icon name="calendar" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
             Horarios Escolares
@@ -47,7 +47,7 @@
           title="Descargar archivo PDF oficial en formato horizontal"
         >
           <span v-if="isDownloadingPdf" class="w-4 h-4 border-2 border-amber-600 border-t-transparent rounded-full animate-spin"></span>
-          <span v-else>📥</span>
+          <span v-else><ui-icon name="download" size="sm" /></span>
           <span>{{ isDownloadingPdf ? 'Generando...' : 'Descargar PDF' }}</span>
         </button>
 
@@ -139,7 +139,7 @@
               <span class="font-mono text-[10px] text-slate-400 font-bold">({{ activeStudent.id_card }})</span>
             </div>
             <p class="text-xs text-amber-700 dark:text-brand-gold font-bold flex items-center gap-1.5 mt-0.5">
-              <span>🏫 {{ activeStudent.grade }} • Sección {{ activeStudent.section }}</span>
+              <span><ui-icon name="building" size="sm" /> {{ activeStudent.grade }} • Sección {{ activeStudent.section }}</span>
               <span>•</span>
               <span class="text-slate-500 dark:text-slate-400 font-normal">{{ activeStudent.level_name }}</span>
             </p>
@@ -162,14 +162,14 @@
             :class="viewMode === 'section' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'"
             class="px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
           >
-            <span>🏫 Por Grado / Sección</span>
+            <span><ui-icon name="building" size="xs" class="mr-1 align-text-bottom" /> Por Grado / Sección</span>
           </button>
           <button
             @click="viewMode = 'specialist'"
             :class="viewMode === 'specialist' ? 'bg-white dark:bg-[#1E293B] text-brand-primary dark:text-brand-gold font-bold shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'"
             class="px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
           >
-            <span>👨‍🏫 Por Docente Especialista</span>
+            <span><ui-icon name="user" size="xs" class="mr-1 align-text-bottom" /> Por Docente Especialista</span>
           </button>
         </div>
 
@@ -179,7 +179,7 @@
           <template v-if="viewMode === 'section'">
             <!-- Locked view for Student -->
             <div v-if="isStudent" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold">
-              <span>🎓</span>
+              <span><ui-icon name="students" size="sm" /></span>
               <span>3er Año • Sección U (Única)</span>
             </div>
 
@@ -270,7 +270,7 @@
             class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-brand-gold flex items-center justify-between shadow-xs"
           >
             <div class="flex items-center gap-2.5">
-              <span class="text-xl">{{ slot.icon }}</span>
+              <ui-icon :name="slot.icon" size="sm" class="text-slate-500 dark:text-slate-400" />
               <div>
                 <p class="text-xs font-black">{{ slot.title }}</p>
                 <p class="text-[10.5px] opacity-80 font-medium">Receso pedagógico institucional</p>
@@ -308,7 +308,7 @@
                       {{ getScheduleAt(activeMobileDay, slot.start).subject_name }}
                     </h4>
                     <p class="text-xs font-semibold opacity-90 mt-1 flex items-center gap-1.5 truncate">
-                      <span>👨‍🏫</span>
+                      <span><ui-icon name="user" size="sm" /></span>
                       <span>{{ getScheduleAt(activeMobileDay, slot.start).teacher_name || 'Profesor asignado' }}</span>
                     </p>
                   </div>
@@ -320,20 +320,20 @@
                       class="p-1.5 rounded-lg bg-white/25 hover:bg-white/40 text-xs transition-colors cursor-pointer"
                       title="Editar bloque"
                     >
-                      ✏️
+                      <ui-icon name="edit" size="sm" />
                     </button>
                     <button
                       @click="openDeleteConfirm(getScheduleAt(activeMobileDay, slot.start))"
                       class="p-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-700 dark:text-rose-300 text-xs transition-colors cursor-pointer"
                       title="Eliminar bloque"
                     >
-                      🗑️
+                      <ui-icon name="trash" size="sm" />
                     </button>
                   </div>
                 </div>
 
                 <div class="mt-2.5 pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[11px] font-bold">
-                  <span class="truncate">📍 {{ getScheduleAt(activeMobileDay, slot.start).classroom_name || 'Aula Regular' }}</span>
+                  <span class="truncate"><ui-icon name="mapPin" size="sm" /> {{ getScheduleAt(activeMobileDay, slot.start).classroom_name || 'Aula Regular' }}</span>
                   <span class="font-mono text-[10.5px]">{{ getScheduleAt(activeMobileDay, slot.start).grade }} "{{ getScheduleAt(activeMobileDay, slot.start).section }}"</span>
                 </div>
               </div>
@@ -395,7 +395,7 @@
                 </td>
                 <td colspan="5" class="p-2.5 text-center font-bold tracking-wider text-[11px]">
                   <span class="inline-flex items-center gap-2">
-                    <span>{{ slot.icon }}</span>
+                    <ui-icon :name="slot.icon" size="xs" class="text-slate-500 dark:text-slate-400" />
                     <span>{{ slot.title }}</span>
                   </span>
                 </td>
@@ -447,7 +447,7 @@
 
                       <!-- Footer with Classroom -->
                       <div class="mt-2 pt-1.5 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[10px] font-bold">
-                        <span class="truncate">📍 {{ getScheduleAt(day.id, slot.start).classroom_name || 'Aula' }}</span>
+                        <span class="truncate"><ui-icon name="mapPin" size="sm" /> {{ getScheduleAt(day.id, slot.start).classroom_name || 'Aula' }}</span>
                         <button
                           v-if="canManage"
                           @click="openEditModal(getScheduleAt(day.id, slot.start))"
@@ -506,7 +506,7 @@
       <div class="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-white/10 pb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-sm">
-            👨‍🏫
+            <ui-icon name="user" size="sm" />
           </div>
           <div>
             <h3 class="text-sm font-black text-slate-850 dark:text-white">
@@ -533,7 +533,7 @@
               {{ item.subject }}
             </p>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
-              <span>👨‍🏫</span>
+              <span><ui-icon name="user" size="sm" /></span>
               <span class="font-medium truncate">{{ item.teacher }}</span>
             </p>
           </div>
@@ -559,7 +559,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                📅
+                <ui-icon name="calendar" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
@@ -779,7 +779,7 @@
           class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
         >
           <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/50 dark:border-rose-900/40 text-rose-500 flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
-            ⚠️
+            <ui-icon name="alert" size="sm" />
           </div>
           <h3 class="text-lg font-bold font-display text-slate-900 dark:text-white">¿Eliminar Bloque de Clase?</h3>
           <p class="text-xs text-slate-500 dark:text-slate-300 mt-2 leading-relaxed">
@@ -903,13 +903,13 @@ const weekDays = [
 
 // Official Santa Luisa Schedules from docs/horarios-alumnos-2025-2026.doc
 const primariaTimeSlots = [
-  { start: '07:00', end: '07:10', isBreak: true, title: 'Acto Espiritual y Cívico (Oración e Himnos)', icon: '🇻🇪' },
+  { start: '07:00', end: '07:10', isBreak: true, title: 'Acto Espiritual y Cívico (Oración e Himnos)', icon: 'shield' },
   { start: '07:10', end: '07:55', isBreak: false, blockNum: 1 },
   { start: '07:55', end: '08:40', isBreak: false, blockNum: 2 },
-  { start: '08:40', end: '08:55', isBreak: true, title: 'D E S A Y U N O', icon: '🍎' },
+  { start: '08:40', end: '08:55', isBreak: true, title: 'D E S A Y U N O', icon: 'clock' },
   { start: '08:55', end: '09:40', isBreak: false, blockNum: 3 },
   { start: '09:40', end: '10:25', isBreak: false, blockNum: 4 },
-  { start: '10:25', end: '10:40', isBreak: true, title: 'R E C E S O', icon: '⚽' },
+  { start: '10:25', end: '10:40', isBreak: true, title: 'R E C E S O', icon: 'clock' },
   { start: '10:40', end: '11:25', isBreak: false, blockNum: 5 },
   { start: '11:25', end: '12:10', isBreak: false, blockNum: 6 }
 ]
@@ -917,15 +917,15 @@ const primariaTimeSlots = [
 const mediaTimeSlots = [
   { start: '07:00', end: '07:45', isBreak: false, blockNum: 1 },
   { start: '07:45', end: '08:30', isBreak: false, blockNum: 2 },
-  { start: '08:30', end: '08:45', isBreak: true, title: 'D E S A Y U N O', icon: '🍎' },
+  { start: '08:30', end: '08:45', isBreak: true, title: 'D E S A Y U N O', icon: 'clock' },
   { start: '08:45', end: '09:30', isBreak: false, blockNum: 3 },
   { start: '09:30', end: '10:15', isBreak: false, blockNum: 4 },
   { start: '10:15', end: '11:00', isBreak: false, blockNum: 5 },
-  { start: '11:00', end: '11:10', isBreak: true, title: 'R E C E S O', icon: '⚽' },
+  { start: '11:00', end: '11:10', isBreak: true, title: 'R E C E S O', icon: 'clock' },
   { start: '11:10', end: '11:55', isBreak: false, blockNum: 6 },
   { start: '11:55', end: '12:40', isBreak: false, blockNum: 7 },
   { start: '12:40', end: '13:25', isBreak: false, blockNum: 8 },
-  { start: '13:25', end: '14:10', isBreak: true, title: 'Almuerzo / Horario Administrativo', icon: '🥪' },
+  { start: '13:25', end: '14:10', isBreak: true, title: 'Almuerzo / Horario Administrativo', icon: 'clock' },
   { start: '15:00', end: '15:45', isBreak: false, blockNum: 9 },
   { start: '15:45', end: '16:30', isBreak: false, blockNum: 10 },
   { start: '16:30', end: '17:15', isBreak: false, blockNum: 11 },

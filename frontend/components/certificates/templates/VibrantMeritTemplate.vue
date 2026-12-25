@@ -59,7 +59,7 @@
             <!-- Colorful Badge Ribbon -->
             <div class="flex items-center justify-center gap-2 pt-0.5">
               <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-gradient-to-r from-blue-100 via-indigo-100 to-purple-100 text-indigo-900 border border-indigo-200">
-                <span class="text-amber-500">★</span> VANGUARDIA & RECONOCIMIENTO AL MÉRITO <span class="text-amber-500">★</span>
+                <span class="text-amber-500"><ui-icon name="info" size="sm" /></span> VANGUARDIA & RECONOCIMIENTO AL MÉRITO <span class="text-amber-500"><ui-icon name="info" size="sm" /></span>
               </span>
             </div>
           </div>
@@ -178,7 +178,7 @@
                 <!-- Modern Emblem Vector -->
                 <div v-else class="flex flex-col items-center justify-center text-center w-full h-full">
                   <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/40 flex items-center justify-center bg-white/20 mx-auto">
-                    <span class="text-xs">🌟</span>
+                    <span class="text-xs"><ui-icon name="star" size="sm" /></span>
                   </div>
                   <span class="text-[7px] font-black uppercase tracking-tighter text-white leading-none mt-0.5 text-center block w-full">
                     SELLO INSTITUCIONAL

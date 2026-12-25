@@ -56,19 +56,19 @@
           <!-- Clean Feature Pillars -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
             <div class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5">
-              <ui-icon name="grades" size="md" class="text-amber-400" />
+              <ui-icon name="grades" size="md" class="text-slate-300" />
               <p class="text-sm font-semibold text-white">Control de Estudios</p>
               <p class="text-xs text-slate-300 leading-relaxed">Escala vigesimal (1–20) y literal (A–E) con cálculo determinístico.</p>
             </div>
 
             <div class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5">
-              <ui-icon name="finance" size="md" class="text-emerald-400" />
+              <ui-icon name="finance" size="md" class="text-slate-300" />
               <p class="text-sm font-semibold text-white">Cobranzas y BCV</p>
               <p class="text-xs text-slate-300 leading-relaxed">Conciliación bimoneda USD/VES y desbloqueo automático de solvencia.</p>
             </div>
 
             <div class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5">
-              <ui-icon name="reports" size="md" class="text-sky-300" />
+              <ui-icon name="reports" size="md" class="text-slate-300" />
               <p class="text-sm font-semibold text-white">Reportes y Analítica</p>
               <p class="text-xs text-slate-300 leading-relaxed">Indicadores en vivo, alertas tempranas y exportación PDF, Excel y Word.</p>
             </div>
@@ -257,7 +257,7 @@
             <!-- Security Note -->
             <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
               <span class="inline-flex items-center gap-1.5">
-                <ui-icon name="shieldCheck" size="xs" class="text-emerald-600 dark:text-emerald-400" />
+                <ui-icon name="shieldCheck" size="xs" class="text-slate-300 text-slate-300" />
                 <span>Acceso gestionado por la Dirección</span>
               </span>
               <span class="tabular-nums">2026–2027</span>

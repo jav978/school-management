@@ -143,7 +143,7 @@
               </select>
             </div>
             <div v-else-if="student.attendance_status === 'excused'" class="text-xs text-sky-600 dark:text-sky-400 font-medium truncate max-w-[150px]" :title="student.excuse_reason">
-              📄 {{ student.excuse_reason || 'Justificación registrada' }}
+              <ui-icon name="fileText" size="sm" /> {{ student.excuse_reason || 'Justificación registrada' }}
             </div>
             <span v-else class="text-xs text-slate-300 dark:text-slate-600">—</span>
           </td>

@@ -5,7 +5,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-primary dark:text-brand-gold border border-brand-primary/20 dark:border-brand-purple/40 text-xl shadow-xs">
-            🏫
+            <ui-icon name="building" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
             Aulas y Espacios Escolares
@@ -138,7 +138,7 @@
 
     <div v-else-if="filteredClassrooms.length === 0" class="glass-card rounded-2xl p-12 text-center">
       <div class="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-white/5 flex items-center justify-center mx-auto text-3xl mb-3">
-        🏫
+        <ui-icon name="building" size="sm" />
       </div>
       <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">No se encontraron espacios</h3>
       <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Prueba a cambiar los filtros o agrega una nueva aula con el botón superior.</p>
@@ -169,14 +169,14 @@
             {{ room.name }}
           </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
-            <span>📍 {{ room.building || 'Edificio Principal' }}</span>
+            <span><ui-icon name="mapPin" size="sm" /> {{ room.building || 'Edificio Principal' }}</span>
             <span v-if="room.floor !== null && room.floor !== undefined">• Piso {{ room.floor }}</span>
           </p>
 
           <!-- Capacity & Type Chips -->
           <div class="flex items-center gap-2 mt-4 text-xs font-semibold">
             <span class="px-2.5 py-1 bg-slate-100 dark:bg-white/10 rounded-lg text-slate-700 dark:text-slate-300">
-              👥 {{ room.capacity }} pupitres/puestos
+              <ui-icon name="teachers" size="sm" /> {{ room.capacity }} pupitres/puestos
             </span>
             <span class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-300 border border-sky-200/50 dark:border-sky-800/40 rounded-lg capitalize">
               {{ formatType(room.type) }}
@@ -231,7 +231,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                🏫
+                <ui-icon name="building" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
@@ -458,14 +458,14 @@
       >
         <div class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up">
           <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-brand-gold flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
-            ⚠️
+            <ui-icon name="alert" size="sm" />
           </div>
           <h3 class="text-lg font-bold font-display text-slate-900 dark:text-white">¿Eliminar Espacio Escolar?</h3>
           <p class="text-xs text-slate-500 dark:text-slate-300 mt-2 leading-relaxed">
             Se retirará el espacio <strong class="text-slate-900 dark:text-white">{{ roomToDelete?.name }}</strong> ({{ roomToDelete?.room_number }}).
           </p>
           <div class="mt-3 p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 text-left">
-            ℹ️ <strong>Nota Institucional:</strong> Los registros de horarios y planificaciones asociadas mantendrán la referencia histórica.
+            <ui-icon name="info" size="sm" /> <strong>Nota Institucional:</strong> Los registros de horarios y planificaciones asociadas mantendrán la referencia histórica.
           </div>
           <div class="flex items-center justify-center gap-3 mt-6">
             <button 

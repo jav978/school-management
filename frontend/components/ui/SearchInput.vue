@@ -1,7 +1,7 @@
 <template>
   <div class="relative">
-    <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-      🔍
+    <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+      <ui-icon name="search" size="sm" />
     </span>
     <input
       :value="modelValue"

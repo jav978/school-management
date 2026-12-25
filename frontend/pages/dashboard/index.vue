@@ -11,10 +11,10 @@
           <span v-if="stats?.academic_context?.academic_year" class="font-medium text-slate-700 dark:text-slate-300">
             Año escolar {{ stats.academic_context.academic_year.name }}
           </span>
-          <span v-if="stats?.academic_context?.term" class="px-2 py-0.5 rounded-md bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-medium">
+          <span v-if="stats?.academic_context?.term" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium">
             {{ stats.academic_context.term.name }}
           </span>
-          <span v-if="stats?.academic_context?.exchange_rate" class="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+          <span v-if="isAdminOrStaff && stats?.academic_context?.exchange_rate" class="text-xs tabular-nums text-slate-500 dark:text-slate-400">
             Tasa BCV: Bs. {{ stats.academic_context.exchange_rate.rate.toFixed(2) }}
           </span>
         </p>
@@ -31,12 +31,20 @@
           <span>Actualizar</span>
         </button>
         <NuxtLink
-          v-if="isAdminOrCoord"
+          v-if="isAdminOrStaff"
           to="/students/enrollment-form"
           class="btn-primary"
         >
           <ui-icon name="plus" size="sm" />
           <span>Nueva inscripción</span>
+        </NuxtLink>
+        <NuxtLink
+          v-else-if="isTeacher"
+          to="/planning"
+          class="btn-primary"
+        >
+          <ui-icon name="planning" size="sm" />
+          <span>Planificación</span>
         </NuxtLink>
       </div>
     </div>
@@ -53,16 +61,247 @@
 
     <!-- Loading Skeleton -->
     <div v-if="loading && !stats" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-      <div v-for="i in 4" :key="i" class="surface-card p-5 animate-pulse space-y-3">
+      <div v-for="i in 4" :key="i" class="surface-card p-5 space-y-3">
         <div class="h-3.5 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
         <div class="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
         <div class="h-3 w-36 bg-slate-100 dark:bg-slate-800/70 rounded" />
       </div>
     </div>
 
-    <!-- ADMIN / COORDINATOR / CONTROL DE ESTUDIOS / TEACHER VIEW -->
-    <template v-else-if="stats && !isStudentOrParent">
-      <!-- KPI Strip (Pure numbers, tabular-nums, no clutter) -->
+    <!-- =================================================================== -->
+    <!-- 1. TEACHER DEDICATED ACADEMIC DASHBOARD (ZERO finance, ZERO HR)     -->
+    <!-- =================================================================== -->
+    <template v-else-if="stats && isTeacher">
+      <section aria-label="Indicadores docentes" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <NuxtLink to="/subjects" class="surface-card glass-card-hover p-5 block">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-sm font-medium">Mis materias y secciones</span>
+            <ui-icon name="subjects" size="md" />
+          </div>
+          <p class="mt-2.5 text-3xl font-semibold font-display text-slate-900 dark:text-slate-50 tabular-nums">
+            {{ stats.kpis.subjects_total }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {{ stats.kpis.classes_total }} secciones · {{ stats.kpis.students_total }} estudiantes
+          </p>
+        </NuxtLink>
+
+        <NuxtLink to="/planning" class="surface-card glass-card-hover p-5 block">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-sm font-medium">Planificaciones del lapso</span>
+            <ui-icon name="planning" size="md" />
+          </div>
+          <p class="mt-2.5 text-3xl font-semibold font-display text-slate-900 dark:text-slate-50 tabular-nums">
+            {{ stats.kpis.plannings_total }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            Escala dual MPPE (1–20 y C / P / I)
+          </p>
+        </NuxtLink>
+
+        <NuxtLink to="/assignments" class="surface-card glass-card-hover p-5 block">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-sm font-medium">Entregas por calificar</span>
+            <ui-icon name="assignments" size="md" />
+          </div>
+          <p class="mt-2.5 text-3xl font-semibold font-display text-slate-900 dark:text-slate-50 tabular-nums">
+            {{ stats.kpis.pending_submissions_total }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {{ stats.kpis.assignments_total }} tareas activas en el lapso
+          </p>
+        </NuxtLink>
+
+        <NuxtLink to="/exams" class="surface-card glass-card-hover p-5 block">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-sm font-medium">Exámenes y asistencia</span>
+            <ui-icon name="exams" size="md" />
+          </div>
+          <p class="mt-2.5 text-3xl font-semibold font-display text-slate-900 dark:text-slate-50 tabular-nums">
+            {{ stats.kpis.exams_total }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            Asistencia en mis clases: {{ stats.kpis.attendance_rate }}%
+          </p>
+        </NuxtLink>
+      </section>
+
+      <!-- Assigned Subjects & Dual Grading Mode Overview -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-8 surface-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
+                Mis cursos y avance de ponderaciones
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Asignaciones activas para el lapso en curso con su escala oficial MPPE
+              </p>
+            </div>
+            <NuxtLink to="/grades" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+              <span>Ir a calificaciones</span>
+              <ui-icon name="arrowRight" size="xs" />
+            </NuxtLink>
+          </div>
+
+          <ui-empty-state
+            v-if="!stats.teacher_summary?.assigned_classes?.length"
+            icon="subjects"
+            title="Sin secciones asignadas"
+            message="Solicita a Control de Estudios la asignación de tus materias y secciones del lapso."
+          />
+
+          <div v-else class="divide-y divide-slate-200 dark:divide-slate-800">
+            <div
+              v-for="cls in stats.teacher_summary.assigned_classes"
+              :key="cls.id"
+              class="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    {{ cls.subject_name }}
+                  </p>
+                  <span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    {{ cls.class_name }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300">
+                    {{ cls.grading_mode === 'qualitative' ? 'Cualitativa · C / P / I' : 'Cuantitativa · 1–20' }}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  {{ cls.students_count }} estudiantes · {{ cls.hours_week || 4 }} h/semana
+                  <span v-if="cls.grading_mode === 'quantitative'">
+                    · Ponderación cargada: {{ cls.assigned_weight_percent }}% / 100%
+                  </span>
+                </p>
+              </div>
+
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <NuxtLink to="/planning" class="btn-secondary py-1.5 px-3 text-xs">
+                  Planificar
+                </NuxtLink>
+                <NuxtLink to="/assignments" class="btn-secondary py-1.5 px-3 text-xs">
+                  Tareas
+                </NuxtLink>
+                <NuxtLink to="/grades" class="btn-primary py-1.5 px-3 text-xs">
+                  Calificar
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Teacher Quick Actions & Attendance -->
+        <section class="lg:col-span-4 surface-card p-5 space-y-5">
+          <div>
+            <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
+              Accesos académicos
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Herramientas directas del docente
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <NuxtLink to="/planning" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="planning" size="sm" />
+                <span>Plan de evaluación y ponderaciones</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/assignments" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="assignments" size="sm" />
+                <span>Tareas y entregas estudiantiles</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/exams" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="exams" size="sm" />
+                <span>Generador de exámenes</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+            <NuxtLink to="/grades" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+              <span class="inline-flex items-center gap-2.5">
+                <ui-icon name="grades" size="sm" />
+                <span>Registro dual (1–20 y C / P / I)</span>
+              </span>
+              <ui-icon name="chevronRight" size="xs" />
+            </NuxtLink>
+          </div>
+        </section>
+      </div>
+
+      <!-- Announcements & Upcoming Teacher Exams -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section class="surface-card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
+              Próximos exámenes en mis clases
+            </h2>
+            <NuxtLink to="/exams" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline">
+              Ver exámenes
+            </NuxtLink>
+          </div>
+          <ui-empty-state
+            v-if="!stats.upcoming_exams?.length"
+            icon="exams"
+            title="Sin exámenes programados"
+            message="Crea evaluaciones desde el Generador de Exámenes."
+          />
+          <ul v-else class="divide-y divide-slate-200 dark:divide-slate-800">
+            <li v-for="ex in stats.upcoming_exams" :key="ex.id" class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <p class="font-medium text-slate-900 dark:text-slate-100 truncate">{{ ex.title }}</p>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5">
+                  {{ ex.subject_name || 'Materia' }} · {{ ex.class_name || 'Sección' }}
+                </p>
+              </div>
+              <span class="text-slate-500 dark:text-slate-300 tabular-nums flex-shrink-0">{{ formatDate(ex.exam_date) }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="surface-card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
+              Circulares y avisos recientes
+            </h2>
+            <NuxtLink to="/communication" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline">
+              Ver avisos
+            </NuxtLink>
+          </div>
+          <ui-empty-state
+            v-if="!stats.announcements?.length"
+            icon="communication"
+            title="Sin circulares publicadas"
+            message="Los avisos institucionales de la Dirección aparecerán aquí."
+          />
+          <ul v-else class="divide-y divide-slate-200 dark:divide-slate-800">
+            <li v-for="ann in stats.announcements" :key="ann.id" class="py-3 first:pt-0 last:pb-0">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900 dark:text-slate-100">{{ ann.title }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ ann.body }}</p>
+                </div>
+                <span class="text-xs text-slate-400 tabular-nums flex-shrink-0">
+                  {{ formatDate(ann.published_at || ann.created_at) }}
+                </span>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </template>
+
+    <!-- =================================================================== -->
+    <!-- 2. ADMIN / COORDINATOR / CONTROL DE ESTUDIOS / STAFF FULL VIEW      -->
+    <!-- =================================================================== -->
+    <template v-else-if="stats && isAdminOrStaff">
       <section aria-label="Indicadores principales" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <NuxtLink to="/students" class="surface-card glass-card-hover p-5 block">
           <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
@@ -117,9 +356,7 @@
         </NuxtLink>
       </section>
 
-      <!-- Main Visual Moment + Demographic & Attendance Breakdown (Asymmetric 8/4 grid) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Primary Chart: Responsive SVG Monthly Financial Collections -->
         <div class="lg:col-span-8 flex flex-col gap-3">
           <ui-chart
             title="Flujo mensual de recaudación (USD)"
@@ -139,7 +376,6 @@
           </div>
         </div>
 
-        <!-- Secondary Panel: Demographics & Attendance Bars -->
         <section class="lg:col-span-4 surface-card p-5 space-y-5">
           <div>
             <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
@@ -171,7 +407,7 @@
                 </span>
               </div>
               <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                <div class="h-full bg-amber-600 dark:bg-amber-500 rounded-full" :style="{ width: `${pct(stats.demographics.male, stats.kpis.students_total)}%` }" />
+                <div class="h-full bg-slate-500 dark:bg-slate-400 rounded-full" :style="{ width: `${pct(stats.demographics.male, stats.kpis.students_total)}%` }" />
               </div>
             </div>
           </div>
@@ -200,12 +436,9 @@
         </section>
       </div>
 
-      <!-- Gemini API Copilot & Early-Warning Alerts -->
       <analytics-ai-copilot-card />
 
-      <!-- Operational Feed: Announcements & Upcoming Exams / Recent Audit -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- Real Announcements -->
         <section class="surface-card p-5">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
@@ -238,62 +471,40 @@
           </ul>
         </section>
 
-        <!-- Real Recent Audit / Upcoming Exams -->
         <section class="surface-card p-5">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
-              {{ isAdminOrCoord ? 'Actividad reciente de auditoría' : 'Próximas evaluaciones' }}
+              Actividad reciente de auditoría
             </h2>
-            <NuxtLink
-              :to="isAdminOrCoord ? '/audit-logs' : '/exams'"
-              class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline"
-            >
+            <NuxtLink to="/audit-logs" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline">
               Ver historial
             </NuxtLink>
           </div>
 
-          <template v-if="isAdminOrCoord">
-            <ui-empty-state
-              v-if="!stats.recent_audit?.length"
-              icon="audit"
-              title="Sin eventos recientes"
-              message="Los cambios en calificaciones, pagos, estudiantes y respaldos aparecerán aquí."
-            />
-            <ul v-else class="divide-y divide-slate-200 dark:divide-slate-800">
-              <li v-for="log in stats.recent_audit" :key="log.id" class="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3 text-xs">
-                <div class="min-w-0">
-                  <p class="font-medium text-slate-900 dark:text-slate-100">
-                    {{ log.action }} · <span class="font-mono text-slate-600 dark:text-slate-300">{{ log.table_name }}</span>
-                  </p>
-                  <p class="text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ log.notes || log.email }}</p>
-                </div>
-                <span class="text-slate-400 tabular-nums flex-shrink-0">{{ formatDate(log.occurred_at) }}</span>
-              </li>
-            </ul>
-          </template>
-
-          <template v-else>
-            <ui-empty-state
-              v-if="!stats.upcoming_exams?.length"
-              icon="exams"
-              title="Sin evaluaciones programadas"
-              message="Crea evaluaciones desde el módulo de Exámenes."
-            />
-            <ul v-else class="divide-y divide-slate-200 dark:divide-slate-800">
-              <li v-for="ex in stats.upcoming_exams" :key="ex.id" class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-xs">
-                <div class="min-w-0">
-                  <p class="font-medium text-slate-900 dark:text-slate-100 truncate">{{ ex.title }}</p>
-                  <p class="text-slate-500 dark:text-slate-400 mt-0.5">Puntaje máximo: {{ ex.total_marks }}</p>
-                </div>
-                <span class="text-slate-500 dark:text-slate-300 tabular-nums flex-shrink-0">{{ formatDate(ex.exam_date) }}</span>
-              </li>
-            </ul>
-          </template>
+          <ui-empty-state
+            v-if="!stats.recent_audit?.length"
+            icon="audit"
+            title="Sin eventos recientes"
+            message="Los cambios en calificaciones, pagos, estudiantes y respaldos aparecerán aquí."
+          />
+          <ul v-else class="divide-y divide-slate-200 dark:divide-slate-800">
+            <li v-for="log in stats.recent_audit" :key="log.id" class="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <p class="font-medium text-slate-900 dark:text-slate-100">
+                  {{ log.action }} · <span class="font-mono text-slate-600 dark:text-slate-300">{{ log.table_name }}</span>
+                </p>
+                <p class="text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ log.notes || log.email }}</p>
+              </div>
+              <span class="text-slate-400 tabular-nums flex-shrink-0">{{ formatDate(log.occurred_at) }}</span>
+            </li>
+          </ul>
         </section>
       </div>
     </template>
 
-    <!-- STUDENT / PARENT PERSONALIZED VIEW (100% REAL DATA) -->
+    <!-- =================================================================== -->
+    <!-- 3. STUDENT / PARENT PERSONALIZED VIEW                               -->
+    <!-- =================================================================== -->
     <template v-else-if="stats && isStudentOrParent">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="surface-card p-5">
@@ -308,10 +519,16 @@
             {{ stats.personal?.recent_grades?.length || 0 }}
           </p>
         </div>
-        <div class="surface-card p-5">
+        <div v-if="currentRole === 'parent'" class="surface-card p-5">
           <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Cuotas pendientes</p>
           <p class="mt-2 text-3xl font-semibold font-display tabular-nums text-slate-900 dark:text-slate-50">
             {{ pendingPersonalFees }}
+          </p>
+        </div>
+        <div v-else class="surface-card p-5">
+          <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Próximos exámenes</p>
+          <p class="mt-2 text-3xl font-semibold font-display tabular-nums text-slate-900 dark:text-slate-50">
+            {{ stats.upcoming_exams?.length || 0 }}
           </p>
         </div>
       </div>
@@ -334,7 +551,10 @@
                 <p class="font-medium text-slate-900 dark:text-slate-100">{{ g.exam_title || 'Evaluación' }}</p>
                 <p class="text-xs text-slate-500">{{ formatDate(g.exam_date) }}</p>
               </div>
-              <span class="font-semibold tabular-nums text-blue-900 dark:text-blue-400">
+              <span v-if="g.grading_mode === 'qualitative'" class="font-semibold text-blue-900 dark:text-blue-400 text-xs">
+                {{ formatQualitative(g.qualitative_code) }} · Literal {{ g.mppe_literal || g.grade_letter }}
+              </span>
+              <span v-else class="font-semibold tabular-nums text-blue-900 dark:text-blue-400">
                 {{ g.marks_obtained }} / {{ g.total_marks }}
               </span>
             </li>
@@ -384,7 +604,8 @@ const loadError = ref('')
 const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || '')
-const isAdminOrCoord = computed(() => ['admin', 'coordinator', 'control_estudio'].includes(currentRole.value))
+const isTeacher = computed(() => currentRole.value === 'teacher')
+const isAdminOrStaff = computed(() => ['admin', 'coordinator', 'control_estudio', 'staff'].includes(currentRole.value))
 const isStudentOrParent = computed(() => ['student', 'parent'].includes(currentRole.value))
 
 const pageTitle = computed(() => {
@@ -413,10 +634,11 @@ const pendingPersonalFees = computed(() => {
   return fees.filter((f: any) => ['pending', 'overdue', 'partial'].includes(f.status)).length
 })
 
-const barHeight = (val: number) => {
-  const n = Number(val || 0)
-  if (n <= 0) return '3px'
-  return `${Math.max(8, Math.round((n / maxMonthlyVal.value) * 100))}%`
+const formatQualitative = (code?: string) => {
+  if (code === 'C') return 'C · Consolidado'
+  if (code === 'P') return 'P · En Proceso'
+  if (code === 'I') return 'I · Iniciado'
+  return code || '—'
 }
 
 const pct = (part: number, total: number) => {

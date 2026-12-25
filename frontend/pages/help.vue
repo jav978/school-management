@@ -31,15 +31,15 @@
         <ui-card title="Recursos">
           <div class="space-y-3">
             <a href="#" class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <span class="mr-3">📖</span>
+              <span class="mr-3"><ui-icon name="book" size="sm" /></span>
               <span>Manual de Usuario</span>
             </a>
             <a href="#" class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <span class="mr-3">🎥</span>
+              <span class="mr-3"><ui-icon name="eye" size="sm" /></span>
               <span>Tutoriales en Video</span>
             </a>
             <a href="#" class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <span class="mr-3">📧</span>
+              <span class="mr-3"><ui-icon name="mail" size="sm" /></span>
               <span>Email: soporte@schoolms.com</span>
             </a>
           </div>

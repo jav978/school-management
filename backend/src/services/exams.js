@@ -1,6 +1,7 @@
 const { KnexService } = require('@feathersjs/knex')
 const crypto = require('crypto')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { resolveTeacherId } = require('../lib/teacher-scope')
 
 class ExamsService extends KnexService {
   async find(params) {
@@ -10,6 +11,7 @@ class ExamsService extends KnexService {
     let knexQuery = db('school.exams as e')
       .leftJoin('school.class_subjects as cs', 'e.class_subject_id', 'cs.id')
       .leftJoin('school.classes as cl', 'cs.class_id', 'cl.id')
+      .leftJoin('school.grades as g', 'cl.grade_id', 'g.id')
       .leftJoin('school.subjects as sub', 'cs.subject_id', 'sub.id')
       .leftJoin('school.teachers as t', 'cs.teacher_id', 't.id')
       .leftJoin('school.terms as term', 'e.term_id', 'term.id')
@@ -18,6 +20,9 @@ class ExamsService extends KnexService {
         'e.*',
         'cl.name as class_name',
         'cl.id as class_id',
+        'g.name as grade_name',
+        'g.education_level',
+        'g.grading_mode',
         'sub.name as subject_name',
         'sub.code as subject_code',
         'sub.color_hex as subject_color',
@@ -26,8 +31,16 @@ class ExamsService extends KnexService {
         't.last_name as teacher_last_name'
       )
 
+    if (params?.user?.role === 'teacher') {
+      const teacherId = await resolveTeacherId(db, params.user)
+      knexQuery = knexQuery.where('cs.teacher_id', teacherId || -1)
+    }
+
     if (query.class_id) {
       knexQuery = knexQuery.where('cs.class_id', query.class_id)
+    }
+    if (query.class_subject_id) {
+      knexQuery = knexQuery.where('e.class_subject_id', query.class_subject_id)
     }
     if (query.term_id) {
       knexQuery = knexQuery.where('e.term_id', query.term_id)

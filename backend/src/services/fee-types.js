@@ -53,6 +53,8 @@ module.exports = function (app) {
   app.service('fee-types').hooks({
     before: {
       all: [authenticateHook],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'staff', 'parent')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'staff', 'parent')],
       create: [restrictToRoles('admin', 'coordinator'), validateZod(feeTypeSchema)],
       patch: [restrictToRoles('admin', 'coordinator'), validateZod(feeTypeSchema), capturePreviousState('fee_types')],
       remove: [restrictToRoles('admin'), capturePreviousState('fee_types')]

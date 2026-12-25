@@ -153,7 +153,7 @@
             :key="idx"
             class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300"
           >
-            <ui-icon name="chevronRight" size="xs" class="mt-0.5 text-blue-900 dark:text-blue-400 flex-shrink-0" />
+            <ui-icon name="chevronRight" size="xs" class="mt-0.5 text-slate-500 dark:text-slate-400 flex-shrink-0" />
             <span>{{ rec }}</span>
           </li>
         </ul>

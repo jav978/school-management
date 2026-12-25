@@ -6,7 +6,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-primary dark:text-brand-gold border border-brand-primary/20 dark:border-brand-purple/40 text-xl shadow-xs">
-            💰
+            <ui-icon name="finance" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
             Finanzas y Tesorería
@@ -281,7 +281,7 @@
                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-orange-50 dark:bg-slate-800 dark:hover:bg-orange-950/30 text-slate-700 hover:text-orange-600 dark:text-slate-300 dark:hover:text-orange-400 text-xs font-bold transition-all border border-slate-200/80 dark:border-white/10 group cursor-pointer"
                   title="Ver comprobante adjunto"
                 >
-                  <span class="text-sm group-hover:scale-110 transition-transform">📄</span>
+                  <span class="text-sm group-hover:scale-110 transition-transform"><ui-icon name="fileText" size="sm" /></span>
                   <span>Ver Recibo</span>
                 </button>
                 <span v-else class="text-[11px] text-slate-400 italic">
@@ -409,7 +409,7 @@
               class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-orange-950/40 hover:text-orange-600 text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
               title="Ver comprobante"
             >
-              <span>📄</span>
+              <span><ui-icon name="fileText" size="sm" /></span>
               <span>Recibo</span>
             </button>
             <button
@@ -460,7 +460,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                💰
+                <ui-icon name="finance" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
@@ -691,7 +691,7 @@
                       @click="previewReceiptFull(form.receipt_image_url)"
                     />
                     <div v-else class="w-full h-full flex flex-col items-center justify-center text-rose-500">
-                      <span class="text-xl">📄</span>
+                      <span class="text-xl"><ui-icon name="fileText" size="sm" /></span>
                       <span class="text-[9px] font-bold uppercase">PDF</span>
                     </div>
                   </div>
@@ -846,7 +846,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                📄
+                <ui-icon name="fileText" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
@@ -916,7 +916,7 @@
                 />
               </template>
               <div v-else class="text-center py-10 px-4 text-white">
-                <span class="text-5xl block mb-3">📑</span>
+                <span class="text-5xl block mb-3"><ui-icon name="planning" size="sm" /></span>
                 <p class="text-sm font-bold">Documento Adjunto (PDF o Archivo Externo)</p>
                 <a 
                   :href="selectedReceiptPayment?.receipt_image_url" 
@@ -940,7 +940,7 @@
               download 
               class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors flex items-center gap-1.5"
             >
-              <span>📥</span>
+              <span><ui-icon name="download" size="sm" /></span>
               <span>Descargar Comprobante</span>
             </a>
 

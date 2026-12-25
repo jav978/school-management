@@ -6,7 +6,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-primary dark:text-brand-gold border border-brand-primary/20 dark:border-brand-purple/40 text-xl shadow-xs">
-            👨‍👩‍👧
+            <ui-icon name="user" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
             Padres y Representantes Legales
@@ -170,7 +170,7 @@
     <!-- Empty State -->
     <div v-else-if="filteredParents.length === 0" class="glass-card rounded-2xl p-12 text-center">
       <div class="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-white/5 flex items-center justify-center mx-auto text-3xl mb-3">
-        👨‍👩‍👧
+        <ui-icon name="user" size="sm" />
       </div>
       <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">No se encontraron representantes</h3>
       <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
@@ -435,7 +435,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                👨‍👩‍👧
+                <ui-icon name="user" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
@@ -475,13 +475,13 @@
                         Cédula / Documento de Identidad *
                       </label>
                       <span v-if="form.id_type === 'V'" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                        🇻🇪 Venezolano (&lt; 80M)
+                        <ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Venezolano (&lt; 80M)
                       </span>
                       <span v-else-if="form.id_type === 'E'" class="text-[10px] font-bold text-amber-600 dark:text-brand-gold bg-amber-500/10 px-2 py-0.5 rounded-md">
-                        🌐 Extranjero (&ge; 80M)
+                        <ui-icon name="globe" size="xs" class="mr-1 align-text-bottom" /> Extranjero (&ge; 80M)
                       </span>
                       <span v-else class="text-[10px] font-bold text-purple-600 dark:text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-md">
-                        🛂 Pasaporte
+                        <ui-icon name="idcards" size="xs" class="mr-1 align-text-bottom" /> Pasaporte
                       </span>
                     </div>
 
@@ -750,7 +750,7 @@
       >
         <div class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up">
           <div class="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/50 dark:border-rose-900/40 text-rose-500 flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
-            ⚠️
+            <ui-icon name="alert" size="sm" />
           </div>
           <h3 class="text-lg font-bold font-display text-slate-900 dark:text-white">
             ¿Eliminar a este representante?
@@ -759,7 +759,7 @@
             Se dará de baja a <strong class="text-slate-900 dark:text-white">{{ parentToDelete?.first_name }} {{ parentToDelete?.last_name }}</strong> ({{ parentToDelete?.national_id }}).
           </p>
           <div class="mt-3 p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 text-left">
-            ℹ️ <strong>Nota Institucional:</strong> Los expedientes de los estudiantes asociados permanecerán intactos en el sistema.
+            <ui-icon name="info" size="sm" /> <strong>Nota Institucional:</strong> Los expedientes de los estudiantes asociados permanecerán intactos en el sistema.
           </div>
           <div class="flex items-center justify-center gap-3 mt-6">
             <button

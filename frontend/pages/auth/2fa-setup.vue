@@ -69,7 +69,7 @@
       <!-- Enrollment Setup Steps -->
       <div v-else class="space-y-5">
         <div v-if="initializing" class="py-10 flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400 text-sm">
-          <ui-icon name="loader" size="lg" class="animate-spin text-blue-900 dark:text-blue-400" />
+          <ui-icon name="loader" size="lg" class="animate-spin text-slate-500 dark:text-slate-400" />
           <span>Generando enlace seguro de vinculación...</span>
         </div>
 
@@ -143,7 +143,7 @@
 
           <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-2">
-              <ui-icon name="loader" size="xs" class="animate-spin text-blue-900 dark:text-blue-400" />
+              <ui-icon name="loader" size="xs" class="animate-spin text-slate-500 dark:text-slate-400" />
               <span>Esperando confirmación desde Telegram...</span>
             </span>
             <button

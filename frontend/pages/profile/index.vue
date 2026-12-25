@@ -83,7 +83,7 @@
               :key="child.id"
               class="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800"
             >
-              <ui-icon name="students" size="md" class="text-blue-900 dark:text-blue-400" />
+              <ui-icon name="students" size="md" class="text-slate-500 dark:text-slate-400" />
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">{{ child.first_name }} {{ child.last_name }}</p>
                 <p class="text-xs text-slate-500 dark:text-slate-400">{{ child.student_code || 'Estudiante regular' }}</p>
@@ -135,7 +135,7 @@
           <!-- Linked Telegram View -->
           <div v-if="twoFactor.telegram_linked" class="p-4 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex items-center gap-3">
-              <ui-icon name="telegram" size="md" class="text-emerald-700 dark:text-emerald-400" />
+              <ui-icon name="telegram" size="md" class="text-slate-500 dark:text-slate-400" />
               <div>
                 <p class="text-sm font-medium text-emerald-900 dark:text-emerald-200">
                   Telegram vinculado {{ twoFactor.telegram_username ? `(${twoFactor.telegram_username})` : '' }}

@@ -186,7 +186,7 @@
                 <!-- Embossed Golden Medal Vector -->
                 <div v-else class="flex flex-col items-center justify-center text-center w-full h-full">
                   <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-amber-800/40 flex items-center justify-center bg-amber-600/10 mx-auto">
-                    <span class="text-xs">🏆</span>
+                    <span class="text-xs"><ui-icon name="certificates" size="sm" /></span>
                   </div>
                   <span class="text-[7.5px] font-black uppercase tracking-tighter text-[#78350F] leading-none mt-0.5 text-center block w-full">
                     SELLO DORADO

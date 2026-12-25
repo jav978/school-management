@@ -128,7 +128,7 @@
             for="sql-file-input"
             class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-900 dark:hover:border-blue-500 rounded-xl p-6 text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-2 bg-slate-50/70 dark:bg-slate-900/40"
           >
-            <ui-icon name="fileText" size="xl" class="text-blue-900 dark:text-blue-400" />
+            <ui-icon name="fileText" size="xl" class="text-slate-500 dark:text-slate-400" />
             <span class="text-sm font-medium text-slate-800 dark:text-slate-200">
               {{ uploadedFilename || 'Seleccionar script SQL desde tu equipo' }}
             </span>
@@ -184,7 +184,7 @@
 
           <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span class="text-xs text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
-              <ui-icon name="shield" size="xs" class="text-emerald-600 dark:text-emerald-400" />
+              <ui-icon name="shield" size="xs" class="text-slate-500 dark:text-slate-400" />
               <span>Solo lectura en este paso: no modifica la base de datos</span>
             </span>
 
@@ -265,7 +265,7 @@
 
       <!-- Empty tables notice -->
       <div v-if="editableTables.length === 0" class="surface-card p-8 text-center space-y-2">
-        <ui-icon name="alertCircle" size="xl" class="text-amber-600 mx-auto" />
+        <ui-icon name="alertCircle" size="xl" class="text-slate-500 mx-auto" />
         <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">
           No se detectaron sentencias INSERT ni bloques COPY con datos
         </p>

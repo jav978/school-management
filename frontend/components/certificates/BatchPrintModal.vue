@@ -11,7 +11,7 @@
         <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-slate-50/70 dark:bg-white/5">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
-              <span class="text-xl">🎓</span>
+              <span class="text-xl"><ui-icon name="students" size="sm" /></span>
             </div>
             <div>
               <h2 class="text-lg font-black text-slate-850 dark:text-white tracking-tight">
@@ -53,7 +53,7 @@
                     : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
                 ]"
               >
-                <span class="text-xl">🎒</span>
+                <span class="text-xl"><ui-icon name="supplies" size="sm" /></span>
                 <span class="font-black text-xs">Estudiantes</span>
                 <span class="text-[10px] opacity-75">Filtrado por notas (17.50 a 20)</span>
               </button>
@@ -69,7 +69,7 @@
                     : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
                 ]"
               >
-                <span class="text-xl">👩‍🏫</span>
+                <span class="text-xl"><ui-icon name="user" size="sm" /></span>
                 <span class="font-black text-xs">Personal Docente</span>
                 <span class="text-[10px] opacity-75">Mérito y trayectoria educativa</span>
               </button>
@@ -85,7 +85,7 @@
                     : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
                 ]"
               >
-                <span class="text-xl">💼</span>
+                <span class="text-xl"><ui-icon name="staff" size="sm" /></span>
                 <span class="font-black text-xs">Personal y Obrero</span>
                 <span class="text-[10px] opacity-75">Compromiso institucional</span>
               </button>
@@ -96,7 +96,7 @@
           <div v-if="recipientType === 'estudiante'" class="bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <span class="text-amber-600 dark:text-amber-400 font-bold">🎯 Filtro de Promedio Académico (Escala 0 a 20 pts):</span>
+                <span class="text-amber-600 dark:text-amber-400 font-bold"><ui-icon name="compass" size="xs" class="mr-1 align-text-bottom" /> Filtro de Promedio Académico (Escala 0 a 20 pts):</span>
               </div>
               <span class="text-[11px] font-mono font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 rounded-full">
                 Rango: {{ minGrade.toFixed(2) }} - {{ maxGrade.toFixed(2) }} pts
@@ -166,7 +166,7 @@
                 ]"
               >
                 <div class="flex items-center justify-between">
-                  <span class="text-base">🏛️ Clásico Ceremonial</span>
+                  <span class="text-base"><ui-icon name="building" size="xs" class="mr-1 align-text-bottom" /> Clásico Ceremonial</span>
                   <span v-if="selectedTemplate === 'classic'" class="text-indigo-600 font-bold">✓</span>
                 </div>
                 <p class="text-[10.5px] opacity-80 leading-tight">Doble filete vicenciano, esquineros geométricos nítidos y sello centrado.</p>
@@ -184,7 +184,7 @@
                 ]"
               >
                 <div class="flex items-center justify-between">
-                  <span class="text-base">👑 Excelencia Dorada</span>
+                  <span class="text-base"><ui-icon name="certificates" size="xs" class="mr-1 align-text-bottom" /> Excelencia Dorada</span>
                   <span v-if="selectedTemplate === 'modern_gold'" class="text-amber-600 font-bold">✓</span>
                 </div>
                 <p class="text-[10.5px] opacity-80 leading-tight">Marco barroco dorado, laureles de honor y filete verde esmeralda.</p>
@@ -202,7 +202,7 @@
                 ]"
               >
                 <div class="flex items-center justify-between">
-                  <span class="text-base">🌟 Vanguardia Colorida</span>
+                  <span class="text-base"><ui-icon name="star" size="xs" class="mr-1 align-text-bottom" /> Vanguardia Colorida</span>
                   <span v-if="selectedTemplate === 'vibrant_merit'" class="text-purple-600 font-bold">✓</span>
                 </div>
                 <p class="text-[10.5px] opacity-80 leading-tight">Paleta festiva en zafiro y oro, diseño contemporáneo para premiaciones.</p>
@@ -367,8 +367,8 @@
               @click="handleGenerateBatch"
               class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-xl shadow-md shadow-amber-500/25 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
-              <span v-if="generating" class="inline-block animate-spin">⏳</span>
-              <span v-else>🖨️</span>
+              <span v-if="generating" class="inline-block animate-spin"><ui-icon name="clock" size="sm" /></span>
+              <span v-else><ui-icon name="print" size="sm" /></span>
               <span>Generar e Imprimir Lote ({{ selectedCandidates.length }})</span>
             </button>
           </div>

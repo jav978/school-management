@@ -5,7 +5,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40">
-            <span class="text-xl">🏆</span>
+            <span class="text-xl"><ui-icon name="certificates" size="sm" /></span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-850 dark:text-white tracking-tight">
             Certificados y Diplomas de Honor
@@ -26,7 +26,7 @@
           class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold py-2.5 px-4 rounded-2xl text-xs sm:text-sm shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
           title="Emitir diplomas en lote filtrando por notas (17.50 a 20)"
         >
-          <span>🎯 Emisión por Lote (Notas)</span>
+          <span><ui-icon name="compass" size="xs" class="mr-1 align-text-bottom" /> Emisión por Lote (Notas)</span>
         </button>
 
         <!-- Emitir Individual Button -->
@@ -50,7 +50,7 @@
           class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 rounded-2xl text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
           title="Personalizar textos, orlas y sellos"
         >
-          <span>⚙️ Personalizar</span>
+          <span><ui-icon name="settings" size="xs" class="mr-1 align-text-bottom" /> Personalizar</span>
         </button>
 
         <!-- Imprimir Button -->
@@ -61,7 +61,7 @@
           class="px-3.5 py-2.5 bg-slate-850 hover:bg-slate-950 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
           title="Imprimir en Formato Horizontal Carta"
         >
-          <span>🖨️ {{ isBatchMode ? `Imprimir Lote (${batchCertificates.length})` : $t('printDiplomaBtn', 'Imprimir Diploma') }}</span>
+          <span><ui-icon name="print" size="sm" /> {{ isBatchMode ? `Imprimir Lote (${batchCertificates.length})` : $t('printDiplomaBtn', 'Imprimir Diploma') }}</span>
         </button>
 
         <!-- Descargar PDF Button -->
@@ -74,7 +74,7 @@
           title="Descargar Diploma en archivo PDF"
         >
           <span v-if="isExporting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-          <span v-else>📥</span>
+          <span v-else><ui-icon name="download" size="sm" /></span>
           <span>{{ isExporting ? 'Generando...' : $t('downloadPdfBtn', 'Descargar PDF') }}</span>
         </button>
       </div>
@@ -104,7 +104,7 @@
                 : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'
             ]"
           >
-            <span>🏛️ Clásico Vicenciano</span>
+            <span><ui-icon name="building" size="xs" class="mr-1 align-text-bottom" /> Clásico Vicenciano</span>
           </button>
 
           <!-- Template 2: Modern Gold -->
@@ -119,7 +119,7 @@
                 : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'
             ]"
           >
-            <span>👑 Excelencia Dorada</span>
+            <span><ui-icon name="certificates" size="xs" class="mr-1 align-text-bottom" /> Excelencia Dorada</span>
           </button>
 
           <!-- Template 3: Vibrant Merit -->
@@ -134,7 +134,7 @@
                 : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'
             ]"
           >
-            <span>🌟 Vanguardia Colorida</span>
+            <span><ui-icon name="star" size="xs" class="mr-1 align-text-bottom" /> Vanguardia Colorida</span>
           </button>
         </div>
       </div>
@@ -220,7 +220,7 @@
                 data-testid="toggle-stamp-signatures"
                 class="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-500 cursor-pointer"
               />
-              <span>✍️ Firmas Digitales</span>
+              <span><ui-icon name="edit" size="xs" class="mr-1 align-text-bottom" /> Firmas Digitales</span>
             </label>
 
             <span class="text-slate-300 dark:text-slate-600">|</span>
@@ -232,7 +232,7 @@
                 data-testid="toggle-stamp-seal"
                 class="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-500 cursor-pointer"
               />
-              <span>🛡️ Sello Oficial</span>
+              <span><ui-icon name="shieldCheck" size="xs" class="mr-1 align-text-bottom" /> Sello Oficial</span>
             </label>
           </div>
 
@@ -276,7 +276,7 @@
     </div>
 
     <div v-else-if="!isBatchMode && (!activeCert || filteredCertificates.length === 0)" class="bg-white dark:bg-[#111827] rounded-2xl p-12 text-center border border-slate-200 dark:border-white/10">
-      <p class="text-4xl mb-2">📜</p>
+      <p class="text-4xl mb-2"><ui-icon name="fileText" size="sm" /></p>
       <h3 class="text-base font-bold text-slate-700 dark:text-slate-200">No hay certificados para esta modalidad</h3>
       <p class="text-xs text-slate-400 mt-1">Presione "Emitir Diploma" o cambie el filtro a "Todos".</p>
     </div>
@@ -327,7 +327,7 @@
           <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-slate-50/70 dark:bg-white/5">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-                <span class="text-lg">📜</span>
+                <span class="text-lg"><ui-icon name="fileText" size="sm" /></span>
               </div>
               <div>
                 <h3 class="font-black text-slate-850 dark:text-white">
@@ -518,7 +518,7 @@
         <div class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg p-6 space-y-4 animate-scale-up">
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
             <h3 class="font-black text-base text-slate-850 dark:text-white flex items-center gap-2">
-              <span>⚙️ Personalizador de Diplomas</span>
+              <span><ui-icon name="settings" size="xs" class="mr-1 align-text-bottom" /> Personalizador de Diplomas</span>
             </h3>
             <button @click="isCustomizerModalOpen = false" class="text-slate-400 hover:text-slate-600">✕</button>
           </div>
@@ -542,7 +542,7 @@
 
             <div class="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl">
               <p class="text-xs text-amber-800 dark:text-amber-300">
-                💡 <strong>Bóveda de Sellos y Firmas:</strong> Para actualizar el sello oficial escaneado o las firmas caligráficas autorizadas, diríjase al módulo de <nuxt-link to="/settings" class="underline font-bold">Configuración > Firmas y Sellos</nuxt-link>.
+                <ui-icon name="info" size="sm" /> <strong>Bóveda de Sellos y Firmas:</strong> Para actualizar el sello oficial escaneado o las firmas caligráficas autorizadas, diríjase al módulo de <nuxt-link to="/settings" class="underline font-bold">Configuración > Firmas y Sellos</nuxt-link>.
               </p>
             </div>
           </div>

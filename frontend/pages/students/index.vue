@@ -4,7 +4,7 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
         <div class="flex items-center gap-2.5">
-          <span class="text-2xl">🎓</span>
+          <span class="text-2xl"><ui-icon name="students" size="sm" /></span>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
             {{ $t('studentsTitle', 'Gestión de Estudiantes') }}
           </h1>
@@ -21,7 +21,7 @@
           type="button"
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-800 dark:text-slate-100 font-bold py-2.5 px-4 rounded-2xl text-xs sm:text-sm shadow-xs border border-slate-200 dark:border-white/10 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <span>📄</span>
+          <span><ui-icon name="fileText" size="sm" /></span>
           <span>{{ $t('enrollmentFormBtn', 'Planilla de Matrícula') }}</span>
         </button>
 
@@ -171,7 +171,7 @@
     <!-- Empty State Editorial (Sin datos o filtros sin coincidencias) -->
     <div v-else-if="filteredStudents.length === 0" class="glass-card rounded-3xl p-12 sm:p-16 text-center max-w-2xl mx-auto border border-dashed border-slate-300 dark:border-white/10">
       <div class="w-16 h-16 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center mx-auto text-3xl mb-4 border border-brand-primary/20 dark:border-brand-purple/40 shadow-inner">
-        🎓
+        <ui-icon name="students" size="sm" />
       </div>
       <h3 class="text-lg font-bold text-slate-900 dark:text-white font-display tracking-tight">
         {{ students.length === 0 ? $t('emptyStudentsTitle', 'Matrícula Escolar sin Registros') : 'No se encontraron coincidencias' }}
@@ -303,7 +303,7 @@
 
             <!-- Phone -->
             <div class="flex items-center gap-2.5 h-5">
-              <svg class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg class="w-4 h-4 text-slate-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
               </svg>
               <span class="truncate">{{ student.phone_mobile || 'Sin teléfono' }}</span>
@@ -450,7 +450,7 @@
           <div class="bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary px-6 py-4.5 flex items-center justify-between text-white flex-shrink-0 border-b border-brand-gold/30 shadow-md">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-xl flex-shrink-0 shadow-inner">
-                🎓
+                <ui-icon name="students" size="sm" />
               </div>
               <div>
                 <h3 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white leading-tight">
@@ -487,7 +487,7 @@
                 'px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap'
               ]"
             >
-              <span>{{ tab.icon }}</span>
+              <ui-icon :name="tab.icon" size="xs" />
               <span>{{ tab.label }}</span>
             </button>
           </div>
@@ -884,7 +884,7 @@
                   class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold bg-gradient-to-r from-brand-primary to-brand-purple hover:from-brand-purple hover:to-brand-primary text-white rounded-xl shadow-md shadow-brand-primary/25 active:scale-95 transition-all border border-brand-primary/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div v-if="isSubmitting" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span v-else>💾</span>
+                  <span v-else><ui-icon name="check" size="sm" /></span>
                   <span>{{ isSubmitting ? 'Guardando...' : (editingStudent ? 'Actualizar Expediente' : 'Guardar en Matrícula') }}</span>
                 </button>
               </div>
@@ -899,7 +899,7 @@
       <div v-if="studentToDisable" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0B1120]/80 backdrop-blur-xs">
         <div class="relative w-full max-w-md bg-white dark:bg-[#111827] border border-amber-400/40 shadow-2xl rounded-3xl p-6 text-center animate-fade-in">
           <div class="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-center mx-auto text-2xl mb-4 text-amber-600 dark:text-brand-gold shadow-inner">
-            ⚠️
+            <ui-icon name="alert" size="sm" />
           </div>
           
           <h3 class="font-display font-extrabold text-lg text-slate-900 dark:text-white">
@@ -911,7 +911,7 @@
           </p>
 
           <div class="mt-3 p-3 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 rounded-xl text-[11px] text-amber-800 dark:text-brand-gold-light text-left leading-normal">
-            💡 <strong>Conservación de Datos:</strong> El alumno no se eliminará de PostgreSQL. Su historial académico y notas continuarán guardados intactos.
+            <ui-icon name="info" size="sm" /> <strong>Conservación de Datos:</strong> El alumno no se eliminará de PostgreSQL. Su historial académico y notas continuarán guardados intactos.
           </div>
 
           <div class="mt-6 flex items-center justify-center gap-3">
@@ -957,10 +957,10 @@ const isSubmitting = ref(false)
 const activeTab = ref('academic')
 
 const drawerTabs = [
-  { id: 'academic', label: 'Académico', icon: '🎓' },
-  { id: 'personal', label: 'Personal', icon: '👤' },
-  { id: 'health', label: 'Salud', icon: '🏥' },
-  { id: 'emergency', label: 'Emergencia', icon: '📞' }
+  { id: 'academic', label: 'Académico', icon: 'students' },
+  { id: 'personal', label: 'Personal', icon: 'user' },
+  { id: 'health', label: 'Salud', icon: 'shieldCheck' },
+  { id: 'emergency', label: 'Emergencia', icon: 'phone' }
 ]
 
 const availableGrades = [

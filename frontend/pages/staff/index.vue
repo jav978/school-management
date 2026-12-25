@@ -5,7 +5,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-primary dark:text-brand-gold border border-brand-primary/20 dark:border-brand-purple/40 text-xl shadow-xs">
-            👥
+            <ui-icon name="teachers" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
             {{ $t('staffTitle', 'Personal y Colaboradores (Staff)') }}
@@ -148,7 +148,7 @@
 
     <div v-else-if="filteredStaff.length === 0" class="glass-card rounded-2xl p-12 text-center">
       <div class="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-white/5 flex items-center justify-center mx-auto text-3xl mb-3">
-        📋
+        <ui-icon name="planning" size="sm" />
       </div>
       <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">No se encontraron registros de personal</h3>
       <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Añade nuevos colaboradores o ajusta los filtros de búsqueda según el cargo o estado.</p>
@@ -205,7 +205,7 @@
                   : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/10'"
                 :title="person.has_user_account || person.user_id ? 'Cuenta de usuario activa en el sistema' : 'Sin cuenta de acceso al sistema'"
               >
-                <span>{{ person.has_user_account || person.user_id ? '👤' : '📄' }}</span>
+                <span>{{ person.has_user_account || person.user_id ? '': ''}}</span>
                 <span>{{ person.has_user_account || person.user_id ? 'Cuenta Activa' : 'Sin Usuario' }}</span>
               </span>
 
@@ -218,7 +218,7 @@
                   : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'"
                 :title="person.photo_url ? 'Fotografía registrada, carnet listo para emitir' : 'Fotografía pendiente para carnet escolar'"
               >
-                <span>{{ person.photo_url ? '🪪' : '📷' }}</span>
+                <span>{{ person.photo_url ? '': ''}}</span>
                 <span>{{ person.photo_url ? 'Carnet Listo' : 'Foto Pendiente' }}</span>
               </span>
             </div>
@@ -272,7 +272,7 @@
             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/30 hover:bg-sky-100 dark:hover:bg-sky-900/50 rounded-xl transition-all border border-sky-200 dark:border-sky-800/40 cursor-pointer shadow-2xs active:scale-[0.98]"
             title="Ir al módulo de Carnets Escolares para emitir o imprimir credencial"
           >
-            <span>🪪</span>
+            <span><ui-icon name="idcards" size="sm" /></span>
             <span>Carnet</span>
           </NuxtLink>
 
@@ -328,7 +328,7 @@
           <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/10 border border-brand-gold/50 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-                👥
+                <ui-icon name="teachers" size="sm" />
               </div>
               <div>
                 <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
@@ -459,7 +459,7 @@
                         'p-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer'
                       ]"
                     >
-                      <span>⏱️ Licencia</span>
+                      <span><ui-icon name="clock" size="xs" class="mr-1 align-text-bottom" /> Licencia</span>
                     </button>
                     <button
                       type="button"
@@ -471,7 +471,7 @@
                         'p-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer'
                       ]"
                     >
-                      <span>⚠️ Inactivo</span>
+                      <span><ui-icon name="alert" size="xs" class="mr-1 align-text-bottom" /> Inactivo</span>
                     </button>
                   </div>
                 </div>
@@ -735,7 +735,7 @@
                         class="w-9 h-9 rounded-xl flex items-center justify-center text-base"
                         :class="form.create_user_account ? 'bg-purple-500/20 text-purple-600 dark:text-purple-300' : 'bg-slate-200 dark:bg-white/10 text-slate-400'"
                       >
-                        🔐
+                        <ui-icon name="lock" size="sm" />
                       </div>
                       <div>
                         <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
@@ -776,7 +776,7 @@
                     </div>
 
                     <div v-else class="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl text-xs text-purple-700 dark:text-purple-300">
-                      ℹ️ Se creará automáticamente un usuario en <strong>school.users</strong> con el correo <strong>{{ form.email || '(ingresa el correo en la Sección 3)' }}</strong> y rol <strong>Staff</strong>.
+                      <ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Se creará automáticamente un usuario en <strong>school.users</strong> con el correo <strong>{{ form.email || '(ingresa el correo en la Sección 3)' }}</strong> y rol <strong>Staff</strong>.
                     </div>
 
                     <!-- Password field -->
@@ -790,7 +790,7 @@
                           @click="generatePassword" 
                           class="text-[11px] font-bold text-brand-purple hover:underline cursor-pointer flex items-center gap-1"
                         >
-                          <span>🎲</span>
+                          <span><ui-icon name="sliders" size="sm" /></span>
                           <span>Generar Segura</span>
                         </button>
                       </div>
@@ -807,7 +807,7 @@
                           @click="showPassword = !showPassword" 
                           class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer"
                         >
-                          {{ showPassword ? '🙈' : '👁️' }}
+                          {{ showPassword ? '': ''}}
                         </button>
                       </div>
                     </div>
@@ -817,7 +817,7 @@
                 <!-- Carnet Status Info Box -->
                 <div class="p-3.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-white/10 rounded-2xl flex items-center justify-between gap-3 text-xs">
                   <div class="flex items-center gap-2.5">
-                    <span class="text-xl">🪪</span>
+                    <span class="text-xl"><ui-icon name="idcards" size="sm" /></span>
                     <div>
                       <p class="font-bold text-slate-800 dark:text-slate-200">Integración con Carnets Escolares</p>
                       <p class="text-[11px] text-slate-500 dark:text-slate-400">
@@ -885,14 +885,14 @@
           class="bg-white dark:bg-[#111827] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 text-center animate-scale-up"
         >
           <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-brand-gold flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs">
-            ⚠️
+            <ui-icon name="alert" size="sm" />
           </div>
           <h3 class="text-lg font-bold font-display text-slate-900 dark:text-white">¿Inhabilitar Miembro del Personal?</h3>
           <p class="text-xs text-slate-500 dark:text-slate-300 mt-2 leading-relaxed">
             Se dará de baja laboral/operativa a <strong>{{ personToDelete?.first_name }} {{ personToDelete?.last_name }}</strong> ({{ personToDelete?.staff_id }}).
           </p>
           <div class="mt-3 p-3 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 text-left">
-            ℹ️ <strong>Conservación de Datos:</strong> Todos los registros laborales, asistencias y antecedentes se conservarán intactos en la base de datos. Podrás reactivar este miembro en cualquier momento.
+            <ui-icon name="info" size="sm" /> <strong>Conservación de Datos:</strong> Todos los registros laborales, asistencias y antecedentes se conservarán intactos en la base de datos. Podrás reactivar este miembro en cualquier momento.
           </div>
           <div class="flex items-center justify-center gap-3 mt-6">
             <button 

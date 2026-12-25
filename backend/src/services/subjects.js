@@ -1,6 +1,7 @@
 const { KnexService } = require('@feathersjs/knex')
 const { BadRequest } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { resolveTeacherId } = require('../lib/teacher-scope')
 
 const ALLOWED_SUBJECT_COLUMNS = new Set([
   'institution_id', 'category_id', 'code', 'name', 'short_name',
@@ -43,6 +44,50 @@ class SubjectsService extends KnexService {
   async find(params) {
     const db = this.getModel(params)
     const query = { ...params?.query }
+    const user = params?.user
+
+    // Teachers see strictly their assigned subjects with section & grading scale metadata
+    if (user?.role === 'teacher') {
+      const teacherId = await resolveTeacherId(db, user)
+      if (!teacherId) return { total: 0, limit: 200, skip: 0, data: [] }
+
+      const assigned = await db('school.class_subjects as cs')
+        .join('school.subjects as sub', 'sub.id', 'cs.subject_id')
+        .join('school.classes as cl', 'cl.id', 'cs.class_id')
+        .join('school.grades as g', 'g.id', 'cl.grade_id')
+        .leftJoin('school.terms as term', 'term.id', 'cs.term_id')
+        .leftJoin('school.teachers as t', 't.id', 'cs.teacher_id')
+        .where('cs.is_deleted', false)
+        .andWhere('cs.is_active', true)
+        .andWhere('sub.is_deleted', false)
+        .andWhere('cs.teacher_id', teacherId)
+        .select(
+          'sub.*',
+          'cs.id as class_subject_id',
+          'cs.class_id',
+          'cs.term_id',
+          'cs.hours_week',
+          'cl.name as class_name',
+          'cl.section as class_section',
+          'g.id as grade_id',
+          'g.name as grade_name',
+          'g.education_level',
+          'g.grading_mode',
+          'term.name as term_name',
+          't.first_name as teacher_first_name',
+          't.last_name as teacher_last_name'
+        )
+        .orderBy('g.education_level', 'asc')
+        .orderBy('sub.name', 'asc')
+
+      const enriched = assigned.map(row => _enrichSubject({
+        ...row,
+        grade_level: row.grade_name || row.grade_level,
+        teacher_name: [row.teacher_first_name, row.teacher_last_name].filter(Boolean).join(' ')
+      }))
+
+      return { total: enriched.length, limit: 200, skip: 0, data: enriched }
+    }
 
     let knexQuery = db('school.subjects').where('is_deleted', false)
 

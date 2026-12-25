@@ -314,7 +314,7 @@
               <tr v-if="loadingBackups" class="text-center py-8">
                 <td colspan="6" class="py-12 text-slate-400">
                   <div class="flex flex-col items-center justify-center gap-2">
-                    <svg class="w-6 h-6 animate-spin text-indigo-600" viewBox="0 0 24 24" fill="none">
+                    <svg class="w-6 h-6 animate-spin text-slate-500" viewBox="0 0 24 24" fill="none">
                       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                     </svg>
@@ -596,7 +596,7 @@
               type="button"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white dark:bg-[#120d2b] border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
             >
-              <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
               <span>Auto-Emparejar</span>
             </button>
           </div>
@@ -751,7 +751,7 @@
         <!-- Live Sample Preview -->
         <div v-if="validationResult?.valid_samples?.length > 0" class="glass-card rounded-2xl p-5 border border-slate-200 dark:border-white/10 space-y-3">
           <h4 class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-            <svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
             <span>Vista Previa de Registros Mapeados para Inserción</span>
           </h4>
           <div class="overflow-x-auto">
@@ -799,7 +799,7 @@
         <div v-if="!migrationFinished" class="glass-card rounded-2xl p-6 border border-indigo-200 dark:border-indigo-900/40 space-y-5 max-w-2xl mx-auto">
           <div class="flex items-center gap-3.5 pb-4 border-b border-slate-100 dark:border-white/10">
             <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
-              🛡️
+              <ui-icon name="shieldCheck" size="sm" />
             </div>
             <div>
               <h3 class="text-sm font-black text-slate-900 dark:text-white">Garantía de Seguridad y Snapshot Automático</h3>

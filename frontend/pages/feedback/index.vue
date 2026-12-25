@@ -13,7 +13,7 @@
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
             <span>Métricas de Satisfacción y Feedback</span>
             <span class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 font-bold font-mono">
-              ⭐ {{ metrics.average_rating || '5.00' }} / 5.00
+              <ui-icon name="star" size="sm" /> {{ metrics.average_rating || '5.00' }} / 5.00
             </span>
           </h1>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -29,7 +29,7 @@
             :disabled="loading"
             class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 font-bold text-xs transition-all cursor-pointer"
           >
-            <span :class="{ 'animate-spin': loading }">🔄</span>
+            <span :class="{ 'animate-spin': loading }"><ui-icon name="refresh" size="sm" /></span>
             <span>Actualizar Datos</span>
           </button>
 
@@ -38,7 +38,7 @@
             type="button"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all cursor-pointer"
           >
-            <span>⭐</span>
+            <span><ui-icon name="star" size="sm" /></span>
             <span>Calificar la Plataforma</span>
           </button>
         </div>
@@ -56,7 +56,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <!-- KPI 1: Promedio General -->
           <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
-            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none">⭐</div>
+            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="star" size="sm" /></div>
             <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Índice de Satisfacción</p>
             <div class="mt-2 flex items-baseline gap-2">
               <span class="text-3xl font-black text-amber-500 font-display">{{ metrics.average_rating || '5.00' }}</span>
@@ -64,7 +64,7 @@
             </div>
             <div class="mt-2 flex items-center gap-1 text-amber-400 text-sm">
               <span v-for="s in 5" :key="s">
-                {{ s <= Math.round(metrics.average_rating || 5) ? '★' : '☆' }}
+                {{ s <= Math.round(metrics.average_rating || 5) ? '': ''}}
               </span>
               <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 ml-1.5 font-sans">
                 {{ getQualityLabel(metrics.average_rating) }}
@@ -74,7 +74,7 @@
 
           <!-- KPI 2: Total de Evaluaciones -->
           <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
-            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none">📝</div>
+            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="edit" size="sm" /></div>
             <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total de Evaluaciones</p>
             <div class="mt-2 flex items-baseline gap-2">
               <span class="text-3xl font-black text-slate-900 dark:text-white font-display">{{ metrics.total_reviews || 0 }}</span>
@@ -87,8 +87,8 @@
 
           <!-- KPI 3: Tasa de Aprobación -->
           <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
-            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none">👍</div>
-            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aprobación Positiva (≥4★)</p>
+            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="check" size="sm" /></div>
+            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aprobación Positiva (≥4<ui-icon name="info" size="xs" class="mr-1 align-text-bottom" />)</p>
             <div class="mt-2 flex items-baseline gap-2">
               <span class="text-3xl font-black text-emerald-500 font-display">{{ metrics.satisfaction_rate || 100 }}%</span>
               <span class="text-xs text-slate-400 font-bold">favorable</span>
@@ -100,7 +100,7 @@
 
           <!-- KPI 4: Representantes vs Personal -->
           <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
-            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none">👨‍👩‍👧</div>
+            <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="user" size="sm" /></div>
             <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Percepción Representantes</p>
             <div class="mt-2 flex items-baseline gap-2">
               <span class="text-3xl font-black text-sky-500 font-display">
@@ -120,14 +120,14 @@
           <!-- HISTOGRAMA DE DISTRIBUCIÓN DE ESTRELLAS -->
           <div class="p-6 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs">
             <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 mb-4">
-              <span>📊 Distribución de Calificaciones</span>
+              <span><ui-icon name="reports" size="xs" class="mr-1 align-text-bottom" /> Distribución de Calificaciones</span>
             </h3>
 
             <div class="space-y-3">
               <div v-for="star in [5, 4, 3, 2, 1]" :key="star" class="flex items-center gap-3 text-xs">
                 <span class="w-12 font-bold font-mono text-slate-700 dark:text-slate-300 flex items-center gap-1">
                   <span>{{ star }}</span>
-                  <span class="text-amber-400">★</span>
+                  <span class="text-amber-400"><ui-icon name="info" size="sm" /></span>
                 </span>
                 <div class="flex-1 bg-slate-100 dark:bg-white/10 h-3 rounded-full overflow-hidden">
                   <div
@@ -151,14 +151,14 @@
           <!-- DESGLOSE COMPARATIVO POR ROL -->
           <div class="p-6 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs">
             <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 mb-4">
-              <span>👥 Percepción por Estamento Escolar</span>
+              <span><ui-icon name="teachers" size="xs" class="mr-1 align-text-bottom" /> Percepción por Estamento Escolar</span>
             </h3>
 
             <div class="space-y-3.5">
               <!-- Representantes -->
               <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                  <span class="text-2xl">👨‍👩‍👧</span>
+                  <span class="text-2xl"><ui-icon name="user" size="sm" /></span>
                   <div>
                     <p class="text-xs font-bold text-slate-900 dark:text-white">Padres y Representantes</p>
                     <p class="text-[10px] text-slate-500 dark:text-slate-400">
@@ -168,7 +168,7 @@
                 </div>
                 <div class="text-right">
                   <p class="text-sm font-black text-amber-500 font-mono">
-                    {{ metrics.role_breakdown?.parent?.avg_rating || 'N/A' }} ★
+                    {{ metrics.role_breakdown?.parent?.avg_rating || 'N/A' }} <ui-icon name="info" size="sm" />
                   </p>
                   <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                     {{ metrics.role_breakdown?.parent?.satisfaction_rate || 100 }}% satisfacción
@@ -179,7 +179,7 @@
               <!-- Docentes -->
               <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                  <span class="text-2xl">👩‍🏫</span>
+                  <span class="text-2xl"><ui-icon name="user" size="sm" /></span>
                   <div>
                     <p class="text-xs font-bold text-slate-900 dark:text-white">Personal Docente</p>
                     <p class="text-[10px] text-slate-500 dark:text-slate-400">
@@ -189,7 +189,7 @@
                 </div>
                 <div class="text-right">
                   <p class="text-sm font-black text-amber-500 font-mono">
-                    {{ metrics.role_breakdown?.teacher?.avg_rating || 'N/A' }} ★
+                    {{ metrics.role_breakdown?.teacher?.avg_rating || 'N/A' }} <ui-icon name="info" size="sm" />
                   </p>
                   <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                     {{ metrics.role_breakdown?.teacher?.satisfaction_rate || 100 }}% satisfacción
@@ -200,7 +200,7 @@
               <!-- Personal Administrativo y Directivo -->
               <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                  <span class="text-2xl">🏛️</span>
+                  <span class="text-2xl"><ui-icon name="building" size="sm" /></span>
                   <div>
                     <p class="text-xs font-bold text-slate-900 dark:text-white">Personal Administrativo / Directivo</p>
                     <p class="text-[10px] text-slate-500 dark:text-slate-400">
@@ -210,7 +210,7 @@
                 </div>
                 <div class="text-right">
                   <p class="text-sm font-black text-amber-500 font-mono">
-                    {{ metrics.role_breakdown?.staff?.avg_rating || metrics.role_breakdown?.admin?.avg_rating || '5.00' }} ★
+                    {{ metrics.role_breakdown?.staff?.avg_rating || metrics.role_breakdown?.admin?.avg_rating || '5.00' }} <ui-icon name="info" size="sm" />
                   </p>
                   <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                     100% satisfacción
@@ -226,7 +226,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/10 pb-4 mb-4">
             <div>
               <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                <span>💬 Muro de Opiniones y Comentarios</span>
+                <span><ui-icon name="message" size="xs" class="mr-1 align-text-bottom" /> Muro de Opiniones y Comentarios</span>
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono">
                   {{ filteredFeedbackList.length }}
                 </span>
@@ -255,9 +255,9 @@
                 class="px-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
               >
                 <option value="all">Todas las Estrellas</option>
-                <option value="5">5 Estrellas (★ 5)</option>
-                <option value="4">4 Estrellas (★ 4)</option>
-                <option value="3">3 Estrellas (★ 3)</option>
+                <option value="5">5 Estrellas ( 5)</option>
+                <option value="4">4 Estrellas ( 4)</option>
+                <option value="3">3 Estrellas ( 3)</option>
                 <option value="low">≤ 2 Estrellas</option>
               </select>
 
@@ -306,7 +306,7 @@
 
                   <div class="flex items-center gap-1 bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/20">
                     <span class="text-xs font-black text-amber-500 font-mono">{{ item.rating }}</span>
-                    <span class="text-amber-400 text-xs">★</span>
+                    <span class="text-amber-400 text-xs"><ui-icon name="info" size="sm" /></span>
                   </div>
                 </div>
 
@@ -427,12 +427,12 @@ const getRoleBadge = (role) => {
 
 const getModuleLabel = (tag) => {
   const tags = {
-    supplies: '📚 Útiles Escolares',
-    report_cards: '📊 Boletas y Calificaciones',
-    grades: '📝 Evaluaciones',
-    general: '🌐 Toda la Plataforma',
-    portal: '👨‍👩‍👧 Portal Representante',
-    attendance: '🏫 Asistencia'
+    supplies: 'Útiles Escolares',
+    report_cards: 'Boletas y Calificaciones',
+    grades: 'Evaluaciones',
+    general: 'Toda la Plataforma',
+    portal: 'Portal Representante',
+    attendance: 'Asistencia'
   }
   return tags[tag] || tag || 'General'
 }

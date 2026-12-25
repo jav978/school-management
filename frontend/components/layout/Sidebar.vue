@@ -109,53 +109,53 @@ const navSections: NavSection[] = [
     id: 'home',
     title: '',
     items: [
-      { path: '/dashboard', key: 'dashboard', fallback: 'Panel Principal', icon: 'dashboard', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] }
+      { path: '/dashboard', key: 'dashboard', fallback: 'Panel Principal', icon: 'dashboard', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] }
     ]
   },
   {
     id: 'community',
     title: 'Comunidad escolar',
     items: [
-      { path: '/students', key: 'students', fallback: 'Estudiantes', icon: 'students', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-      { path: '/parents', key: 'parents', fallback: 'Representantes', icon: 'parents', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-      { path: '/teachers', key: 'teachers', fallback: 'Docentes', icon: 'teachers', roles: ['admin', 'control_estudio', 'coordinator'] },
-      { path: '/staff', key: 'staff', fallback: 'Personal', icon: 'staff', roles: ['admin', 'control_estudio', 'coordinator'] }
+      { path: '/students', key: 'students', fallback: 'Estudiantes', icon: 'students', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher'] },
+      { path: '/parents', key: 'parents', fallback: 'Representantes', icon: 'parents', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
+      { path: '/teachers', key: 'teachers', fallback: 'Docentes', icon: 'teachers', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
+      { path: '/staff', key: 'staff', fallback: 'Personal', icon: 'staff', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] }
     ]
   },
   {
     id: 'academic',
     title: 'Gestión académica',
     items: [
-      { path: '/academic-years', key: 'academicYears', fallback: 'Años y Lapsos', icon: 'academicYears', roles: ['admin', 'control_estudio', 'coordinator'] },
-      { path: '/subjects', key: 'subjects', fallback: 'Materias', icon: 'subjects', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student'] },
-      { path: '/classrooms', key: 'classrooms', fallback: 'Aulas', icon: 'classrooms', roles: ['admin', 'control_estudio', 'coordinator'] },
-      { path: '/schedules', key: 'schedules', fallback: 'Horarios', icon: 'schedules', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/planning', key: 'planning', fallback: 'Planificación', icon: 'planning', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-      { path: '/assignments', key: 'assignments', fallback: 'Tareas y Entregas', icon: 'assignments', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/exams', key: 'exams', fallback: 'Exámenes', icon: 'exams', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] }
+      { path: '/academic-years', key: 'academicYears', fallback: 'Años y Lapsos', icon: 'academicYears', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
+      { path: '/subjects', key: 'subjects', fallback: 'Materias', icon: 'subjects', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student'] },
+      { path: '/classrooms', key: 'classrooms', fallback: 'Aulas', icon: 'classrooms', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
+      { path: '/schedules', key: 'schedules', fallback: 'Horarios', icon: 'schedules', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/planning', key: 'planning', fallback: 'Planificación', icon: 'planning', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher'] },
+      { path: '/assignments', key: 'assignments', fallback: 'Tareas y Entregas', icon: 'assignments', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/exams', key: 'exams', fallback: 'Exámenes', icon: 'exams', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher'] }
     ]
   },
   {
     id: 'evaluation',
     title: 'Evaluación y documentos',
     items: [
-      { path: '/grades', key: 'grades', fallback: 'Calificaciones', icon: 'grades', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/attendance', key: 'attendance', fallback: 'Asistencia', icon: 'attendance', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/behavior', key: 'behavior', fallback: 'Convivencia Escolar', icon: 'behavior', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/boletas', key: 'boletas', fallback: 'Boletas de Notas', icon: 'boletas', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/certificates', key: 'certificates', fallback: 'Diplomas y Certificados', icon: 'certificates', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-      { path: '/idcards', key: 'idcards', fallback: 'Carnets Escolares', icon: 'idcards', roles: ['admin', 'control_estudio', 'coordinator'] },
-      { path: '/supplies', key: 'supplies', fallback: 'Útiles Escolares', icon: 'supplies', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] }
+      { path: '/grades', key: 'grades', fallback: 'Calificaciones', icon: 'grades', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/attendance', key: 'attendance', fallback: 'Asistencia', icon: 'attendance', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/behavior', key: 'behavior', fallback: 'Convivencia Escolar', icon: 'behavior', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/boletas', key: 'boletas', fallback: 'Boletas de Notas', icon: 'boletas', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/certificates', key: 'certificates', fallback: 'Diplomas y Certificados', icon: 'certificates', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
+      { path: '/idcards', key: 'idcards', fallback: 'Carnets Escolares', icon: 'idcards', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
+      { path: '/supplies', key: 'supplies', fallback: 'Útiles Escolares', icon: 'supplies', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] }
     ]
   },
   {
     id: 'admin',
     title: 'Administración',
     items: [
-      { path: '/finance', key: 'finance', fallback: 'Finanzas y Cobranzas', icon: 'finance', roles: ['admin', 'control_estudio', 'coordinator', 'parent'] },
-      { path: '/communication', key: 'communication', fallback: 'Comunicación y Avisos', icon: 'communication', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/reports', key: 'reports', fallback: 'Reportes', icon: 'reports', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-      { path: '/feedback', key: 'feedback', fallback: 'Satisfacción', icon: 'feedback', roles: ['admin', 'control_estudio', 'coordinator'] }
+      { path: '/finance', key: 'finance', fallback: 'Finanzas y Cobranzas', icon: 'finance', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'parent'] },
+      { path: '/communication', key: 'communication', fallback: 'Comunicación y Avisos', icon: 'communication', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/reports', key: 'reports', fallback: 'Reportes', icon: 'reports', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] },
+      { path: '/feedback', key: 'feedback', fallback: 'Satisfacción', icon: 'feedback', roles: ['admin', 'staff', 'control_estudio', 'coordinator'] }
     ]
   },
   {

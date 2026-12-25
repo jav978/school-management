@@ -6,21 +6,21 @@
     </div>
     <nav class="mt-6">
       <ui-sidebar-section title="Principal">
-        <ui-sidebar-item to="/dashboard" icon="📊" label="Dashboard" />
+        <ui-sidebar-item to="/dashboard" icon="dashboard" label="Dashboard" />
       </ui-sidebar-section>
 
       <ui-sidebar-section title="Académico">
-        <ui-sidebar-item to="/students" icon="👨‍🎓" label="Estudiantes" />
-        <ui-sidebar-item to="/teachers" icon="👨‍🏫" label="Profesores" />
-        <ui-sidebar-item to="/grades" icon="📝" label="Calificaciones" />
-        <ui-sidebar-item to="/attendance" icon="✅" label="Asistencia" />
-        <ui-sidebar-item to="/schedules" icon="📅" label="Horarios" />
+        <ui-sidebar-item to="/students" icon="students" label="Estudiantes" />
+        <ui-sidebar-item to="/teachers" icon="teachers" label="Profesores" />
+        <ui-sidebar-item to="/grades" icon="grades" label="Calificaciones" />
+        <ui-sidebar-item to="/attendance" icon="attendance" label="Asistencia" />
+        <ui-sidebar-item to="/schedules" icon="schedules" label="Horarios" />
       </ui-sidebar-section>
 
       <ui-sidebar-section title="Administración">
-        <ui-sidebar-item to="/finance" icon="💰" label="Finanzas" />
-        <ui-sidebar-item to="/communication" icon="💬" label="Comunicación" />
-        <ui-sidebar-item to="/reports" icon="📈" label="Reportes" />
+        <ui-sidebar-item to="/finance" icon="finance" label="Finanzas" />
+        <ui-sidebar-item to="/communication" icon="communication" label="Comunicación" />
+        <ui-sidebar-item to="/reports" icon="reports" label="Reportes" />
       </ui-sidebar-section>
     </nav>
   </aside>

@@ -3,11 +3,21 @@ const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 
 class ClassesService extends KnexService {
   async find(params) {
+    const db = this.getModel(params)
     const query = { ...params?.query }
-    if (query.is_deleted === undefined) {
-      query.is_deleted = false
-    }
-    return super.find({ ...params, query })
+    let q = db('school.classes as cl')
+      .leftJoin('school.grades as g', 'g.id', 'cl.grade_id')
+      .where('cl.is_deleted', false)
+      .select(
+        'cl.*',
+        'g.name as grade_name',
+        'g.education_level',
+        'g.grading_mode'
+      )
+    if (query.grade_id) q = q.where('cl.grade_id', Number(query.grade_id))
+    if (query.academic_year_id) q = q.where('cl.academic_year_id', Number(query.academic_year_id))
+    const data = await q.orderBy('g.education_level', 'asc').orderBy('cl.name', 'asc')
+    return { total: data.length, limit: 100, skip: 0, data }
   }
 
   async get(id, params) {

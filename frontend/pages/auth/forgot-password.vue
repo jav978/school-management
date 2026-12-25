@@ -84,15 +84,15 @@
         <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
           <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/50 space-y-2 text-left">
             <div class="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-bold text-xs">
-              <span>🏛️</span>
+              <span><ui-icon name="building" size="sm" /></span>
               <span>Asistencia en Control de Estudios</span>
             </div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
               Si perdiste acceso a tu correo o eres nuevo representante, el personal de Secretaría y Control de Estudios puede emitirte una clave temporal presencialmente.
             </p>
             <div class="text-[10px] font-semibold text-slate-400 pt-1 flex justify-between">
-              <span>📍 Edificio Administrativo, Piso 1</span>
-              <span>⏰ 7:30 AM - 1:30 PM</span>
+              <span><ui-icon name="mapPin" size="xs" class="mr-1 align-text-bottom" /> Edificio Administrativo, Piso 1</span>
+              <span><ui-icon name="clock" size="xs" class="mr-1 align-text-bottom" /> 7:30 AM - 1:30 PM</span>
             </div>
           </div>
         </div>

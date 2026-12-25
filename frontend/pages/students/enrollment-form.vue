@@ -18,7 +18,7 @@
           </NuxtLink>
           <div>
             <h1 class="text-xl sm:text-2xl font-black font-display text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-              <span>📋</span>
+              <span><ui-icon name="planning" size="sm" /></span>
               <span>Ficha Oficial de Inscripción y Matrícula</span>
             </h1>
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -52,7 +52,7 @@
             title="Descargar PDF oficial en blanco para entregar al representante"
           >
             <span v-if="isGeneratingPdf" class="animate-spin w-3 h-3 border-2 border-slate-500 border-t-transparent rounded-full"></span>
-            <span v-else>📄</span>
+            <span v-else><ui-icon name="fileText" size="sm" /></span>
             <span>Descargar PDF (En Blanco)</span>
           </button>
 
@@ -65,7 +65,7 @@
             title="Descargar PDF oficial con todos los datos y fotos transcritos"
           >
             <span v-if="isGeneratingPdf" class="animate-spin w-3 h-3 border-2 border-amber-600 border-t-transparent rounded-full"></span>
-            <span v-else>📥</span>
+            <span v-else><ui-icon name="download" size="sm" /></span>
             <span>Descargar PDF (Con Datos)</span>
           </button>
 
@@ -76,7 +76,7 @@
             class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-all cursor-pointer active:scale-95 shadow-xs"
             title="Imprimir directamente desde el navegador de forma aislada"
           >
-            <span>🖨️</span>
+            <span><ui-icon name="print" size="sm" /></span>
             <span>Imprimir</span>
           </button>
 
@@ -88,7 +88,7 @@
             class="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-brand-primary to-brand-purple hover:from-brand-purple hover:to-brand-primary text-white shadow-md shadow-brand-primary/25 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
           >
             <span v-if="isSaving" class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span>
-            <span>💾</span>
+            <span><ui-icon name="check" size="sm" /></span>
             <span>{{ isSaving ? 'Guardando...' : 'Guardar en Sistema' }}</span>
           </button>
 
@@ -106,7 +106,7 @@
 
       <!-- Information Card -->
       <div class="p-4 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-900/40 text-sky-800 dark:text-sky-300 text-xs flex items-start gap-3 shadow-xs">
-        <span class="text-lg flex-shrink-0">🏛️</span>
+        <span class="text-lg flex-shrink-0"><ui-icon name="building" size="sm" /></span>
         <div class="leading-relaxed">
           <strong>Registro Maestro Oficial de Matrícula (Gestión Escolar 2026 - 2027):</strong>
           Al pulsar <em>"Guardar en Sistema"</em>, se registran automáticamente el Alumno en la base de datos, los Representantes (Padre/Madre/Autorizado con fotos hasta 3MB) y se archiva una copia del PDF oficial en el expediente digital del estudiante.

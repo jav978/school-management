@@ -39,7 +39,7 @@
           data-testid="btn-open-batch-modal"
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-2.5 px-4 rounded-2xl text-xs sm:text-sm shadow-md shadow-amber-500/20 active:scale-[0.98] transition-all duration-200 cursor-pointer"
         >
-          <span>📦</span>
+          <span><ui-icon name="folder" size="sm" /></span>
           <span>{{ batchButtonLabel }}</span>
         </button>
 
@@ -49,7 +49,7 @@
           type="button"
           class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all"
         >
-          <span>🖨️ Imprimir Vista</span>
+          <span><ui-icon name="print" size="xs" class="mr-1 align-text-bottom" /> Imprimir Vista</span>
         </button>
       </div>
     </div>
@@ -68,7 +68,7 @@
               :class="activeTemplate === 'modern_cyan' ? 'bg-[#0891B2] text-white shadow-xs font-black' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 font-bold'"
               class="px-3 py-1.5 text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <span>🎨</span>
+              <span><ui-icon name="sliders" size="sm" /></span>
               <span>Moderna Cyan</span>
             </button>
             <button 
@@ -78,7 +78,7 @@
               :class="activeTemplate === 'classic_gold' ? 'bg-orange-600 text-white shadow-xs font-black' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 font-bold'"
               class="px-3 py-1.5 text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <span>🏛️</span>
+              <span><ui-icon name="building" size="sm" /></span>
               <span>Clásica Oro</span>
             </button>
           </div>
@@ -113,7 +113,7 @@
     </div>
 
     <div v-else-if="filteredCards.length === 0" class="bg-white dark:bg-slate-900 rounded-2xl p-12 text-center border border-slate-100 dark:border-slate-800 print:hidden">
-      <p class="text-4xl mb-2">🪪</p>
+      <p class="text-4xl mb-2"><ui-icon name="idcards" size="sm" /></p>
       <h3 class="text-base font-bold text-slate-700 dark:text-slate-200">No hay carnets registrados</h3>
       <p class="text-xs text-slate-400 mt-1">Genera credenciales con el botón "Emitir Carnet" o "Imprimir Lote por Sección".</p>
     </div>
@@ -216,7 +216,7 @@
                     class="w-full h-full object-cover" 
                   />
                   <span v-else class="text-4xl font-bold text-slate-400">
-                    {{ card.recipient_name ? card.recipient_name[0] : '🎓' }}
+                    {{ card.recipient_name ? card.recipient_name[0] : ''}}
                   </span>
                 </div>
 
@@ -232,10 +232,10 @@
                   C.I. {{ card.recipient_id_card || 'V-00000000' }}
                 </p>
 
-                <!-- Bloque de Emergencia con Ícono Médico (💧+) -->
+                <!-- Bloque de Emergencia con Ícono Médico (+) -->
                 <div class="flex items-center gap-2.5 mt-2 bg-white/75 backdrop-blur-2xs border border-teal-200/90 rounded-xl px-3 py-1.5 shadow-2xs max-w-[245px] w-full">
                   <div class="w-8 h-8 rounded-lg bg-[#0C2340] text-white flex items-center justify-center text-xs flex-shrink-0 font-black">
-                    <span class="text-cyan-300 text-sm leading-none">💧<sup class="text-[9px] font-black text-white">+</sup></span>
+                    <span class="text-cyan-300 text-sm leading-none"><ui-icon name="info" size="sm" /><sup class="text-[9px] font-black text-white">+</sup></span>
                   </div>
                   <div class="text-left min-w-0 flex-1">
                     <p class="text-[9px] font-bold text-slate-800 leading-tight truncate">
@@ -366,7 +366,7 @@
                     class="w-full h-full object-cover" 
                   />
                   <span v-else class="text-4xl font-bold text-slate-400">
-                    {{ card.recipient_name ? card.recipient_name[0] : '🎓' }}
+                    {{ card.recipient_name ? card.recipient_name[0] : ''}}
                   </span>
                 </div>
 
@@ -470,7 +470,7 @@
           <div class="px-6 py-4 bg-brand-purple text-white flex items-center justify-between shadow-xs">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-white text-lg">
-                🪪
+                <ui-icon name="idcards" size="sm" />
               </div>
               <div>
                 <h3 class="font-black text-sm text-white tracking-tight leading-tight">
@@ -623,7 +623,7 @@
           <div class="px-6 py-4 bg-gradient-to-r from-brand-purple to-indigo-900 text-white flex items-center justify-between shadow-xs">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl font-bold shadow-md">
-                📦
+                <ui-icon name="folder" size="sm" />
               </div>
               <div>
                 <h3 class="font-black text-base text-white tracking-tight">
@@ -651,7 +651,7 @@
               :class="batchTargetTab === 'estudiantes' ? 'border-b-2 border-brand-purple dark:border-brand-gold text-brand-purple dark:text-brand-gold font-black bg-white dark:bg-[#160d33]' : 'text-slate-600 dark:text-slate-400 font-bold hover:text-slate-900'"
               class="px-4 py-2.5 text-xs rounded-t-xl transition-all flex items-center gap-2 cursor-pointer"
             >
-              <span>🎒 Estudiantes</span>
+              <span><ui-icon name="supplies" size="xs" class="mr-1 align-text-bottom" /> Estudiantes</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-800 font-mono">{{ registeredStudents.length }}</span>
             </button>
 
@@ -661,7 +661,7 @@
               :class="batchTargetTab === 'profesores' ? 'border-b-2 border-brand-purple dark:border-brand-gold text-brand-purple dark:text-brand-gold font-black bg-white dark:bg-[#160d33]' : 'text-slate-600 dark:text-slate-400 font-bold hover:text-slate-900'"
               class="px-4 py-2.5 text-xs rounded-t-xl transition-all flex items-center gap-2 cursor-pointer"
             >
-              <span>👨‍🏫 Docentes</span>
+              <span><ui-icon name="user" size="xs" class="mr-1 align-text-bottom" /> Docentes</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-800 font-mono">{{ registeredTeachers.length }}</span>
             </button>
 
@@ -671,7 +671,7 @@
               :class="batchTargetTab === 'personal' ? 'border-b-2 border-brand-purple dark:border-brand-gold text-brand-purple dark:text-brand-gold font-black bg-white dark:bg-[#160d33]' : 'text-slate-600 dark:text-slate-400 font-bold hover:text-slate-900'"
               class="px-4 py-2.5 text-xs rounded-t-xl transition-all flex items-center gap-2 cursor-pointer"
             >
-              <span>💼 Personal (Admin/Obrero)</span>
+              <span><ui-icon name="staff" size="xs" class="mr-1 align-text-bottom" /> Personal (Admin/Obrero)</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-800 font-mono">{{ registeredStaff.length }}</span>
             </button>
           </div>
@@ -786,7 +786,7 @@
                   ✓ Carnet Emitido: {{ countExistingBatchCards }}
                 </span>
                 <span class="text-amber-600 dark:text-amber-400 font-bold">
-                  ⏳ Por Emitir: {{ countMissingBatchCards }}
+                  <ui-icon name="clock" size="xs" class="mr-1 align-text-bottom" /> Por Emitir: {{ countMissingBatchCards }}
                 </span>
               </div>
 
@@ -858,10 +858,10 @@
                   </td>
                   <td class="py-3 px-3 text-center">
                     <span v-if="row.hasPhoto" class="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                      <span>📷</span> Sí
+                      <span><ui-icon name="qrCode" size="sm" /></span> Sí
                     </span>
                     <span v-else class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium">
-                      <span>👤</span> Por defecto
+                      <span><ui-icon name="user" size="sm" /></span> Por defecto
                     </span>
                   </td>
                   <td class="py-3 px-3 text-right">
@@ -875,7 +875,7 @@
                       v-else 
                       class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold text-[10px]"
                     >
-                      ⏳ Por emitir
+                      <ui-icon name="clock" size="xs" class="mr-1 align-text-bottom" /> Por emitir
                     </span>
                   </td>
                 </tr>
@@ -906,8 +906,8 @@
                 :disabled="isEmittingBatch"
                 class="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <span v-if="isEmittingBatch">⏳ Emitiendo...</span>
-                <span v-else>⚡ Emitir Faltantes ({{ missingSelectedCount }})</span>
+                <span v-if="isEmittingBatch"><ui-icon name="clock" size="xs" class="mr-1 align-text-bottom" /> Emitiendo...</span>
+                <span v-else><ui-icon name="sparkles" size="xs" class="mr-1 align-text-bottom" /> Emitir Faltantes ({{ missingSelectedCount }})</span>
               </button>
 
               <!-- Botón Abrir Vista Dúplex -->
@@ -917,7 +917,7 @@
                 :disabled="selectedBatchIds.length === 0"
                 class="px-5 py-2.5 rounded-xl text-xs font-black bg-brand-purple hover:bg-purple-800 text-white dark:bg-brand-gold dark:text-slate-950 dark:hover:bg-amber-400 shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <span>🖨️</span>
+                <span><ui-icon name="print" size="sm" /></span>
                 <span>Previsualizar Hoja Carta Dúplex</span>
               </button>
             </div>
@@ -963,7 +963,7 @@
               @click="triggerPrintDuplex" 
               class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-brand-gold hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
             >
-              <span>🖨️ {{ $t('printDuplexSheet', 'Imprimir Hojas Dúplex (Ctrl+P)') }}</span>
+              <span><ui-icon name="print" size="sm" /> {{ $t('printDuplexSheet', 'Imprimir Hojas Dúplex (Ctrl+P)') }}</span>
             </button>
             <button 
               type="button" 
@@ -972,7 +972,7 @@
               class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-lg active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <span v-if="isExporting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-              <span v-else>📥</span>
+              <span v-else><ui-icon name="download" size="sm" /></span>
               <span>{{ isExporting ? 'Generando...' : $t('downloadPdfBtn', 'Descargar PDF') }}</span>
             </button>
           </div>
@@ -1031,7 +1031,7 @@
                           class="w-full h-full object-cover" 
                         />
                         <span v-else class="text-lg font-bold text-slate-400">
-                          {{ card.recipient_name ? card.recipient_name[0] : '🎓' }}
+                          {{ card.recipient_name ? card.recipient_name[0] : ''}}
                         </span>
                       </div>
 
@@ -1046,10 +1046,10 @@
                         C.I. {{ card.recipient_id_card || 'V-00000000' }}
                       </p>
 
-                      <!-- Bloque de Emergencia con Ícono Médico (💧+) -->
+                      <!-- Bloque de Emergencia con Ícono Médico (+) -->
                       <div class="flex items-center gap-1 mt-1 bg-white/80 border border-teal-200/90 rounded-md px-1.5 py-0.5 shadow-2xs w-full max-w-[135px]">
                         <div class="w-4 h-4 rounded bg-[#0C2340] text-white flex items-center justify-center text-[7px] flex-shrink-0 font-black">
-                          <span class="text-cyan-300 text-[8px] leading-none">💧<sup class="text-[5px] font-black text-white">+</sup></span>
+                          <span class="text-cyan-300 text-[8px] leading-none"><ui-icon name="info" size="sm" /><sup class="text-[5px] font-black text-white">+</sup></span>
                         </div>
                         <div class="text-left min-w-0 flex-1 leading-none">
                           <p class="text-[5.5px] font-bold text-slate-700 truncate">
@@ -1105,7 +1105,7 @@
                           class="w-full h-full object-cover" 
                         />
                         <span v-else class="text-lg font-bold text-slate-400">
-                          {{ card.recipient_name ? card.recipient_name[0] : '🎓' }}
+                          {{ card.recipient_name ? card.recipient_name[0] : ''}}
                         </span>
                       </div>
 
@@ -1287,7 +1287,7 @@
       >
         <div class="relative w-full max-w-md bg-white dark:bg-[#160d33] rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 p-6 space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl mx-auto">
-            ⚠️
+            <ui-icon name="alert" size="sm" />
           </div>
 
           <div class="text-center">

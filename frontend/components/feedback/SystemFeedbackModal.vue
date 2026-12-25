@@ -20,7 +20,7 @@
             ¡Muchas gracias por tu opinión!
           </h3>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm mx-auto">
-            Tu valoración de <span class="font-bold text-amber-500">{{ rating }} ★</span> y tus comentarios han sido registrados exitosamente. Nos ayudan a mejorar cada día la plataforma escolar.
+            Tu valoración de <span class="font-bold text-amber-500">{{ rating }} <ui-icon name="info" size="sm" /></span> y tus comentarios han sido registrados exitosamente. Nos ayudan a mejorar cada día la plataforma escolar.
           </p>
           <div class="pt-2">
             <button
@@ -39,7 +39,7 @@
           <div class="flex items-start justify-between gap-3 border-b border-slate-200/80 dark:border-white/10 pb-4">
             <div>
               <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-brand-gold uppercase tracking-wider mb-1">
-                <span>⭐ Satisfacción del Usuario</span>
+                <span><ui-icon name="star" size="xs" class="mr-1 align-text-bottom" /> Satisfacción del Usuario</span>
                 <span>•</span>
                 <span>Mejora Continua</span>
               </div>
@@ -82,13 +82,12 @@
                       : 'text-slate-300 dark:text-slate-700'
                   ]"
                 >
-                  ★
-                </button>
+                  <ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> </button>
               </div>
 
               <!-- Dynamic Emotion & Description -->
               <div class="min-h-[30px] flex items-center justify-center gap-2 mt-2">
-                <span class="text-xl transition-all duration-200">{{ currentEmotion.emoji }}</span>
+                <ui-icon :name="currentEmotion.icon" size="md" class="text-slate-600 dark:text-slate-300" />
                 <span class="text-xs font-bold" :class="currentEmotion.color">
                   {{ currentEmotion.label }}
                 </span>
@@ -113,7 +112,7 @@
                   ]"
                   class="px-3 py-2 rounded-xl border text-[11px] text-left transition-all flex items-center gap-2 cursor-pointer"
                 >
-                  <span class="text-base">{{ mod.icon }}</span>
+                  <ui-icon :name="mod.icon" size="sm" />
                   <span class="truncate">{{ mod.label }}</span>
                 </button>
               </div>
@@ -137,7 +136,7 @@
             <!-- User identification badge -->
             <div class="flex items-center justify-between text-[11px] px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-white/5 text-slate-500 dark:text-slate-400">
               <span class="flex items-center gap-1.5">
-                <span>👤 Evaluando como:</span>
+                <span><ui-icon name="user" size="xs" class="mr-1 align-text-bottom" /> Evaluando como:</span>
                 <strong class="text-slate-800 dark:text-slate-200 font-semibold">{{ currentUserName }}</strong>
               </span>
               <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-brand-gold font-mono font-bold uppercase text-[10px]">
@@ -200,20 +199,20 @@ watch(isModalOpen, (open) => {
 })
 
 const moduleOptions = [
-  { id: 'general', label: 'Toda la Plataforma', icon: '🌐' },
-  { id: 'supplies', label: 'Útiles Escolares', icon: '📚' },
-  { id: 'report_cards', label: 'Boletas y Notas', icon: '📊' },
-  { id: 'portal', label: 'Portal del Representante', icon: '👨‍👩‍👧' },
-  { id: 'grades', label: 'Gestión Docente', icon: '📝' },
-  { id: 'attendance', label: 'Asistencia y Horarios', icon: '🏫' }
+  { id: 'general', label: 'Toda la Plataforma', icon: 'globe' },
+  { id: 'supplies', label: 'Útiles Escolares', icon: 'supplies' },
+  { id: 'report_cards', label: 'Boletas y Notas', icon: 'boletas' },
+  { id: 'portal', label: 'Portal del Representante', icon: 'parents' },
+  { id: 'grades', label: 'Gestión Docente', icon: 'grades' },
+  { id: 'attendance', label: 'Asistencia y Horarios', icon: 'attendance' }
 ]
 
 const emotionMap = {
-  5: { emoji: '🤩', label: '¡Excelente experiencia!', color: 'text-amber-500' },
-  4: { emoji: '😊', label: 'Muy buena experiencia', color: 'text-emerald-500' },
-  3: { emoji: '😐', label: 'Regular / Aceptable', color: 'text-sky-500' },
-  2: { emoji: '😕', label: 'Puede mejorar', color: 'text-orange-500' },
-  1: { emoji: '😞', label: 'Deficiente', color: 'text-rose-500' }
+  5: { icon: 'star', label: '¡Excelente experiencia!', color: 'text-slate-700 dark:text-slate-200' },
+  4: { icon: 'checkCircle', label: 'Muy buena experiencia', color: 'text-slate-700 dark:text-slate-200' },
+  3: { icon: 'info', label: 'Regular / Aceptable', color: 'text-slate-600 dark:text-slate-300' },
+  2: { icon: 'alertCircle', label: 'Puede mejorar', color: 'text-slate-600 dark:text-slate-300' },
+  1: { icon: 'alert', label: 'Deficiente', color: 'text-slate-600 dark:text-slate-300' }
 }
 
 const currentEmotion = computed(() => {
@@ -267,7 +266,7 @@ const submitFeedback = async () => {
       headers,
       body: {
         rating: rating.value,
-        sentiment: currentEmotion.value.emoji,
+        sentiment: currentEmotion.value.label,
         module_tag: selectedModule.value,
         comment: comment.value,
         user_name: currentUserName.value,

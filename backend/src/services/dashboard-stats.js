@@ -1,5 +1,6 @@
 const { authenticateHook } = require('../hooks/auth')
 const cache = require('../cache')
+const { resolveTeacherId, getTeacherClassSubjects } = require('../lib/teacher-scope')
 
 class DashboardStatsService {
   constructor(app) {
@@ -11,12 +12,238 @@ class DashboardStatsService {
     const user = params?.user
     const role = user?.role || 'student'
     const year = parseInt(params?.query?.year || String(new Date().getFullYear()), 10)
-    const cacheKey = `dashboard:stats:${role}:${user?.id || 0}:${year}`
+    const cacheKey = `dashboard:stats:v2:${role}:${user?.id || 0}:${year}`
 
     const cached = await cache.getJson(cacheKey)
     if (cached) return cached
 
-    // 1. Core institutional counts (real PostgreSQL queries)
+    const isAdminOrStaff = ['admin', 'coordinator', 'control_estudio', 'staff'].includes(role)
+    const isTeacher = role === 'teacher'
+
+    const [currentYear, currentTerm, announcements] = await Promise.all([
+      db('school.academic_years').where({ is_deleted: false, is_current: true }).first(),
+      db('school.terms').where({ is_deleted: false, is_current: true }).first(),
+      db('school.announcements')
+        .where({ is_deleted: false, is_published: true })
+        .orderBy('created_at', 'desc')
+        .limit(6)
+        .select('id', 'title', 'body', 'priority', 'published_at', 'created_at', 'tags', 'view_count')
+    ])
+
+    // =========================================================================
+    // 1. TEACHER-ONLY ACADEMIC DASHBOARD (ZERO finance, ZERO staff/HR data)
+    // =========================================================================
+    if (isTeacher) {
+      const teacherId = await resolveTeacherId(db, user)
+      const assignedClasses = await getTeacherClassSubjects(db, teacherId)
+      const csIds = assignedClasses.map(c => c.id)
+      const classIds = [...new Set(assignedClasses.map(c => c.class_id))]
+      const subjectIds = [...new Set(assignedClasses.map(c => c.subject_id))]
+
+      const [
+        myStudentsRows,
+        myPlannings,
+        myAssignments,
+        pendingSubsRows,
+        myExams,
+        myAttendanceRows,
+        myGradeResults
+      ] = await Promise.all([
+        classIds.length > 0
+          ? db('school.students').whereIn('current_class_id', classIds).andWhere('is_deleted', false).select('id', 'current_class_id', 'gender')
+          : [],
+        teacherId
+          ? db('school.academic_plannings as ap')
+              .leftJoin('school.subjects as sub', 'sub.id', 'ap.subject_id')
+              .where('ap.is_deleted', false)
+              .andWhere('ap.teacher_id', teacherId)
+              .orderBy('ap.updated_at', 'desc')
+              .limit(8)
+              .select('ap.id', 'ap.period', 'ap.grade', 'ap.section', 'ap.status', 'ap.grading_mode', 'ap.evaluation_plan', 'sub.name as subject_name')
+          : [],
+        csIds.length > 0
+          ? db('school.assignments')
+              .whereIn('class_subject_id', csIds)
+              .andWhere('is_deleted', false)
+              .select('id', 'class_subject_id', 'title', 'due_date', 'weight_percent', 'total_marks')
+          : [],
+        csIds.length > 0
+          ? db('school.assignment_submissions as sub')
+              .join('school.assignments as a', 'a.id', 'sub.assignment_id')
+              .join('school.students as st', 'st.id', 'sub.student_id')
+              .whereIn('a.class_subject_id', csIds)
+              .andWhere('sub.is_deleted', false)
+              .whereIn('sub.status', ['submitted', 'late'])
+              .orderBy('sub.submitted_at', 'desc')
+              .limit(8)
+              .select('sub.id', 'sub.assignment_id', 'sub.submitted_at', 'a.title as assignment_title', 'st.first_name', 'st.last_name')
+          : [],
+        csIds.length > 0
+          ? db('school.exams as e')
+              .leftJoin('school.class_subjects as cs', 'cs.id', 'e.class_subject_id')
+              .leftJoin('school.subjects as sub', 'sub.id', 'cs.subject_id')
+              .leftJoin('school.classes as cl', 'cl.id', 'cs.class_id')
+              .whereIn('e.class_subject_id', csIds)
+              .andWhere('e.is_deleted', false)
+              .orderBy('e.exam_date', 'asc')
+              .limit(8)
+              .select('e.id', 'e.title', 'e.exam_type', 'e.exam_date', 'e.total_marks', 'e.weight_percent', 'e.status', 'sub.name as subject_name', 'cl.name as class_name')
+          : [],
+        classIds.length > 0
+          ? db('school.attendance').whereIn('class_id', classIds).andWhere('is_deleted', false).select('status')
+          : [],
+        csIds.length > 0
+          ? db('school.exam_results as er')
+              .join('school.exams as e', 'e.id', 'er.exam_id')
+              .whereIn('e.class_subject_id', csIds)
+              .andWhere('er.is_deleted', false)
+              .select('er.marks_obtained', 'er.total_marks', 'er.grading_mode', 'er.qualitative_code')
+          : []
+      ])
+
+      const attCounts = { present: 0, absent: 0, late: 0, excused: 0, total: myAttendanceRows.length }
+      for (const a of myAttendanceRows) {
+        if (attCounts[a.status] !== undefined) attCounts[a.status]++
+      }
+      const attendanceRate = attCounts.total > 0
+        ? Number((((attCounts.present + attCounts.excused) / attCounts.total) * 100).toFixed(1))
+        : 100
+
+      // Enrich assigned classes with student counts and planned evaluation weight sums
+      const studentCountByClass = {}
+      for (const s of myStudentsRows) {
+        studentCountByClass[s.current_class_id] = (studentCountByClass[s.current_class_id] || 0) + 1
+      }
+      const weightByCs = {}
+      for (const a of myAssignments) {
+        weightByCs[a.class_subject_id] = (weightByCs[a.class_subject_id] || 0) + Number(a.weight_percent || 0)
+      }
+      for (const ex of myExams) {
+        if (ex.class_subject_id) {
+          weightByCs[ex.class_subject_id] = (weightByCs[ex.class_subject_id] || 0) + Number(ex.weight_percent || 0)
+        }
+      }
+
+      const quantMarks = myGradeResults.filter(r => r.grading_mode !== 'qualitative').map(r => Number(r.marks_obtained || 0))
+      const avgGrade = quantMarks.length > 0
+        ? Number((quantMarks.reduce((a, b) => a + b, 0) / quantMarks.length).toFixed(2))
+        : 0
+
+      const payload = {
+        generated_at: new Date().toISOString(),
+        role,
+        academic_context: {
+          academic_year: currentYear ? { id: currentYear.id, name: currentYear.name, start_date: currentYear.start_date, end_date: currentYear.end_date } : null,
+          term: currentTerm ? { id: currentTerm.id, name: currentTerm.name, term_type: currentTerm.term_type, start_date: currentTerm.start_date, end_date: currentTerm.end_date } : null
+        },
+        kpis: {
+          students_total: myStudentsRows.length,
+          subjects_total: subjectIds.length,
+          classes_total: classIds.length,
+          plannings_total: myPlannings.length,
+          assignments_total: myAssignments.length,
+          pending_submissions_total: pendingSubsRows.length,
+          exams_total: myExams.length,
+          attendance_rate: attendanceRate,
+          average_grade: avgGrade
+        },
+        teacher_summary: {
+          teacher_id: teacherId,
+          assigned_classes: assignedClasses.map(c => ({
+            ...c,
+            students_count: studentCountByClass[c.class_id] || 0,
+            assigned_weight_percent: Math.min(100, Number((weightByCs[c.id] || 0).toFixed(1)))
+          })),
+          recent_plannings: myPlannings,
+          pending_submissions: pendingSubsRows
+        },
+        attendance: attCounts,
+        announcements,
+        upcoming_exams: myExams
+      }
+
+      await cache.setJson(cacheKey, payload, 30)
+      return payload
+    }
+
+    // =========================================================================
+    // 2. STUDENT / PARENT PERSONAL DASHBOARD (ZERO institutional finance/HR)
+    // =========================================================================
+    if (!isAdminOrStaff) {
+      let studentIds = []
+      if (role === 'student') {
+        const st = await db('school.students').where({ user_id: user.id, is_deleted: false }).first()
+        if (st) studentIds = [st.id]
+      } else if (role === 'parent') {
+        const parent = await db('school.parents').where({ user_id: user.id, is_deleted: false }).first()
+        if (parent) {
+          const links = await db('school.student_parents').where({ parent_id: parent.id }).select('student_id')
+          studentIds = links.map(l => l.student_id)
+        }
+      }
+
+      const [myStudents, myGrades, mySchedules, myFees, upcomingExams] = await Promise.all([
+        studentIds.length > 0
+          ? db('school.students as st')
+              .leftJoin('school.grades as g', 'g.id', 'st.current_grade_id')
+              .whereIn('st.id', studentIds)
+              .select('st.id', 'st.first_name', 'st.last_name', 'st.student_id', 'st.current_grade_id', 'st.current_class_id', 'st.status', 'g.name as grade_name', 'g.education_level', 'g.grading_mode')
+          : [],
+        studentIds.length > 0
+          ? db('school.exam_results as er')
+              .leftJoin('school.exams as e', 'e.id', 'er.exam_id')
+              .whereIn('er.student_id', studentIds)
+              .where('er.is_deleted', false)
+              .orderBy('er.created_at', 'desc')
+              .limit(10)
+              .select('er.id', 'er.marks_obtained', 'er.total_marks', 'er.percentage', 'er.grade_letter', 'er.grading_mode', 'er.qualitative_code', 'er.mppe_literal', 'e.title as exam_title', 'e.exam_date')
+          : [],
+        db('school.schedules as s')
+          .leftJoin('school.subjects as sub', 'sub.id', 's.subject_id')
+          .leftJoin('school.teachers as t', 't.id', 's.teacher_id')
+          .leftJoin('school.rooms as r', 'r.id', 's.classroom_id')
+          .where('s.is_deleted', false)
+          .orderBy('s.start_time', 'asc')
+          .limit(8)
+          .select('s.id', 's.day_of_week', 's.start_time', 's.end_time', 's.grade', 's.section', 'sub.name as subject_name', 't.first_name as teacher_first_name', 't.last_name as teacher_last_name', 'r.name as room_name'),
+        role === 'parent' && studentIds.length > 0
+          ? db('school.student_fees').whereIn('student_id', studentIds).where({ is_deleted: false }).select('id', 'amount_due', 'amount_paid', 'status', 'due_date').catch(() => [])
+          : [],
+        db('school.exams')
+          .where({ is_deleted: false, is_published: true })
+          .orderBy('exam_date', 'asc')
+          .limit(6)
+          .select('id', 'title', 'exam_type', 'exam_date', 'start_time', 'total_marks', 'status')
+      ])
+
+      const payload = {
+        generated_at: new Date().toISOString(),
+        role,
+        academic_context: {
+          academic_year: currentYear ? { id: currentYear.id, name: currentYear.name, start_date: currentYear.start_date, end_date: currentYear.end_date } : null,
+          term: currentTerm ? { id: currentTerm.id, name: currentTerm.name, term_type: currentTerm.term_type, start_date: currentTerm.start_date, end_date: currentTerm.end_date } : null
+        },
+        kpis: {
+          students_total: myStudents.length,
+          attendance_rate: 100
+        },
+        announcements,
+        upcoming_exams: upcomingExams,
+        personal: {
+          students: myStudents,
+          recent_grades: myGrades,
+          today_schedule: mySchedules,
+          fees: myFees
+        }
+      }
+
+      await cache.setJson(cacheKey, payload, 30)
+      return payload
+    }
+
+    // =========================================================================
+    // 3. ADMIN / COORDINATOR / CONTROL DE ESTUDIOS / STAFF FULL DASHBOARD
+    // =========================================================================
     const [
       studentsRow,
       genderRows,
@@ -29,11 +256,8 @@ class DashboardStatsService {
       paymentsRows,
       attendanceRows,
       examResultsRow,
-      announcements,
       recentAudit,
       upcomingExams,
-      currentYear,
-      currentTerm,
       latestRate,
       incidentsRow,
       assignmentsRow
@@ -49,19 +273,12 @@ class DashboardStatsService {
       db('school.payments')
         .where(function () { this.where('is_deleted', false).orWhereNull('is_deleted') })
         .select('amount', 'currency', 'amount_bs', 'status', 'payment_date', 'created_at', 'payment_type'),
-      db('school.attendance')
-        .where({ is_deleted: false })
-        .select('status', 'attendance_date'),
+      db('school.attendance').where({ is_deleted: false }).select('status', 'attendance_date'),
       db('school.exam_results')
         .where({ is_deleted: false })
         .select(db.raw('COUNT(*) as total'), db.raw('AVG(marks_obtained) as avg_marks'), db.raw('AVG(percentage) as avg_pct'))
         .first()
         .catch(() => ({ total: 0, avg_marks: 0, avg_pct: 0 })),
-      db('school.announcements')
-        .where({ is_deleted: false, is_published: true })
-        .orderBy('created_at', 'desc')
-        .limit(6)
-        .select('id', 'title', 'body', 'priority', 'published_at', 'created_at', 'tags', 'view_count'),
       db('school.audit_logs as al')
         .leftJoin('school.users as u', 'u.id', 'al.user_id')
         .orderBy('al.occurred_at', 'desc')
@@ -72,14 +289,11 @@ class DashboardStatsService {
         .orderBy('exam_date', 'asc')
         .limit(6)
         .select('id', 'title', 'exam_type', 'exam_date', 'start_time', 'total_marks', 'status'),
-      db('school.academic_years').where({ is_deleted: false, is_current: true }).first(),
-      db('school.terms').where({ is_deleted: false, is_current: true }).first(),
       db('school.exchange_rates').where({ is_active: true }).orderBy('effective_date', 'desc').first().catch(() => null),
       db('school.disciplinary_incidents').where({ is_deleted: false, status: 'abierta' }).count('id as total').first().catch(() => ({ total: 0 })),
       db('school.assignments').where({ is_deleted: false }).count('id as total').first().catch(() => ({ total: 0 }))
     ])
 
-    // Process gender distribution
     const demographics = { male: 0, female: 0, other: 0 }
     for (const g of genderRows) {
       const cnt = parseInt(g.total || '0', 10)
@@ -88,7 +302,6 @@ class DashboardStatsService {
       else demographics.other += cnt
     }
 
-    // Process financial metrics & 12-month series
     const monthly = Array.from({ length: 12 }, (_, idx) => ({
       month_index: idx,
       verified_usd: 0,
@@ -126,7 +339,6 @@ class DashboardStatsService {
       }
     }
 
-    // Process attendance summary
     const attCounts = { present: 0, absent: 0, late: 0, excused: 0, total: attendanceRows.length }
     for (const a of attendanceRows) {
       if (attCounts[a.status] !== undefined) attCounts[a.status]++
@@ -134,55 +346,6 @@ class DashboardStatsService {
     const attendanceRate = attCounts.total > 0
       ? Number((((attCounts.present + attCounts.excused) / attCounts.total) * 100).toFixed(1))
       : 100
-
-    // Role-specific student/parent data
-    let personalData = null
-    if (role === 'student' || role === 'parent') {
-      let studentIds = []
-      if (role === 'student') {
-        const st = await db('school.students').where({ user_id: user.id, is_deleted: false }).first()
-        if (st) studentIds = [st.id]
-      } else if (role === 'parent') {
-        const parent = await db('school.parents').where({ user_id: user.id, is_deleted: false }).first()
-        if (parent) {
-          const links = await db('school.student_parents').where({ parent_id: parent.id }).select('student_id')
-          studentIds = links.map(l => l.student_id)
-        }
-      }
-
-      const [myStudents, myGrades, mySchedules, myFees] = await Promise.all([
-        studentIds.length > 0
-          ? db('school.students').whereIn('id', studentIds).select('id', 'first_name', 'last_name', 'student_id', 'current_grade_id', 'current_class_id', 'status')
-          : [],
-        studentIds.length > 0
-          ? db('school.exam_results as er')
-              .leftJoin('school.exams as e', 'e.id', 'er.exam_id')
-              .whereIn('er.student_id', studentIds)
-              .where('er.is_deleted', false)
-              .orderBy('er.created_at', 'desc')
-              .limit(10)
-              .select('er.id', 'er.marks_obtained', 'er.total_marks', 'er.percentage', 'er.grade_letter', 'e.title as exam_title', 'e.exam_date')
-          : [],
-        db('school.schedules as s')
-          .leftJoin('school.subjects as sub', 'sub.id', 's.subject_id')
-          .leftJoin('school.teachers as t', 't.id', 's.teacher_id')
-          .leftJoin('school.rooms as r', 'r.id', 's.classroom_id')
-          .where('s.is_deleted', false)
-          .orderBy('s.start_time', 'asc')
-          .limit(8)
-          .select('s.id', 's.day_of_week', 's.start_time', 's.end_time', 's.grade', 's.section', 'sub.name as subject_name', 't.first_name as teacher_first_name', 't.last_name as teacher_last_name', 'r.name as room_name'),
-        studentIds.length > 0
-          ? db('school.student_fees').whereIn('student_id', studentIds).where({ is_deleted: false }).select('id', 'amount_due', 'amount_paid', 'status', 'due_date').catch(() => [])
-          : []
-      ])
-
-      personalData = {
-        students: myStudents,
-        recent_grades: myGrades,
-        today_schedule: mySchedules,
-        fees: myFees
-      }
-    }
 
     const payload = {
       generated_at: new Date().toISOString(),
@@ -215,7 +378,7 @@ class DashboardStatsService {
       announcements,
       upcoming_exams: upcomingExams,
       recent_audit: ['admin', 'coordinator', 'control_estudio'].includes(role) ? recentAudit : [],
-      personal: personalData
+      personal: null
     }
 
     await cache.setJson(cacheKey, payload, 30)

@@ -31,7 +31,7 @@
         class="flex items-center justify-between gap-3 py-2.5 px-3.5 mb-5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs"
       >
         <span class="inline-flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium truncate">
-          <ui-icon :name="isTelegramMethod ? 'telegram' : 'smartphone'" size="xs" class="text-blue-900 dark:text-blue-400" />
+          <ui-icon :name="isTelegramMethod ? 'telegram' : 'smartphone'" size="xs" class="text-slate-500 dark:text-slate-400" />
           <span class="truncate">{{ userEmail || 'Cuenta institucional' }}</span>
         </span>
         <span

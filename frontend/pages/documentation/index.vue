@@ -13,7 +13,7 @@
         </div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-brand-primary/10 dark:bg-brand-purple/20 flex items-center justify-center text-brand-primary dark:text-brand-gold border border-brand-primary/20 dark:border-brand-purple/40 text-xl shadow-xs">
-            📖
+            <ui-icon name="book" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display tracking-tight text-slate-900 dark:text-white">
             Documentación del Sistema
@@ -215,8 +215,8 @@
               <td class="py-3 px-2 text-center"><span :class="perm.control ? 'text-emerald-500 font-black' : 'text-slate-300'">{{ perm.control ? '✓ Sí' : '-' }}</span></td>
               <td class="py-3 px-2 text-center"><span :class="perm.coord ? 'text-emerald-500 font-black' : 'text-slate-300'">{{ perm.coord ? '✓ Sí' : '-' }}</span></td>
               <td class="py-3 px-2 text-center"><span :class="perm.teacher ? 'text-indigo-500 font-black' : 'text-slate-300'">{{ perm.teacher ? '✓ Sus Clases' : '-' }}</span></td>
-              <td class="py-3 px-2 text-center"><span :class="perm.student ? 'text-blue-500 font-black' : 'text-slate-300'">{{ perm.student ? '👁 Lectura' : '-' }}</span></td>
-              <td class="py-3 px-2 text-center"><span :class="perm.parent ? 'text-blue-500 font-black' : 'text-slate-300'">{{ perm.parent ? '👁 Representados' : '-' }}</span></td>
+              <td class="py-3 px-2 text-center"><span :class="perm.student ? 'text-blue-500 font-black' : 'text-slate-300'">{{ perm.student ? 'Lectura': '-'}}</span></td>
+              <td class="py-3 px-2 text-center"><span :class="perm.parent ? 'text-blue-500 font-black' : 'text-slate-300'">{{ perm.parent ? 'Representados': '-'}}</span></td>
             </tr>
           </tbody>
         </table>

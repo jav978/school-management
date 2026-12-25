@@ -4,7 +4,7 @@
     <ui-card :title="t('officialSeal', 'Sello Oficial del Colegio')">
       <div class="space-y-5">
         <div class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
-          <span class="text-base flex-shrink-0">🏛️</span>
+          <span class="text-base flex-shrink-0"><ui-icon name="building" size="sm" /></span>
           <div>
             <p class="font-bold">Validez y Autenticidad Institucional</p>
             <p class="mt-0.5 text-amber-800/85 dark:text-amber-300/85">
@@ -64,7 +64,7 @@
                   :class="sealStyle === 'golden_ceremonial' ? 'bg-amber-500 text-slate-950 font-black border-amber-600 shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10'"
                   class="px-2.5 py-1 rounded-xl text-[11px] border transition-all cursor-pointer font-bold"
                 >
-                  🪙 Dorado Ceremonial
+                  <ui-icon name="finance" size="xs" class="mr-1 align-text-bottom" /> Dorado Ceremonial
                 </button>
                 <button
                   type="button"
@@ -72,7 +72,7 @@
                   :class="sealStyle === 'blue_ink' ? 'bg-blue-600 text-white font-black border-blue-700 shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10'"
                   class="px-2.5 py-1 rounded-xl text-[11px] border transition-all cursor-pointer font-bold"
                 >
-                  🔷 Tinta Azul Húmeda
+                  <ui-icon name="tag" size="xs" class="mr-1 align-text-bottom" /> Tinta Azul Húmeda
                 </button>
                 <button
                   type="button"
@@ -80,7 +80,7 @@
                   :class="sealStyle === 'purple_ink' ? 'bg-brand-purple text-white font-black border-brand-purple shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10'"
                   class="px-2.5 py-1 rounded-xl text-[11px] border transition-all cursor-pointer font-bold"
                 >
-                  🟣 Púrpura Institucional
+                  <ui-icon name="tag" size="xs" class="mr-1 align-text-bottom" /> Púrpura Institucional
                 </button>
               </div>
             </div>
@@ -103,7 +103,7 @@
               :disabled="isProcessingSeal"
               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-primary hover:bg-brand-purple text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
             >
-              <span>📷</span>
+              <span><ui-icon name="qrCode" size="sm" /></span>
               <span>{{ isProcessingSeal ? 'Procesando Fondo...' : 'Subir Sello Escaneado' }}</span>
             </button>
             <button
@@ -152,7 +152,7 @@
                 />
                 <!-- Default Calligraphic SVG Signature -->
                 <div v-else class="text-center">
-                  <svg class="h-10 w-36 text-indigo-900 dark:text-indigo-300 opacity-70" viewBox="0 0 200 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="h-10 w-36 text-slate-500 dark:text-slate-400 opacity-70" viewBox="0 0 200 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10 40 Q 30 10, 50 35 T 90 25 T 130 40 Q 150 15, 170 30 T 190 20 M40 50 Q 80 55, 160 48" />
                   </svg>
                   <span class="text-[9px] text-slate-400 block font-medium">Firma Predeterminada</span>
@@ -204,7 +204,7 @@
                 @click="signatureInputs[idx]?.click()"
                 class="flex-1 py-1.5 px-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded-lg text-[11px] font-bold transition-all cursor-pointer text-center"
               >
-                ✍ Subir Firma
+                <ui-icon name="edit" size="xs" class="mr-1 align-text-bottom" /> Subir Firma
               </button>
               <button
                 v-if="sig.signature_url"
@@ -231,7 +231,7 @@
         class="btn-primary inline-flex items-center gap-2 cursor-pointer shadow-md disabled:opacity-50"
       >
         <span v-if="isSaving" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-        <span v-else>💾</span>
+        <span v-else><ui-icon name="check" size="sm" /></span>
         <span>{{ isSaving ? t('saving', 'Guardando...') : t('saveSignaturesAndSeals', 'Guardar Firmas y Sellos Oficiales') }}</span>
       </button>
     </div>

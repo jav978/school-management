@@ -3,7 +3,7 @@
     <div class="bg-slate-800/80 backdrop-blur-md border border-slate-700/60 rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl">
       <div v-if="loading" class="space-y-4">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center text-2xl animate-pulse">
-          🏫
+          <ui-icon name="building" size="sm" />
         </div>
         <h2 class="text-base font-bold text-white">Autenticando con Google</h2>
         <p class="text-xs text-slate-400">Verificando credenciales institucionales...</p>
@@ -14,7 +14,7 @@
 
       <div v-else-if="error" class="space-y-4">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-2xl">
-          ⚠️
+          <ui-icon name="alert" size="sm" />
         </div>
         <h2 class="text-base font-bold text-white">Error de Autenticación</h2>
         <p class="text-xs text-rose-400 leading-relaxed">{{ error }}</p>

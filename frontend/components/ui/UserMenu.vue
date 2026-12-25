@@ -10,13 +10,13 @@
       </div>
     </template>
     
-    <ui-dropdown-item icon="👤" @click="$emit('profile')">
+    <ui-dropdown-item icon="user" @click="$emit('profile')">
       Mi Perfil
     </ui-dropdown-item>
-    <ui-dropdown-item icon="⚙️" @click="$emit('settings')">
+    <ui-dropdown-item icon="settings" @click="$emit('settings')">
       Configuración
     </ui-dropdown-item>
-    <ui-dropdown-item icon="🚪" @click="$emit('logout')">
+    <ui-dropdown-item icon="logout" @click="$emit('logout')">
       Cerrar Sesión
     </ui-dropdown-item>
   </ui-dropdown>

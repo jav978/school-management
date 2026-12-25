@@ -28,7 +28,7 @@
             class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-bold text-xs shadow-md hover:bg-slate-800 dark:hover:bg-slate-100 transition-all cursor-pointer active:scale-95"
             title="Imprimir o Guardar como PDF Oficial"
           >
-            <svg class="w-4 h-4 text-amber-400 dark:text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
             </svg>
             <span>Imprimir</span>
@@ -71,7 +71,7 @@
               class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-brand-gold border border-amber-500/30 hover:bg-amber-500/20 font-bold text-xs transition-all cursor-pointer relative"
               title="Ver sugerencias enviadas por representantes"
             >
-              <span>💡 Sugerencias</span>
+              <span><ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Sugerencias</span>
               <span
                 v-if="pendingSuggestionsCount > 0"
                 class="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 font-mono text-[10px] font-black"
@@ -85,7 +85,7 @@
               type="button"
               class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/15 font-semibold text-xs transition-all cursor-pointer"
             >
-              <svg class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
               <span>Editar Lista</span>
@@ -97,7 +97,7 @@
               class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/15 font-semibold text-xs transition-all cursor-pointer"
               title="Duplicar para otro año escolar"
             >
-              <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
               </svg>
               <span>Clonar Lista</span>
@@ -132,7 +132,7 @@
             ]"
             class="px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
           >
-            <span>{{ level.icon }}</span>
+            <ui-icon :name="level.icon" size="xs" />
             <span>{{ level.label }}</span>
           </button>
         </div>
@@ -182,7 +182,7 @@
       <div v-if="checklistMode && activeItems.length > 0" class="mt-4 p-4 rounded-2xl bg-white dark:bg-white/5 border border-amber-500/30 shadow-sm">
         <div class="flex items-center justify-between text-xs font-semibold mb-2">
           <span class="text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <span>🛒 Progreso de compra escolar</span>
+            <span><ui-icon name="supplies" size="xs" class="mr-1 align-text-bottom" /> Progreso de compra escolar</span>
             <span class="font-bold text-amber-600 dark:text-amber-400">({{ boughtPercentage }}%)</span>
           </span>
           <div class="flex items-center gap-1.5">
@@ -229,7 +229,7 @@
       <!-- Empty State -->
       <div v-else-if="!activeList" class="py-16 text-center bg-white dark:bg-white/5 rounded-3xl border border-slate-200 dark:border-white/10 p-8">
         <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-3 text-2xl">
-          📋
+          <ui-icon name="planning" size="sm" />
         </div>
         <h3 class="text-base font-bold text-slate-800 dark:text-white">No hay lista registrada para este grado</h3>
         <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Selecciona otro grado en las pestañas superiores o agrega una lista nueva.</p>
@@ -525,7 +525,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/10 pb-4 mb-5">
             <div>
               <div class="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-brand-gold uppercase tracking-wider mb-1">
-                <span>💡 Buzón de Observaciones</span>
+                <span><ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Buzón de Observaciones</span>
                 <span>•</span>
                 <span>Canal Institucional de Representantes</span>
               </div>
@@ -627,7 +627,7 @@
           class="p-5 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center"
         >
           <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-            <span>🔒</span>
+            <span><ui-icon name="lock" size="sm" /></span>
             <span>El buzón de sugerencias para esta lista de grado se encuentra cerrado por la Dirección. La lista es definitiva.</span>
           </p>
         </div>
@@ -914,14 +914,14 @@
                     'bg-slate-200 dark:bg-white/10 text-slate-500'
                   ]"
                 >
-                  {{ sug.status === 'pending' ? '🟡 Pendiente' : sug.status === 'accepted' ? '🟢 Aceptada' : sug.status === 'reviewed' ? '🔵 Revisada' : '⚪ Descartada' }}
+                  {{ sug.status === 'pending'? 'Pendiente': sug.status === 'accepted'? 'Aceptada': sug.status === 'reviewed'? 'Revisada': 'Descartada'}}
                 </span>
               </div>
 
               <!-- Item info & suggestion text -->
               <div class="bg-white dark:bg-white/5 p-3 rounded-xl border border-slate-100 dark:border-white/5 text-xs">
                 <div v-if="sug.suggested_item_name" class="font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
-                  <span>📌 Artículo:</span>
+                  <span><ui-icon name="mapPin" size="xs" class="mr-1 align-text-bottom" /> Artículo:</span>
                   <span class="text-amber-600 dark:text-brand-gold">{{ sug.suggested_item_name }}</span>
                   <span class="text-[10px] text-slate-400 font-normal">({{ sug.suggested_category }})</span>
                 </div>
@@ -945,7 +945,7 @@
                   title="Crea automáticamente el ítem en la lista oficial de útiles y marca como aceptada"
                 >
                   <span v-if="incorporatingId === sug.id" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  <span v-else>➕</span>
+                  <span v-else><ui-icon name="plus" size="sm" /></span>
                   <span>Incorporar a Lista Oficial</span>
                 </button>
 
@@ -1029,9 +1029,9 @@ const modalForm = ref({
 })
 
 const levels = [
-  { id: 'preescolar', label: 'Educación Inicial', icon: '🎈' },
-  { id: 'primaria', label: 'Primaria', icon: '🎒' },
-  { id: 'media_general', label: 'Media General', icon: '🎓' }
+  { id: 'preescolar', label: 'Educación Inicial', icon: 'star' },
+  { id: 'primaria', label: 'Primaria', icon: 'supplies' },
+  { id: 'media_general', label: 'Media General', icon: 'students' }
 ]
 
 const canManage = computed(() => {

@@ -166,7 +166,7 @@
 
     <!-- Users Table -->
     <div v-if="loading" class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl py-12 flex flex-col items-center gap-2.5 text-slate-500 dark:text-slate-400 text-sm">
-      <ui-icon name="loader" size="lg" class="animate-spin text-blue-900 dark:text-blue-400" />
+      <ui-icon name="loader" size="lg" class="animate-spin text-slate-500 dark:text-slate-400" />
       <span>Cargando cuentas registradas...</span>
     </div>
 

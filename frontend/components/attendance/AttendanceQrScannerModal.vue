@@ -7,7 +7,7 @@
     >
       <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 dark:border-slate-800 text-center space-y-4">
         <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-2xl mx-auto shadow-xs">
-          📷
+          <ui-icon name="qrCode" size="sm" />
         </div>
         <div>
           <h3 class="text-lg font-bold text-slate-850 dark:text-white">Escáner de Asistencia QR</h3>

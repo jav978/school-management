@@ -6,28 +6,28 @@
       <ui-card title="Información de Contacto">
         <div class="space-y-4">
           <div class="flex items-start">
-            <span class="text-2xl mr-4">📍</span>
+            <span class="text-2xl mr-4"><ui-icon name="mapPin" size="sm" /></span>
             <div>
               <h4 class="font-semibold text-gray-800">Dirección</h4>
               <p class="text-gray-600">123 Calle Principal, Ciudad, País</p>
             </div>
           </div>
           <div class="flex items-start">
-            <span class="text-2xl mr-4">📞</span>
+            <span class="text-2xl mr-4"><ui-icon name="phone" size="sm" /></span>
             <div>
               <h4 class="font-semibold text-gray-800">Teléfono</h4>
               <p class="text-gray-600">+1 234 567 890</p>
             </div>
           </div>
           <div class="flex items-start">
-            <span class="text-2xl mr-4">📧</span>
+            <span class="text-2xl mr-4"><ui-icon name="mail" size="sm" /></span>
             <div>
               <h4 class="font-semibold text-gray-800">Email</h4>
               <p class="text-gray-600">info@colegiosanmartin.edu</p>
             </div>
           </div>
           <div class="flex items-start">
-            <span class="text-2xl mr-4">🕒</span>
+            <span class="text-2xl mr-4"><ui-icon name="clock" size="sm" /></span>
             <div>
               <h4 class="font-semibold text-gray-800">Horario de Atención</h4>
               <p class="text-gray-600">Lunes a Viernes: 7:00 AM - 4:00 PM</p>
