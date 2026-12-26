@@ -78,7 +78,7 @@
         <!-- Bottom Institutional Attribution -->
         <div class="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-5">
           <span>© 2026 U.E. Colegio "Santa Luisa"</span>
-          <NuxtLink to="/verificar-boleta/consulta" class="text-slate-200 hover:text-amber-300 transition-colors inline-flex items-center gap-1.5">
+          <NuxtLink to="/verificar-boleta" class="text-slate-200 hover:text-amber-300 transition-colors inline-flex items-center gap-1.5">
             <ui-icon name="shield" size="xs" />
             <span>Verificación pública de documentos</span>
           </NuxtLink>

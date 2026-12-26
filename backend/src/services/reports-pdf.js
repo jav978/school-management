@@ -69,6 +69,49 @@ function makeVerificationCode(prefix = 'SL-DOC') {
   return `${prefix}-${yr}-${hash}`
 }
 
+async function recordDocumentVerification(db, {
+  code,
+  docType,
+  title,
+  recipientName,
+  details,
+  academicYear = '2026-2027',
+  user = null
+}) {
+  if (!db || !code) return
+  try {
+    const issuedByName = user?.username || user?.email || 'Control de Estudios'
+    const sha256 = crypto
+      .createHash('sha256')
+      .update(`${code}|${docType}|${title}|${recipientName || ''}|${academicYear}`)
+      .digest('hex')
+    await db('school.document_verifications')
+      .insert({
+        verification_code: String(code).trim().toUpperCase(),
+        doc_type: String(docType || 'Documento Oficial').slice(0, 100),
+        title: String(title || 'Documento Oficial').slice(0, 220),
+        recipient_name: recipientName ? String(recipientName).slice(0, 200) : null,
+        details: details ? String(details).slice(0, 320) : null,
+        academic_year: String(academicYear || '2026-2027').slice(0, 20),
+        issued_by_name: String(issuedByName).slice(0, 160),
+        issued_by_user_id: user?.id || null,
+        sha256_hash: sha256,
+        status: 'valido',
+        issued_at: new Date()
+      })
+      .onConflict('verification_code')
+      .merge({
+        title: String(title || 'Documento Oficial').slice(0, 220),
+        recipient_name: recipientName ? String(recipientName).slice(0, 200) : null,
+        details: details ? String(details).slice(0, 320) : null,
+        sha256_hash: sha256,
+        issued_at: new Date()
+      })
+  } catch (err) {
+    console.warn('[PDF Verify Registry] Non-fatal skip:', err.message)
+  }
+}
+
 async function generateQrPng(value) {
   try {
     return await QRCode.toBuffer(String(value || DEFAULT_VERIFY_ORIGIN), {
@@ -282,10 +325,20 @@ function sendPdfDocument(res, filename, buildFn) {
 }
 
 async function renderSchedulePdf({
-  res, filename, title, subtitle, metaRightTop, metaRightBottom, slots, rows, isBlank, footerNotes, totalsLabel, inst, includeQr = true, includeMppeLogo = true
+  res, db, user, filename, title, subtitle, metaRightTop, metaRightBottom, slots, rows, isBlank, footerNotes, totalsLabel, inst, includeQr = true, includeMppeLogo = true
 }) {
   const vCode = makeVerificationCode('SL-HOR')
   const qrBuffer = includeQr ? await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`) : null
+  if (includeQr) {
+    await recordDocumentVerification(db, {
+      code: vCode,
+      docType: isBlank ? 'Borrador de Disponibilidad Horaria' : 'Horario Escolar Oficial',
+      title,
+      recipientName: subtitle,
+      details: totalsLabel || metaRightTop || 'Año Escolar 2026-2027',
+      user
+    })
+  }
 
   return sendPdfDocument(res, filename, () => {
     const doc = new PDFDocument({
@@ -439,6 +492,8 @@ module.exports = function (app) {
         const isPrim = view === 'blank_primaria'
         return await renderSchedulePdf({
           res,
+          db,
+          user,
           inst,
           includeQr,
           includeMppeLogo,
@@ -492,6 +547,8 @@ module.exports = function (app) {
 
       return await renderSchedulePdf({
         res,
+        db,
+        user,
         inst,
         includeQr,
         includeMppeLogo,
@@ -547,6 +604,17 @@ module.exports = function (app) {
 
       const vCode = makeVerificationCode(`SL-SAB-M${moment}`)
       const qrBuffer = includeQr ? await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`) : null
+      if (includeQr) {
+        await recordDocumentVerification(db, {
+          code: vCode,
+          docType: `Sábana de Calificaciones (${momentLabel})`,
+          title: customTitle || `SÁBANA DE CALIFICACIONES — ${momentLabel.toUpperCase()}`,
+          recipientName: `${meta.subject_name || 'Asignatura'} · ${meta.class_name || ''}`.trim(),
+          details: `Docente: ${meta.teacher_name || user.username} · ${students.length} estudiantes`,
+          academicYear: meta.academic_year || '2026-2027',
+          user
+        })
+      }
 
       const safeSubj = String(meta.subject_name || 'Asignatura').replace(/[^a-zA-Z0-9_-]+/g, '_')
       const filename = `Sabana_Calificaciones_${safeSubj}_M${moment}.pdf`
@@ -701,6 +769,16 @@ module.exports = function (app) {
 
       const vCode = makeVerificationCode(`SL-PLN-M${moment}`)
       const qrBuffer = includeQr ? await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`) : null
+      if (includeQr) {
+        await recordDocumentVerification(db, {
+          code: vCode,
+          docType: `Plan de Evaluación (${momentLabel})`,
+          title: customTitle || `PLAN DE EVALUACIÓN — ${momentLabel.toUpperCase()}`,
+          recipientName: `${cs?.subject_name || 'Asignatura'} · ${cs?.class_name || ''}`.trim(),
+          details: `Docente: ${cs?.teacher_name || user.username} · ${items.length} ítems evaluativos`,
+          user
+        })
+      }
 
       return await sendPdfDocument(res, `Plan_Evaluacion_M${moment}_CS${classSubjectId}.pdf`, () => {
         const doc = new PDFDocument({
@@ -819,6 +897,14 @@ module.exports = function (app) {
       const inst = await getInstitutionMeta(db)
       const vCode = makeVerificationCode('SL-SAAS')
       const qrBuffer = await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`)
+      await recordDocumentVerification(db, {
+        code: vCode,
+        docType: 'Propuesta Comercial SaaS',
+        title: 'PROPUESTA COMERCIAL Y MODELO SAAS DE INFRAESTRUCTURA',
+        recipientName: inst.name,
+        details: 'Edición Ejecutiva 2026 · Análisis VPS vs AWS Amplify Gen 3',
+        user
+      })
 
       return await sendPdfDocument(res, 'Propuesta_Comercial_SaaS_Colegio_Santa_Luisa_2026.pdf', () => {
         const doc = new PDFDocument({
@@ -968,6 +1054,17 @@ module.exports = function (app) {
       const verifyOrigin = String(body.verify_origin || DEFAULT_VERIFY_ORIGIN).replace(/\/+$/, '')
 
       const qrBuffer = includeQr ? await generateQrPng(`${verifyOrigin}/verificar-boleta/${reportCode}`) : null
+      if (includeQr) {
+        await recordDocumentVerification(db, {
+          code: reportCode,
+          docType: `Reporte Institucional (${moduleKey})`,
+          title,
+          recipientName: inst.name,
+          details: `${subtitle} · ${rows.length} registros`,
+          academicYear: body.academic_year || '2026-2027',
+          user
+        })
+      }
 
       return await sendPdfDocument(res, `${reportCode}.pdf`, () => {
         const doc = new PDFDocument({
@@ -1148,6 +1245,17 @@ module.exports = function (app) {
       const rightSigner = String(body.principal_signer || inst.principal).trim()
 
       const qrBuffer = includeQr ? await generateQrPng(`${verifyOrigin}/verificar-boleta/${vCode}`) : null
+      if (includeQr) {
+        await recordDocumentVerification(db, {
+          code: vCode,
+          docType: `Boleta de Calificaciones (${period})`,
+          title: String(body.title || `BOLETÍN INFORMATIVO DE CALIFICACIONES — ${period.toUpperCase()}`),
+          recipientName: studentName,
+          details: `${gradeLabel} · Promedio: ${finalAvg} pts (${finalLetter})`,
+          academicYear,
+          user
+        })
+      }
       const accent = model === 'clasica' ? '#0F172A' : model === 'compacta' ? '#334155' : PALETTE.accent
 
       const slug = studentName.replace(/[^a-zA-Z0-9_-]+/g, '_')
@@ -1332,6 +1440,17 @@ module.exports = function (app) {
       const includeMppeLogo = body.include_mppe_logo !== false
 
       const qrBuffer = includeQr ? await generateQrPng(`${verifyOrigin}/verificar-boleta/${vCode}`) : null
+      if (includeQr) {
+        await recordDocumentVerification(db, {
+          code: vCode,
+          docType: 'Diploma / Certificado de Honor',
+          title,
+          recipientName: recipient,
+          details: `${gradeLabel || inst.name} · Año Escolar ${academicYear}`,
+          academicYear,
+          user
+        })
+      }
       const primaryColor = template === 'modern_gold' ? '#92400E' : template === 'academic' ? '#0F172A' : PALETTE.accent
       const borderGold = '#B45309'
 
