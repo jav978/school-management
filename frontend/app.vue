@@ -3,6 +3,7 @@
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <ui-clock-tamper-lock />
   </UApp>
 </template>
 

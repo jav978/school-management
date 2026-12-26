@@ -1,8 +1,37 @@
 const crypto = require('crypto')
 const bcrypt = require('bcryptjs')
+const { Conflict } = require('@feathersjs/errors')
 const defaultDb = require('../database')
 const telegram = require('./telegram')
 const { getTeacherCapabilities } = require('./teacher-scope')
+
+const ACTIVE_SESSION_WINDOW_MINUTES = 30
+
+function parseDeviceMeta(userAgent = '') {
+  const ua = String(userAgent || 'Unknown Browser')
+  const lower = ua.toLowerCase()
+  let deviceType = 'Escritorio'
+  if (/ipad|tablet|playbook|silk/i.test(lower)) deviceType = 'Tablet'
+  else if (/mobile|android|iphone|ipod|blackberry|iemobile|opera mini/i.test(lower)) deviceType = 'Móvil'
+
+  let os = 'Sistema Desconocido'
+  if (/android/i.test(lower)) os = 'Android'
+  else if (/iphone|ipad|ipod/i.test(lower)) os = 'iOS'
+  else if (/windows/i.test(lower)) os = 'Windows'
+  else if (/mac os x|macintosh/i.test(lower)) os = 'macOS'
+  else if (/linux/i.test(lower)) os = 'Linux'
+
+  let browser = 'Navegador'
+  if (/edg\//i.test(lower)) browser = 'Edge'
+  else if (/opr\/|opera/i.test(lower)) browser = 'Opera'
+  else if (/chrome|crios/i.test(lower)) browser = 'Chrome'
+  else if (/firefox|fxios/i.test(lower)) browser = 'Firefox'
+  else if (/safari/i.test(lower)) browser = 'Safari'
+  else if (/curl|node|undici/i.test(lower)) browser = 'Cliente API'
+
+  const uaHash = crypto.createHash('sha256').update(ua.trim().toLowerCase()).digest('hex').slice(0, 24)
+  return { deviceType, os, browser, uaHash }
+}
 
 function extractClientMeta(params = {}) {
   const headers = params.headers || {}
@@ -10,7 +39,8 @@ function extractClientMeta(params = {}) {
   const cleanIp = String(rawIp).includes(',') ? String(rawIp).split(',')[0].trim() : String(rawIp).trim()
   const validIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(cleanIp) ? cleanIp : '127.0.0.1'
   const userAgent = String(headers['user-agent'] || 'Unknown Browser').slice(0, 500)
-  return { ip: validIp, userAgent }
+  const device = parseDeviceMeta(userAgent)
+  return { ip: validIp, userAgent, ...device }
 }
 
 function sanitizeUser(user) {
@@ -267,16 +297,60 @@ async function writeSecurityAudit(db, { userId, action, tableName = 'users', rec
   }
 }
 
-async function createActiveSession({ app, db, user, params = {} }) {
+async function createActiveSession({ app, db, user, params = {}, allowReplace = false }) {
   const authService = app.service('authentication')
   const sessionId = crypto.randomUUID()
-  const { ip, userAgent } = extractClientMeta(params)
+  const { ip, userAgent, deviceType, os, browser, uaHash } = extractClientMeta(params)
+
+  // Strict Anti-Double-Session Check (e.g. Phone open -> block Desktop browser login!)
+  if (!allowReplace && params?.provider) {
+    const activeCutoff = new Date(Date.now() - ACTIVE_SESSION_WINDOW_MINUTES * 60 * 1000)
+    const activeExisting = await db('school.user_sessions')
+      .where({ user_id: user.id, is_active: true })
+      .andWhere('expires_at', '>', db.fn.now())
+      .orderBy('started_at', 'desc')
+      .first()
+
+    if (activeExisting) {
+      const existingLastSeen = new Date(activeExisting.updated_at || activeExisting.started_at)
+      const existingUaHash = parseDeviceMeta(activeExisting.user_agent || '').uaHash
+      const isDifferentDevice = existingUaHash !== uaHash
+      const isRecentlyActive = existingLastSeen > activeCutoff
+
+      if (isDifferentDevice && isRecentlyActive) {
+        const activeDeviceLabel = [activeExisting.device_type || 'Otro dispositivo', activeExisting.browser || 'Navegador', activeExisting.os || ''].filter(Boolean).join(' · ')
+        await writeSecurityAudit(db, {
+          userId: user.id,
+          action: 'DUPLICATE_SESSION_BLOCKED',
+          tableName: 'user_sessions',
+          recordId: user.id,
+          newValues: {
+            active_device: activeDeviceLabel,
+            active_ip: activeExisting.ip_address,
+            attempted_device: `${deviceType} · ${browser} · ${os}`,
+            attempted_ip: ip
+          },
+          notes: `Doble sesión bloqueada para ${user.email}: ya tiene sesión activa en ${activeDeviceLabel} (IP ${activeExisting.ip_address || 'N/A'}) e intentó ingresar desde ${deviceType} · ${browser}.`,
+          params
+        })
+
+        throw new Conflict(
+          `Ya tienes una sesión activa en otro dispositivo (${activeDeviceLabel}). Por seguridad no se permite doble sesión simultánea; cierra sesión primero en ese dispositivo o solicita a la Dirección cerrarla.`,
+          {
+            error_code: 'ACTIVE_SESSION_EXISTS',
+            active_device: activeDeviceLabel
+          }
+        )
+      }
+    }
+  }
 
   await db('school.user_sessions')
     .where({ user_id: user.id, is_active: true })
     .update({
       is_active: false,
-      ended_at: db.fn.now()
+      ended_at: db.fn.now(),
+      updated_at: db.fn.now()
     })
 
   await db('school.user_sessions').insert({
@@ -284,7 +358,11 @@ async function createActiveSession({ app, db, user, params = {} }) {
     token: sessionId,
     ip_address: ip,
     user_agent: userAgent,
+    device_type: deviceType,
+    os,
+    browser,
     started_at: db.fn.now(),
+    updated_at: db.fn.now(),
     expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
     is_active: true
   })
@@ -303,7 +381,8 @@ async function createActiveSession({ app, db, user, params = {} }) {
     sub: user.id,
     session_id: sessionId,
     role: user.role,
-    email: user.email
+    email: user.email,
+    ua_hash: uaHash
   })
 
   const cleanUser = sanitizeUser(user)
@@ -312,6 +391,7 @@ async function createActiveSession({ app, db, user, params = {} }) {
   return {
     accessToken,
     session_id: sessionId,
+    device: { device_type: deviceType, os, browser },
     user: cleanUser
   }
 }
@@ -438,6 +518,7 @@ async function evaluatePostPasswordFlow({ app, db, user, params = {} }) {
 }
 
 module.exports = {
+  parseDeviceMeta,
   extractClientMeta,
   sanitizeUser,
   generateBackupCodes,

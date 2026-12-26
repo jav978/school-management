@@ -2,9 +2,9 @@
   <div class="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex items-center justify-center p-6 font-sans">
     <div class="w-full max-w-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
       <div class="flex items-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <img src="/logocolegio.png" alt="U.E. Colegio Santa Luisa" class="w-10 h-10 object-contain" />
-        <div>
-          <p class="text-sm font-semibold font-display text-slate-900 dark:text-slate-50">U.E. Colegio "Santa Luisa"</p>
+        <img :src="resolvePhotoUrl(institution.logo_url) || '/logocolegio.png'" :alt="institution.name || 'Institución'" class="w-10 h-10 object-contain" />
+        <div class="min-w-0">
+          <p class="text-sm font-semibold font-display text-slate-900 dark:text-slate-50 truncate">{{ institution.name || 'Plataforma Escolar' }}</p>
           <p class="text-xs text-slate-500 dark:text-slate-400">Recuperación segura de sesión</p>
         </div>
       </div>
@@ -38,7 +38,11 @@
 </template>
 
 <script setup lang="ts">
+import { useInstitution } from '~/composables/useInstitution'
+import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
+
 const props = defineProps<{ error: any }>()
+const { institution } = useInstitution()
 const isNotFound = computed(() => Number(props.error?.statusCode) === 404)
 
 const goHome = () => clearError({ redirect: '/dashboard' })

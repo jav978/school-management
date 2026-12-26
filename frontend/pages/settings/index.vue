@@ -257,6 +257,96 @@
             </div>
           </ui-card>
 
+          <!-- Card 3: Marca Blanca SaaS (Paleta de Colores y Narrativa Multi-Colegio) -->
+          <ui-card title="Marca Blanca SaaS — Paleta de Colores y Narrativa del Portal">
+            <div class="space-y-5">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Personaliza la razón social, paleta cromática y narrativa comercial para adaptar la plataforma a cualquier institución educativa sin modificar código.
+              </p>
+
+              <!-- One-click Institutional Presets -->
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">Paletas rápidas:</span>
+                <button
+                  v-for="preset in brandPresets"
+                  :key="preset.name"
+                  type="button"
+                  @click="applyBrandPreset(preset)"
+                  class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                >
+                  <span class="w-3 h-3 rounded-full border border-black/10" :style="{ backgroundColor: preset.primary }" />
+                  <span class="w-3 h-3 rounded-full border border-black/10" :style="{ backgroundColor: preset.accent }" />
+                  <span>{{ preset.name }}</span>
+                </button>
+              </div>
+
+              <!-- Color Pickers -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Color Primario (Botones y Marca)</label>
+                  <div class="flex items-center gap-2">
+                    <input v-model="form.primary_color" type="color" class="h-10 w-12 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent" />
+                    <input v-model="form.primary_color" type="text" maxlength="7" class="input-field font-mono text-xs uppercase" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Color Secundario (Panel Login)</label>
+                  <div class="flex items-center gap-2">
+                    <input v-model="form.secondary_color" type="color" class="h-10 w-12 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent" />
+                    <input v-model="form.secondary_color" type="text" maxlength="7" class="input-field font-mono text-xs uppercase" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Color de Acento (Detalles)</label>
+                  <div class="flex items-center gap-2">
+                    <input v-model="form.accent_color" type="color" class="h-10 w-12 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent" />
+                    <input v-model="form.accent_color" type="text" maxlength="7" class="input-field font-mono text-xs uppercase" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Legal Name, Principal, City, Academic Year -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Razón Social</label>
+                  <input v-model="form.legal_name" type="text" placeholder="Ej. Asociación Civil Educativa..." class="input-field text-xs sm:text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Directora / Director</label>
+                  <input v-model="form.principal_name" type="text" placeholder="Ej. Dra. Yolanda Zambrano" class="input-field text-xs sm:text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Ciudad y País</label>
+                  <input v-model="form.city_label" type="text" placeholder="Ej. Caracas, Venezuela" class="input-field text-xs sm:text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Año Escolar Visible</label>
+                  <input v-model="form.academic_year_label" type="text" placeholder="2026–2027" class="input-field text-xs sm:text-sm" />
+                </div>
+              </div>
+
+              <!-- Narrative Copy -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Etiqueta Superior del Portal</label>
+                  <input v-model="form.hero_badge" type="text" placeholder="Plataforma Académica y Administrativa" class="input-field text-xs sm:text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Pie de Página Institucional</label>
+                  <input v-model="form.footer_text" type="text" placeholder="© 2026 Nombre del Colegio — Ciudad" class="input-field text-xs sm:text-sm" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Titular de Bienvenida (Login)</label>
+                  <input v-model="form.hero_title" type="text" class="input-field text-xs sm:text-sm" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Narrativa / Descripción del Plantel</label>
+                  <textarea v-model="form.hero_description" rows="2" class="input-field text-xs sm:text-sm" />
+                </div>
+              </div>
+            </div>
+          </ui-card>
+
           <!-- Action bar -->
           <div class="flex items-center justify-end gap-3 pt-2">
             <button
@@ -422,8 +512,32 @@ const form = ref({
   logo_url: null,
   official_seal_url: null,
   seal_style: 'golden_ceremonial',
-  signatures: []
+  signatures: [],
+  legal_name: '',
+  principal_name: '',
+  city_label: 'Caracas, Venezuela',
+  academic_year_label: '2026–2027',
+  primary_color: '#1E3A8A',
+  secondary_color: '#0F1E46',
+  accent_color: '#D97706',
+  hero_badge: 'Plataforma Académica y Administrativa',
+  hero_title: '',
+  hero_description: '',
+  footer_text: ''
 })
+
+const brandPresets = [
+  { name: 'Azul Académico', primary: '#1E3A8A', secondary: '#0F1E46', accent: '#D97706' },
+  { name: 'Esmeralda', primary: '#047857', secondary: '#064E3B', accent: '#D97706' },
+  { name: 'Borgoña Clásico', primary: '#881337', secondary: '#4C0519', accent: '#CA8A04' },
+  { name: 'Pizarra Ejecutiva', primary: '#1E293B', secondary: '#0F172A', accent: '#0284C7' }
+]
+
+const applyBrandPreset = (preset) => {
+  form.value.primary_color = preset.primary
+  form.value.secondary_color = preset.secondary
+  form.value.accent_color = preset.accent
+}
 
 const logoFileInput = ref(null)
 const isUploadingLogo = ref(false)
@@ -465,6 +579,17 @@ const syncFormWithInstitution = () => {
       logo_url: inst.logo_url || null,
       official_seal_url: inst.official_seal_url || st.official_seal_url || null,
       seal_style: st.seal_style || 'golden_ceremonial',
+      legal_name: inst.legal_name || inst.name || '',
+      principal_name: inst.principal_name || '',
+      city_label: inst.city_label || st.city_label || 'Caracas, Venezuela',
+      academic_year_label: inst.academic_year_label || st.academic_year_label || '2026–2027',
+      primary_color: inst.primary_color || st.primary_color || '#1E3A8A',
+      secondary_color: inst.secondary_color || st.secondary_color || '#0F1E46',
+      accent_color: inst.accent_color || st.accent_color || '#D97706',
+      hero_badge: inst.hero_badge || st.hero_badge || 'Plataforma Académica y Administrativa',
+      hero_title: inst.hero_title || st.hero_title || '',
+      hero_description: inst.hero_description || st.hero_description || '',
+      footer_text: inst.footer_text || st.footer_text || '',
       signatures: Array.isArray(inst.signatures) && inst.signatures.length > 0 ? inst.signatures : (st.signatures || [
         { role: 'Directora', name: 'Sor María Dolores Amaya', title: 'Directora General', id_card: 'V-6.241.890', signature_url: null },
         { role: 'Control de Estudios', name: 'Prof. Elena Vargas', title: 'Control de Estudios', id_card: 'V-11.458.789', signature_url: null },
@@ -557,7 +682,18 @@ const saveSettings = async () => {
       email: form.value.email,
       phone_primary: form.value.phone_primary,
       address_line1: form.value.address_line1,
-      logo_url: form.value.logo_url
+      logo_url: form.value.logo_url,
+      legal_name: form.value.legal_name,
+      principal_name: form.value.principal_name,
+      city_label: form.value.city_label,
+      academic_year_label: form.value.academic_year_label,
+      primary_color: form.value.primary_color,
+      secondary_color: form.value.secondary_color,
+      accent_color: form.value.accent_color,
+      hero_badge: form.value.hero_badge,
+      hero_title: form.value.hero_title,
+      hero_description: form.value.hero_description,
+      footer_text: form.value.footer_text
     })
     toast.success('La configuración institucional y el banner han sido actualizados con éxito.', 'Configuración Guardada')
   } catch (err) {

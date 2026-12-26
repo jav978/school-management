@@ -184,6 +184,7 @@ export const useApi = () => {
 
     const headers = {
       'Content-Type': 'application/json',
+      'X-Client-Time': String(Date.now()),
       ...options.headers
     }
     const token = resolveToken()
@@ -211,6 +212,16 @@ export const useApi = () => {
         if (method === 'GET' && isTransient && attempt === 0) {
           await new Promise(r => setTimeout(r, 350))
           return execFetch(1)
+        }
+
+        if (status === 423) {
+          const clockState = useState('clock_tamper_state', () => ({ locked: false, driftSeconds: 0, serverTimeMs: 0, clientTimeMs: 0 }))
+          clockState.value = {
+            locked: true,
+            driftSeconds: Number(error?.data?.drift_seconds || 180),
+            serverTimeMs: Number(error?.data?.server_time_ms || Date.now()),
+            clientTimeMs: Date.now()
+          }
         }
 
         if (status === 401) {

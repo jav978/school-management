@@ -1,7 +1,9 @@
 const { authenticate } = require('@feathersjs/authentication')
 const { Forbidden, NotAuthenticated } = require('@feathersjs/errors')
+const { parseDeviceMeta, writeSecurityAudit } = require('../lib/session-helper')
 
 const baseAuthenticate = authenticate('jwt')
+const sessionHeartbeatCache = new Map()
 
 const authenticateHook = async (context) => {
   if (!context.params.provider) {
@@ -42,7 +44,7 @@ const authenticateHook = async (context) => {
     throw new Forbidden('Debe completar la vinculación de 2FA antes de acceder al sistema')
   }
 
-  // Active Single Session Verification
+  // Active Single Session Verification + Device/UA Fingerprint Binding
   if (authPayload.session_id) {
     const db = context.app.get('knexClient')
     const session = await db('school.user_sessions')
@@ -55,7 +57,34 @@ const authenticateHook = async (context) => {
       .first()
 
     if (!session) {
-      throw new NotAuthenticated('Su sesión ha caducado porque se inició sesión en otro dispositivo o ventana.')
+      throw new NotAuthenticated('Su sesión ha caducado o fue cerrada desde Dirección / otro dispositivo.')
+    }
+
+    // Bind JWT strictly to originating browser/device UA hash to stop stolen-token replay
+    if (authPayload.ua_hash && context.params?.headers?.['user-agent']) {
+      const incomingUaHash = parseDeviceMeta(context.params.headers['user-agent']).uaHash
+      if (incomingUaHash !== authPayload.ua_hash) {
+        await writeSecurityAudit(db, {
+          userId: authPayload.sub,
+          action: 'SESSION_HIJACK_BLOCKED',
+          table_name: 'user_sessions',
+          notes: `Token JWT rechazado por cambio de dispositivo/navegador en sesión ${authPayload.session_id}`,
+          params: context.params
+        }).catch(() => {})
+        throw new NotAuthenticated('Sesión bloqueada por cambio de navegador o dispositivo. Inicie sesión nuevamente.')
+      }
+    }
+
+    // Throttled heartbeat (1 DB update per minute per active session)
+    const now = Date.now()
+    const lastBeat = sessionHeartbeatCache.get(authPayload.session_id) || 0
+    if (now - lastBeat > 60_000) {
+      sessionHeartbeatCache.set(authPayload.session_id, now)
+      if (sessionHeartbeatCache.size > 1000) sessionHeartbeatCache.clear()
+      db('school.user_sessions')
+        .where({ id: session.id })
+        .update({ updated_at: db.fn.now() })
+        .catch(() => {})
     }
   }
 

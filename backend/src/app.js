@@ -8,6 +8,7 @@ const path = require('path')
 const { authLimiter, apiLimiter } = require('./middleware/rate-limiter')
 const errorHandler = require('./middleware/error-handler')
 const querySanitizer = require('./middleware/query-sanitizer')
+const clockIntegrityMiddleware = require('./middleware/clock-integrity')
 const cache = require('./cache')
 
 dotenv.config()
@@ -35,16 +36,26 @@ const corsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Client-Time'],
+  exposedHeaders: ['X-Server-Time']
 }
 
+app.disable('x-powered-by')
 app.use(cors(corsOptions))
 app.options('*', cors(corsOptions))
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
-  contentSecurityPolicy: false
+  contentSecurityPolicy: false,
+  frameguard: { action: 'deny' },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false
 }))
+
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  next()
+})
 
 // Normalizador de URLs para despliegues Serverless (/api prefix)
 app.use((req, res, next) => {
@@ -186,8 +197,8 @@ app.use('/two-factor', authLimiter)
 app.use('/password-change', authLimiter)
 app.use(apiLimiter)
 
-// Query Sanitization & SQL Injection Defense
-app.use(querySanitizer)
+// Server-Authoritative Clock Integrity Check (blocks manipulated OS clocks with 423)
+app.use(clockIntegrityMiddleware(app))
 
 // Static uploads
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')))
@@ -200,6 +211,9 @@ app.use('/enrollment-pdf', express.json({ limit: '15mb' }))
 // Safe default payload limit for all other REST routes
 app.use(express.json({ limit: '2mb' }))
 app.use(express.urlencoded({ extended: true, limit: '2mb' }))
+
+// Query & Body Sanitization + SQL Injection / Prototype Pollution Defense (after JSON parsing)
+app.use(querySanitizer)
 app.configure(express.rest())
 if (!process.env.VERCEL && !process.env.AMPLIFY_APP_NAME) {
   app.configure(socketio())

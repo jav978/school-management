@@ -275,22 +275,24 @@
               <div><strong>Literal de Cierre:</strong> {{ printTarget.final_literal || '—' }}</div>
             </div>
 
-            <table class="w-full border-collapse border border-slate-600 text-[11px]">
-              <thead>
-                <tr class="bg-slate-100 font-bold">
-                  <th class="border border-slate-600 p-2 w-12 text-center">Cód</th>
-                  <th class="border border-slate-600 p-2 text-left">Indicador / Competencia Evaluada</th>
-                  <th class="border border-slate-600 p-2 w-24 text-center">Valoración</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(c, idx) in parseCompetencies(printTarget.competencies_snapshot)" :key="idx">
-                  <td class="border border-slate-600 p-1.5 text-center font-bold">{{ c.code }}</td>
-                  <td class="border border-slate-600 p-1.5">{{ c.competency }}</td>
-                  <td class="border border-slate-600 p-1.5 text-center font-bold">{{ c.value }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="w-full overflow-x-auto">
+              <table class="w-full border-collapse border border-slate-600 text-[11px]">
+                <thead>
+                  <tr class="bg-slate-100 font-bold">
+                    <th class="border border-slate-600 p-2 w-12 text-center">Cód</th>
+                    <th class="border border-slate-600 p-2 text-left">Indicador / Competencia Evaluada</th>
+                    <th class="border border-slate-600 p-2 w-24 text-center">Valoración</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(c, idx) in parseCompetencies(printTarget.competencies_snapshot)" :key="idx">
+                    <td class="border border-slate-600 p-1.5 text-center font-bold">{{ c.code }}</td>
+                    <td class="border border-slate-600 p-1.5">{{ c.competency }}</td>
+                    <td class="border border-slate-600 p-1.5 text-center font-bold">{{ c.value }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <div v-if="printTarget.observations" class="border border-slate-400 p-3 rounded">
               <p class="font-bold mb-1">Observación Pedagógica:</p>

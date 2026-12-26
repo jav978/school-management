@@ -46,10 +46,15 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: 'es'
       },
-      title: 'U.E Santa Luisa - Sistema de Gestión Escolar',
+      title: 'Plataforma de Gestión Escolar — CRM Educativo',
       meta: [
         { charset: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'description', content: 'Plataforma académica y administrativa multi-institución: matrícula, planificación, calificaciones, horarios, cobranzas y boletas PDF con verificación QR.' },
+        { name: 'theme-color', content: '#1E3A8A' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: 'Plataforma de Gestión Escolar — CRM Educativo' },
+        { property: 'og:description', content: 'Gestión académica, administrativa y verificación pública de documentos escolares en tiempo real.' }
       ],
       link: [
         { rel: 'icon', type: 'image/png', href: '/logocolegio.png' },

@@ -155,6 +155,7 @@ export const useAuthStore = defineStore('auth', {
       const response = await $fetch(`${config.public.apiBase}/authentication`, {
         method: 'POST',
         timeout: 12000,
+        headers: { 'X-Client-Time': String(Date.now()) },
         body: {
           strategy: 'local',
           email: String(email || '').trim().toLowerCase(),

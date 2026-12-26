@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-[100dvh] w-full bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col font-sans relative overflow-x-hidden">
+  <div class="min-h-[100dvh] w-full max-w-full bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col font-sans relative overflow-x-clip">
     <!-- Top Progress Loader Bar (Visible while authenticating or navigating) -->
     <div
       v-if="loading"
@@ -8,97 +8,99 @@
       aria-label="Iniciando sesión"
       aria-busy="true"
     >
-      <div class="h-full w-1/2 bg-blue-900 dark:bg-blue-400 animate-login-bar rounded-r-full" />
+      <div
+        class="h-full w-1/2 animate-login-bar rounded-r-full"
+        :style="{ backgroundColor: brandPrimary }"
+      />
     </div>
 
     <!-- Main Split Responsive Container -->
-    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[100dvh]">
-      <!-- Left Institutional Identity Column (Desktop) -->
-      <aside class="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-[#0F1E46] text-slate-100 relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-slate-800">
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[100dvh] w-full max-w-full">
+      <!-- Left Institutional Identity Column (Desktop — 100% White-Label Dynamic) -->
+      <aside
+        class="hidden lg:flex lg:col-span-6 xl:col-span-7 text-slate-100 relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-slate-800"
+        :style="{ backgroundColor: brandSecondary }"
+      >
         <!-- Subtle Architectural Grid Lines -->
         <div
           class="absolute inset-0 opacity-[0.07] pointer-events-none"
           style="background-image: linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px); background-size: 48px 48px;"
           aria-hidden="true"
         />
-        <!-- Gold Accent Hairline -->
-        <div class="absolute top-0 inset-x-0 h-1 bg-amber-500" aria-hidden="true" />
+        <!-- Dynamic Brand Accent Hairline -->
+        <div
+          class="absolute top-0 inset-x-0 h-1"
+          :style="{ backgroundColor: brandAccent }"
+          aria-hidden="true"
+        />
 
         <!-- Top Institutional Brand -->
-        <div class="relative z-10 flex items-center gap-3.5">
+        <div class="relative z-10 flex items-center gap-3.5 min-w-0">
           <div class="w-12 h-12 rounded-xl bg-white p-1.5 flex items-center justify-center border border-white/20 flex-shrink-0">
-            <img src="/logocolegio.png" alt="Logo U.E. Colegio Santa Luisa" class="w-full h-full object-contain" />
+            <img :src="brandLogo" :alt="`Logo ${brandName}`" class="w-full h-full object-contain" />
           </div>
-          <div>
-            <p class="font-display font-semibold text-base text-white leading-tight">
-              U.E. Colegio "Santa Luisa"
+          <div class="min-w-0">
+            <p class="font-display font-semibold text-base text-white leading-tight truncate">
+              {{ brandName }}
             </p>
-            <p class="text-xs text-slate-300 mt-0.5">
-              Caracas, Venezuela · Normativa MPPE
+            <p class="text-xs text-slate-300 mt-0.5 truncate">
+              {{ brandCity }} · {{ institution.system_subtitle || 'Gestión Escolar' }}
             </p>
           </div>
         </div>
 
         <!-- Core Value Statement -->
         <div class="relative z-10 max-w-xl space-y-6 my-auto py-8">
-          <p class="text-xs font-medium text-amber-300">
-            Plataforma Académica y Administrativa v2.0
+          <p class="text-xs font-medium" :style="{ color: brandAccent }">
+            {{ institution.hero_badge || 'Plataforma Académica y Administrativa' }}
           </p>
 
           <h2 class="text-3xl xl:text-4xl font-semibold font-display text-white leading-tight tracking-tight">
-            Gestión escolar ágil, trazable y en tiempo real para toda la comunidad educativa
+            {{ institution.hero_title || 'Gestión escolar ágil, trazable y en tiempo real para toda la comunidad educativa' }}
           </h2>
 
           <p class="text-sm xl:text-base text-slate-300 leading-relaxed">
-            Centraliza matrícula, planificación, calificaciones en escala dual MPPE, asistencia diaria, control de solvencia y emisión oficial de boletas con verificación QR.
+            {{ institution.hero_description || 'Centraliza matrícula, planificación, calificaciones, asistencia diaria, control de solvencia y emisión oficial de boletas con verificación QR.' }}
           </p>
 
           <!-- Clean Feature Pillars -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-            <div class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5">
-              <ui-icon name="grades" size="md" class="text-slate-300" />
-              <p class="text-sm font-semibold text-white">Control de Estudios</p>
-              <p class="text-xs text-slate-300 leading-relaxed">Escala vigesimal (1–20) y literal (A–E) con cálculo determinístico.</p>
-            </div>
-
-            <div class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5">
-              <ui-icon name="finance" size="md" class="text-slate-300" />
-              <p class="text-sm font-semibold text-white">Cobranzas y BCV</p>
-              <p class="text-xs text-slate-300 leading-relaxed">Conciliación bimoneda USD/VES y desbloqueo automático de solvencia.</p>
-            </div>
-
-            <div class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5">
-              <ui-icon name="reports" size="md" class="text-slate-300" />
-              <p class="text-sm font-semibold text-white">Reportes y Analítica</p>
-              <p class="text-xs text-slate-300 leading-relaxed">Indicadores en vivo, alertas tempranas y exportación PDF, Excel y Word.</p>
+            <div
+              v-for="(pillar, idx) in heroHighlights"
+              :key="idx"
+              class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5"
+            >
+              <ui-icon :name="pillar.icon || 'grades'" size="md" class="text-slate-300" />
+              <p class="text-sm font-semibold text-white">{{ pillar.title }}</p>
+              <p class="text-xs text-slate-300 leading-relaxed">{{ pillar.description }}</p>
             </div>
           </div>
         </div>
 
         <!-- Bottom Institutional Attribution -->
-        <div class="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-5">
-          <span>© 2026 U.E. Colegio "Santa Luisa"</span>
-          <NuxtLink to="/verificar-boleta" class="text-slate-200 hover:text-amber-300 transition-colors inline-flex items-center gap-1.5">
+        <div class="relative z-10 flex items-center justify-between gap-4 text-xs text-slate-400 border-t border-white/10 pt-5">
+          <span class="truncate">{{ footerText }}</span>
+          <NuxtLink to="/verificar-boleta" class="text-slate-200 hover:text-white transition-colors inline-flex items-center gap-1.5 flex-shrink-0">
             <ui-icon name="shield" size="xs" />
             <span>Verificación pública de documentos</span>
           </NuxtLink>
         </div>
       </aside>
 
-      <!-- Right Focused Sign-In Column -->
-      <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-4 sm:p-8 lg:p-10 bg-slate-50 dark:bg-[#0B1120]">
+      <!-- Right Focused Sign-In Column (Mobile-First Zero-Overflow) -->
+      <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-4 sm:p-8 lg:p-10 bg-slate-50 dark:bg-[#0B1120] min-w-0 w-full">
         <!-- Top Bar (Mobile Brand + Theme Toggle) -->
-        <header class="w-full max-w-md mx-auto flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 lg:invisible">
-            <div class="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 p-1.5 border border-slate-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0">
-              <img src="/logocolegio.png" alt="Logo U.E. Colegio Santa Luisa" class="w-full h-full object-contain" />
+        <header class="w-full max-w-md mx-auto flex items-center justify-between gap-2.5 min-w-0">
+          <div class="flex items-center gap-2.5 lg:invisible min-w-0 flex-1">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white dark:bg-slate-800 p-1.5 border border-slate-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0">
+              <img :src="brandLogo" :alt="`Logo ${brandName}`" class="w-full h-full object-contain" />
             </div>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <span class="block font-display font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
-                U.E. Colegio "Santa Luisa"
+                {{ brandName }}
               </span>
-              <span class="block text-xs text-slate-500 dark:text-slate-400">
-                Gestión Escolar
+              <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">
+                {{ institution.system_subtitle || 'Gestión Escolar' }}
               </span>
             </div>
           </div>
@@ -107,7 +109,7 @@
             type="button"
             @click="toggleTheme"
             data-testid="login-theme-toggle"
-            class="min-w-[44px] min-h-[44px] px-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 cursor-pointer bg-white dark:bg-[#111827] transition-colors text-xs font-medium"
+            class="flex-shrink-0 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 cursor-pointer bg-white dark:bg-[#111827] transition-colors text-xs font-medium"
             :title="themeToggleLabel"
             :aria-label="themeToggleLabel"
           >
@@ -117,8 +119,8 @@
         </header>
 
         <!-- Sign-In Card with Integrated Institutional Loader Overlay -->
-        <main class="w-full max-w-md mx-auto my-auto py-6 sm:py-8">
-          <div class="relative bg-white dark:bg-[#111827] rounded-xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <main class="w-full max-w-md mx-auto my-auto py-4 sm:py-8 min-w-0">
+          <div class="relative bg-white dark:bg-[#111827] rounded-xl p-5 sm:p-8 border border-slate-200 dark:border-slate-800 overflow-hidden w-full">
             <!-- Smooth Institutional Loader Overlay during Sign-In -->
             <Transition
               enter-active-class="transition-opacity duration-200 ease-out"
@@ -136,20 +138,13 @@
                 class="absolute inset-0 z-20 bg-white/95 dark:bg-[#111827]/95 flex flex-col items-center justify-center p-6 text-center"
               >
                 <div class="relative w-16 h-16 flex items-center justify-center mb-4">
+                  <span class="absolute inset-0 rounded-full border-2 border-slate-200 dark:border-slate-700" aria-hidden="true" />
                   <span
-                    class="absolute inset-0 rounded-full border-2 border-slate-200 dark:border-slate-700"
+                    class="absolute inset-0 rounded-full border-2 border-t-transparent animate-spin"
+                    :style="{ borderColor: brandPrimary, borderTopColor: 'transparent' }"
                     aria-hidden="true"
                   />
-                  <span
-                    class="absolute inset-0 rounded-full border-2 border-blue-900 dark:border-blue-400 border-t-transparent animate-spin"
-                    aria-hidden="true"
-                  />
-                  <img
-                    src="/logocolegio.png"
-                    alt=""
-                    aria-hidden="true"
-                    class="w-9 h-9 object-contain"
-                  />
+                  <img :src="brandLogo" alt="" aria-hidden="true" class="w-9 h-9 object-contain" />
                 </div>
                 <p class="text-sm font-semibold font-display text-slate-900 dark:text-slate-50">
                   {{ loadingMessage }}
@@ -157,22 +152,22 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {{ loadingSubmessage }}
                 </p>
-                <div class="w-44 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mt-4">
+                <div class="w-44 max-w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mt-4">
                   <div
-                    class="h-full w-full bg-blue-900 dark:bg-blue-400 rounded-full origin-left transition-transform duration-300 ease-out"
-                    :style="{ transform: `scaleX(${loadingProgress / 100})` }"
+                    class="h-full w-full rounded-full origin-left transition-transform duration-300 ease-out"
+                    :style="{ transform: `scaleX(${loadingProgress / 100})`, backgroundColor: brandPrimary }"
                   />
                 </div>
               </div>
             </Transition>
 
             <!-- Card Header -->
-            <div class="flex flex-col items-center text-center mb-6">
-              <img src="/logocolegio.png" alt="Logo U.E. Colegio Santa Luisa" class="w-12 h-12 object-contain mb-3" />
-              <h1 class="text-2xl font-semibold font-display text-slate-900 dark:text-slate-50 tracking-tight">
+            <div class="flex flex-col items-center text-center mb-5 sm:mb-6">
+              <img :src="brandLogo" :alt="`Logo ${brandName}`" class="w-11 h-11 sm:w-12 sm:h-12 object-contain mb-3" />
+              <h1 class="text-xl sm:text-2xl font-semibold font-display text-slate-900 dark:text-slate-50 tracking-tight">
                 Iniciar sesión
               </h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-snug">
                 Ingresa con el correo electrónico autorizado por la Dirección
               </p>
             </div>
@@ -191,18 +186,18 @@
                   autocomplete="email"
                   :disabled="loading"
                   class="input-field min-h-[44px]"
-                  placeholder="nombre@santaluisa.edu.ve"
+                  :placeholder="emailPlaceholder"
                 />
               </div>
 
               <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label for="login-password" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
                     Contraseña
                   </label>
                   <NuxtLink
                     to="/auth/forgot-password"
-                    class="inline-flex items-center min-h-[44px] px-1 -my-2 text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline"
+                    class="inline-flex items-center min-h-[36px] px-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline"
                   >
                     ¿Olvidaste tu clave?
                   </NuxtLink>
@@ -231,14 +226,14 @@
                 </div>
               </div>
 
-              <!-- Accessible Error Alert -->
+              <!-- Accessible Error Alert (including Double-Session 409 & Clock Tamper 423) -->
               <div
                 v-if="error"
                 role="alert"
-                class="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 px-3.5 py-2.5 rounded-lg text-xs font-medium flex items-start gap-2"
+                class="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 px-3.5 py-2.5 rounded-lg text-xs font-medium flex items-start gap-2 leading-relaxed"
               >
                 <ui-icon name="alertCircle" size="sm" class="mt-0.5 flex-shrink-0" />
-                <span>{{ error }}</span>
+                <span class="min-w-0 break-words">{{ error }}</span>
               </div>
 
               <!-- Primary Submit CTA -->
@@ -254,20 +249,33 @@
               </button>
             </form>
 
-            <!-- Security Note -->
-            <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span class="inline-flex items-center gap-1.5">
-                <ui-icon name="shieldCheck" size="xs" class="text-slate-300 text-slate-300" />
-                <span>Acceso gestionado por la Dirección</span>
+            <!-- Security Note (Zero-Overflow Mobile Wrapping) -->
+            <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+              <span class="inline-flex items-center gap-1.5 min-w-0">
+                <ui-icon name="shieldCheck" size="xs" class="flex-shrink-0 text-slate-400" />
+                <span class="truncate">Sesión única protegida</span>
               </span>
-              <span class="tabular-nums">2026–2027</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium tabular-nums whitespace-nowrap flex-shrink-0">
+                {{ institution.academic_year_label || '2026–2027' }}
+              </span>
             </div>
+          </div>
+
+          <!-- Public Verification Link for Mobile -->
+          <div class="mt-4 flex justify-center lg:hidden">
+            <NuxtLink
+              to="/verificar-boleta"
+              class="inline-flex items-center gap-1.5 min-h-[40px] px-3 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
+              <ui-icon name="shield" size="xs" />
+              <span>Verificación pública de documentos</span>
+            </NuxtLink>
           </div>
         </main>
 
-        <!-- Compact Footer -->
-        <footer class="w-full max-w-md mx-auto text-center py-2 text-xs text-slate-500 dark:text-slate-400">
-          <p>© 2026 U.E. Colegio "Santa Luisa" — Caracas, Venezuela</p>
+        <!-- Compact White-Label Footer -->
+        <footer class="w-full max-w-md mx-auto text-center py-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 break-words px-2">
+          <p>{{ footerText }}</p>
         </footer>
       </div>
     </div>
@@ -277,12 +285,15 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
+import { useInstitution } from '~/composables/useInstitution'
+import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
 definePageMeta({
   layout: false
 })
 
 const authStore = useAuthStore()
+const { institution, fetchInstitution } = useInstitution()
 const colorMode = useColorMode()
 const route = useRoute()
 
@@ -295,6 +306,16 @@ const loadingMessage = ref('Verificando credenciales')
 const loadingSubmessage = ref('Conectando con el servidor institucional')
 const loadingProgress = ref(28)
 const isDarkActive = ref(false)
+
+const brandName = computed(() => institution.value?.name || 'Plataforma de Gestión Escolar')
+const brandCity = computed(() => institution.value?.city_label || 'Caracas, Venezuela')
+const brandLogo = computed(() => resolvePhotoUrl(institution.value?.logo_url) || '/logocolegio.png')
+const brandPrimary = computed(() => institution.value?.primary_color || '#1E3A8A')
+const brandSecondary = computed(() => institution.value?.secondary_color || '#0F1E46')
+const brandAccent = computed(() => institution.value?.accent_color || '#D97706')
+const footerText = computed(() => institution.value?.footer_text || `© ${new Date().getFullYear()} ${brandName.value} — ${brandCity.value}`)
+const heroHighlights = computed(() => institution.value?.hero_highlights || [])
+const emailPlaceholder = computed(() => institution.value?.email || 'usuario@institucion.edu.ve')
 
 const themeToggleLabel = computed(() =>
   isDarkActive.value ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
@@ -328,6 +349,7 @@ const toggleTheme = () => {
 
 onMounted(() => {
   syncDomThemeState()
+  fetchInstitution()
 })
 
 const handleLogin = async () => {
@@ -340,7 +362,7 @@ const handleLogin = async () => {
   loading.value = true
   error.value = ''
   loadingMessage.value = 'Verificando credenciales'
-  loadingSubmessage.value = 'Validando sesión institucional...'
+  loadingSubmessage.value = 'Validando sesión única institucional...'
   loadingProgress.value = 35
 
   try {
@@ -390,10 +412,15 @@ const handleLogin = async () => {
   } catch (err: any) {
     loading.value = false
     loadingProgress.value = 0
-    if (err?.statusCode === 429 || err?.status === 429) {
+    const status = Number(err?.statusCode || err?.status || err?.response?.status || 0)
+    if (status === 409) {
+      error.value = err?.data?.message || 'Ya existe una sesión activa en otro dispositivo. Ciérrala antes de iniciar sesión aquí.'
+    } else if (status === 423) {
+      error.value = err?.data?.message || 'La hora de tu dispositivo está desincronizada. Activa la hora automática del sistema operativo.'
+    } else if (status === 429) {
       error.value = 'Demasiados intentos fallidos. Intente nuevamente en unos minutos.'
     } else if (err?.message?.includes('fetch') || err?.name === 'FetchError') {
-      error.value = 'No se pudo conectar con el servidor local. Verifique que el backend esté activo.'
+      error.value = 'No se pudo conectar con el servidor. Verifique su conexión a internet.'
     } else {
       error.value = err?.data?.message || err?.message || 'Credenciales inválidas. Verifique correo y contraseña.'
     }

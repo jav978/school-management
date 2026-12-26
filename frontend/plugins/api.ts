@@ -7,6 +7,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const getHeaders = (customHeaders: Record<string, string> = {}) => {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'X-Client-Time': String(Date.now()),
       ...customHeaders
     }
 
@@ -39,7 +40,17 @@ export default defineNuxtPlugin((nuxtApp) => {
       } else if (!error.data.message) {
         error.data.message = friendly
       }
-      if (Number(error?.statusCode || error?.status || 0) === 401) {
+      const status = Number(error?.statusCode || error?.status || 0)
+      if (status === 423) {
+        const clockState = useState('clock_tamper_state', () => ({ locked: false, driftSeconds: 0, serverTimeMs: 0, clientTimeMs: 0 }))
+        clockState.value = {
+          locked: true,
+          driftSeconds: Number(error?.data?.drift_seconds || 180),
+          serverTimeMs: Number(error?.data?.server_time_ms || Date.now()),
+          clientTimeMs: Date.now()
+        }
+      }
+      if (status === 401) {
         clearApiCache()
         authStore.logout()
         navigateTo('/auth/login')

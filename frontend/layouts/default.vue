@@ -23,8 +23,8 @@
     <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:block">
       <layout-header class="print:hidden" @toggle-sidebar="isSidebarOpen = !isSidebarOpen" />
 
-      <main class="flex-1 overflow-y-auto w-full px-4 py-5 sm:px-6 lg:px-8 pb-24 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
-        <div class="max-w-[1600px] mx-auto w-full flex-1 print:max-w-none print:p-0 print:block">
+      <main class="flex-1 overflow-y-auto overflow-x-clip w-full max-w-full min-w-0 px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 pb-24 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
+        <div class="max-w-[1600px] mx-auto w-full min-w-0 flex-1 print:max-w-none print:p-0 print:block">
           <!-- Resilient View Error Boundary: isolates runtime exceptions without collapsing navigation -->
           <NuxtErrorBoundary @error="handleBoundaryError">
             <slot />
@@ -60,15 +60,14 @@
           </NuxtErrorBoundary>
         </div>
 
-        <!-- Global Institutional Footer -->
+        <!-- Global White-Label Institutional Footer -->
         <footer class="mt-10 pt-5 pb-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 print:hidden flex-shrink-0">
-          <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-2">
-            <p>
-              © 2026 <span class="font-medium text-slate-700 dark:text-slate-200">U.E. Colegio Santa Luisa</span> — Licencia MIT
+          <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p class="truncate max-w-full">
+              {{ institution.footer_text || `© ${new Date().getFullYear()} ${institution.name || 'Institución Educativa'}` }}
             </p>
-            <p>
-              Desarrollado por <span class="font-medium text-slate-700 dark:text-slate-200">José Vásquez</span>
-              (<a href="mailto:jvasquez978@gmail.com" class="hover:underline text-slate-600 dark:text-slate-300">jvasquez978@gmail.com</a>)
+            <p class="text-[11px] text-slate-400 dark:text-slate-500">
+              {{ institution.system_subtitle || 'Plataforma de Gestión Escolar' }} · {{ institution.academic_year_label || '2026–2027' }}
             </p>
           </div>
         </footer>
@@ -85,8 +84,11 @@
 </template>
 
 <script setup>
+import { useInstitution } from '~/composables/useInstitution'
+
 const isSidebarOpen = ref(false)
 const route = useRoute()
+const { institution } = useInstitution()
 
 const handleBoundaryError = (err) => {
   console.warn('[SantaLuisa Boundary] Isolated view error:', err)

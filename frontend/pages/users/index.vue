@@ -293,6 +293,16 @@
 
                 <button
                   type="button"
+                  @click="revokeUserSessions(user)"
+                  class="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title="Cerrar sesiones activas en otros dispositivos"
+                  :aria-label="`Cerrar sesiones activas de ${user.email}`"
+                >
+                  <ui-icon name="logOut" size="sm" />
+                </button>
+
+                <button
+                  type="button"
                   @click="openEditModal(user)"
                   class="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   title="Editar usuario y permisos"
@@ -871,6 +881,15 @@ const copyResetCredentials = async () => {
     copiedCreds.value = true
     setTimeout(() => { copiedCreds.value = false }, 2500)
   } catch (_) {}
+}
+
+const revokeUserSessions = async (user: any) => {
+  try {
+    const res: any = await api.post(`users/${user.id}/revoke-sessions`, {})
+    toast.success(res?.message || `Sesiones cerradas para ${user.email}`)
+  } catch (err: any) {
+    toast.error(err?.userMessage || err?.data?.message || 'No se pudieron cerrar las sesiones activas')
+  }
 }
 
 const openReset2FAModal = (user: any) => {

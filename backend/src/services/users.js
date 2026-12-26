@@ -450,6 +450,51 @@ module.exports = function (app) {
     }
   })
 
+  // Admin force-close active sessions (unlocks user if they forgot to logout on phone/PC)
+  app.post('/users/:id/revoke-sessions', async (req, res) => {
+    try {
+      const adminUser = await verifyAdminRequest(app, req)
+      const targetId = Number(req.params.id)
+      if (!Number.isInteger(targetId) || targetId <= 0) {
+        throw new BadRequest('ID de usuario inválido.')
+      }
+
+      const db = app.get('knexClient')
+      const targetUser = await db('school.users').where({ id: targetId, is_deleted: false }).first()
+      if (!targetUser) throw new NotFound('Usuario no encontrado.')
+
+      const closedCount = await db('school.user_sessions')
+        .where({ user_id: targetId, is_active: true })
+        .update({ is_active: false, ended_at: db.fn.now(), updated_at: db.fn.now() })
+
+      await writeSecurityAudit(db, {
+        userId: adminUser.id,
+        action: 'ADMIN_SESSIONS_REVOKED',
+        tableName: 'user_sessions',
+        recordId: targetId,
+        newValues: { closed_sessions: closedCount },
+        notes: `Administrador ${adminUser.email} cerró ${closedCount} sesión(es) activa(s) de ${targetUser.email}`,
+        params: { ip: req.ip, headers: req.headers }
+      })
+
+      return res.status(200).json({
+        success: true,
+        user_id: targetId,
+        closed_sessions: closedCount,
+        message: closedCount > 0
+          ? `Se cerraron ${closedCount} sesión(es) activa(s) de ${targetUser.email}.`
+          : `${targetUser.email} no tenía sesiones activas abiertas.`
+      })
+    } catch (err) {
+      const code = Number(err.code) >= 400 && Number(err.code) < 600 ? Number(err.code) : 500
+      return res.status(code).json({
+        name: err.name || 'Error',
+        message: err.message || 'Error al cerrar las sesiones activas',
+        code
+      })
+    }
+  })
+
   const options = {
     Model: app.get('knexClient'),
     name: 'school.users',

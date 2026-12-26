@@ -2,6 +2,13 @@ const { KnexService } = require('@feathersjs/knex')
 const { BadRequest, Forbidden, NotFound } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/
+
+function safeHex(val, fallback) {
+  const s = String(val || '').trim()
+  return HEX_COLOR_RE.test(s) ? s.toUpperCase() : fallback
+}
+
 function _enrichInstitution(inst) {
   if (!inst) return inst
   let settings = inst.settings || {}
@@ -19,10 +26,26 @@ function _enrichInstitution(inst) {
   const educationalZone = settings.educational_zone || 'DISTRITO CAPITAL'
   const dependency = settings.dependency || 'Privada Subvencionada por MPPE'
   const officialSealUrl = settings.official_seal_url || null
+  const primaryColor = safeHex(settings.primary_color, '#1E3A8A')
+  const secondaryColor = safeHex(settings.secondary_color, '#0F1E46')
+  const accentColor = safeHex(settings.accent_color, '#D97706')
+  const cityLabel = settings.city_label || 'Caracas, Venezuela'
+  const academicYearLabel = settings.academic_year_label || '2026–2027'
+  const heroBadge = settings.hero_badge || 'Plataforma Académica y Administrativa'
+  const heroTitle = settings.hero_title || 'Gestión escolar ágil, trazable y en tiempo real para toda la comunidad educativa'
+  const heroDescription = settings.hero_description || 'Centraliza matrícula, planificación, calificaciones, asistencia diaria, control de solvencia y emisión oficial de boletas con verificación QR.'
+  const heroHighlights = Array.isArray(settings.hero_highlights) && settings.hero_highlights.length === 3
+    ? settings.hero_highlights
+    : [
+        { icon: 'grades', title: 'Control de Estudios', description: 'Escala vigesimal (1–20) y cualitativa (C/P/I) con cálculo determinístico.' },
+        { icon: 'finance', title: 'Cobranzas y BCV', description: 'Conciliación bimoneda y desbloqueo automático de solvencia.' },
+        { icon: 'reports', title: 'Reportes PDF + QR', description: 'Indicadores en vivo, alertas tempranas y documentos verificables.' }
+      ]
+  const footerText = settings.footer_text || `© ${new Date().getFullYear()} ${inst.name || 'Institución Educativa'} — ${cityLabel}`
   const signatures = settings.signatures || [
-    { role: 'Directora', name: 'Sor María Dolores Amaya', title: 'Directora General', id_card: 'V-6.241.890', signature_url: null },
-    { role: 'Control de Estudios', name: 'Prof. Elena Vargas', title: 'Control de Estudios', id_card: 'V-11.458.789', signature_url: null },
-    { role: 'Docente Guía', name: 'Prof. Carlos Mendoza', title: 'Docente Guía', id_card: 'V-14.890.123', signature_url: null }
+    { role: 'Directora', name: inst.principal_name || 'Dirección General', title: 'Directora General', id_card: '', signature_url: null },
+    { role: 'Control de Estudios', name: 'Coordinación de Control de Estudios', title: 'Control de Estudios', id_card: '', signature_url: null },
+    { role: 'Docente Guía', name: 'Profesor Guía', title: 'Docente Guía', id_card: '', signature_url: null }
   ]
 
   return {
@@ -34,6 +57,17 @@ function _enrichInstitution(inst) {
     educational_zone: educationalZone,
     dependency: dependency,
     official_seal_url: officialSealUrl,
+    primary_color: primaryColor,
+    secondary_color: secondaryColor,
+    accent_color: accentColor,
+    city_label: cityLabel,
+    academic_year_label: academicYearLabel,
+    hero_badge: heroBadge,
+    hero_title: heroTitle,
+    hero_description: heroDescription,
+    hero_highlights: heroHighlights,
+    footer_text: footerText,
+    favicon_url: settings.favicon_url || inst.logo_url || null,
     signatures: signatures,
     settings: {
       ...settings,
@@ -43,6 +77,17 @@ function _enrichInstitution(inst) {
       educational_zone: educationalZone,
       dependency: dependency,
       official_seal_url: officialSealUrl,
+      primary_color: primaryColor,
+      secondary_color: secondaryColor,
+      accent_color: accentColor,
+      city_label: cityLabel,
+      academic_year_label: academicYearLabel,
+      hero_badge: heroBadge,
+      hero_title: heroTitle,
+      hero_description: heroDescription,
+      hero_highlights: heroHighlights,
+      footer_text: footerText,
+      favicon_url: settings.favicon_url || inst.logo_url || null,
       signatures: signatures
     }
   }
@@ -94,6 +139,7 @@ class InstitutionsService extends KnexService {
 
     if (data.name !== undefined) patchData.name = String(data.name).trim()
     if (data.legal_name !== undefined) patchData.legal_name = String(data.legal_name).trim()
+    if (data.principal_name !== undefined) patchData.principal_name = String(data.principal_name).trim()
     if (data.email !== undefined) patchData.email = String(data.email).trim()
     if (data.phone_primary !== undefined) patchData.phone_primary = String(data.phone_primary).trim()
     if (data.phone_secondary !== undefined) patchData.phone_secondary = data.phone_secondary ? String(data.phone_secondary).trim() : null
@@ -145,6 +191,23 @@ class InstitutionsService extends KnexService {
     }
     if (data.signatures !== undefined) {
       mergedSettings.signatures = Array.isArray(data.signatures) ? data.signatures : mergedSettings.signatures
+    }
+    if (data.primary_color !== undefined) mergedSettings.primary_color = safeHex(data.primary_color, '#1E3A8A')
+    if (data.secondary_color !== undefined) mergedSettings.secondary_color = safeHex(data.secondary_color, '#0F1E46')
+    if (data.accent_color !== undefined) mergedSettings.accent_color = safeHex(data.accent_color, '#D97706')
+    if (data.city_label !== undefined) mergedSettings.city_label = String(data.city_label).trim().slice(0, 120)
+    if (data.academic_year_label !== undefined) mergedSettings.academic_year_label = String(data.academic_year_label).trim().slice(0, 30)
+    if (data.hero_badge !== undefined) mergedSettings.hero_badge = String(data.hero_badge).trim().slice(0, 120)
+    if (data.hero_title !== undefined) mergedSettings.hero_title = String(data.hero_title).trim().slice(0, 220)
+    if (data.hero_description !== undefined) mergedSettings.hero_description = String(data.hero_description).trim().slice(0, 500)
+    if (data.footer_text !== undefined) mergedSettings.footer_text = String(data.footer_text).trim().slice(0, 200)
+    if (data.favicon_url !== undefined) mergedSettings.favicon_url = data.favicon_url ? String(data.favicon_url).trim() : null
+    if (Array.isArray(data.hero_highlights) && data.hero_highlights.length === 3) {
+      mergedSettings.hero_highlights = data.hero_highlights.map(h => ({
+        icon: String(h?.icon || 'grades').slice(0, 30),
+        title: String(h?.title || '').trim().slice(0, 80),
+        description: String(h?.description || '').trim().slice(0, 200)
+      }))
     }
 
     patchData.settings = JSON.stringify(mergedSettings)
