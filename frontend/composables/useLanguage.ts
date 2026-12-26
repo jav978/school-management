@@ -487,20 +487,20 @@ export function useLanguage() {
   }
 
   const t = (key: string, fallback?: string): string => {
-    if (!key) return ''
+    if (!key) return fallback || ''
     const currentDict = translations[currentLang.value]
-    if (currentDict && currentDict[key] !== undefined) {
+    if (currentDict && typeof currentDict[key] === 'string' && currentDict[key].trim() !== '') {
       return currentDict[key]
     }
     const defaultDict = translations['es']
-    if (defaultDict && defaultDict[key] !== undefined) {
+    if (defaultDict && typeof defaultDict[key] === 'string' && defaultDict[key].trim() !== '') {
       return defaultDict[key]
     }
     const enDict = translations['en']
-    if (enDict && enDict[key] !== undefined) {
+    if (enDict && typeof enDict[key] === 'string' && enDict[key].trim() !== '') {
       return enDict[key]
     }
-    return fallback !== undefined ? fallback : key
+    return fallback !== undefined && fallback !== null ? String(fallback) : key
   }
 
   return {

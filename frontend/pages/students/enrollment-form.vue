@@ -1425,23 +1425,26 @@ const resolvePreview = (url) => {
   return `${config.public.apiBase}${url}`
 }
 
-// Session token helper: reads strictly from sessionStorage
+// Session token helper: reads cookie + sessionStorage and attaches clock header
+const sessionCookie = useCookie('session_token')
 const getAuthHeaders = () => {
-  if (import.meta.client) {
-    const token =
-      sessionStorage.getItem('token') ||
-      sessionStorage.getItem('feathers-jwt') ||
-      sessionStorage.getItem('school_jwt')
-    if (token) return { Authorization: `Bearer ${token}` }
-  }
-  return {}
+  const headers = { 'X-Client-Time': new Date().toISOString() }
+  const token =
+    sessionCookie.value ||
+    (import.meta.client
+      ? (sessionStorage.getItem('token') ||
+          sessionStorage.getItem('feathers-jwt') ||
+          sessionStorage.getItem('school_jwt'))
+      : null)
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
 }
 
 // Fetch list of students for quick select
 const fetchStudents = async () => {
   try {
     const headers = getAuthHeaders()
-    const res = await $fetch(`${config.public.apiBase}/students?$limit=150`, { headers })
+    const res = await $fetch(`${config.public.apiBase}/students?$limit=500`, { headers })
     registeredStudents.value = Array.isArray(res) ? res : (res.data || [])
   } catch (err) {
     registeredStudents.value = []
@@ -1453,13 +1456,20 @@ onMounted(async () => {
   // Check if student_id was passed in URL query
   if (route.query.student_id) {
     selectedStudentId.value = route.query.student_id
-    loadStudentData(route.query.student_id)
+    await loadStudentData(route.query.student_id)
   }
 })
 
-const loadStudentData = (studentId) => {
+const loadStudentData = async (studentId) => {
   if (!studentId) return
-  const s = registeredStudents.value.find(st => st.id === parseInt(studentId) || st.id === studentId)
+  let s = registeredStudents.value.find(st => String(st.id) === String(studentId))
+  if (!s) {
+    try {
+      s = await $fetch(`${config.public.apiBase}/students/${studentId}`, { headers: getAuthHeaders() })
+    } catch (_) {
+      return
+    }
+  }
   if (!s) return
 
   const parseDoc = (val) => {

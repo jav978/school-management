@@ -77,6 +77,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (userRole === 'admin') return
 
   const restrictedRoutes: Record<string, string[]> = {
+    '/students/enrollment-form': ['admin', 'control_estudio'],
     '/students': ['admin', 'control_estudio', 'coordinator', 'teacher'],
     '/teachers': ['admin', 'control_estudio', 'coordinator'],
     '/staff': ['admin'],

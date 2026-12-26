@@ -291,6 +291,7 @@ export const useOmnisearch = () => {
 
   return {
     query,
+    searchQuery: query,
     isLoading,
     searchResults,
     preloadIndex,
