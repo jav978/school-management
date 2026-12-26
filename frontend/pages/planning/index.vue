@@ -36,6 +36,16 @@
 
         <button
           type="button"
+          :disabled="!selectedClassSubject"
+          @click="openPlanStudio"
+          class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <ui-icon name="eye" size="xs" />
+          <span>Preview / Imprimir PDF</span>
+        </button>
+
+        <button
+          type="button"
           :disabled="!selectedClassSubject || downloadingKey === 'plan'"
           @click="downloadPlanVectorPdf"
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
@@ -466,6 +476,12 @@
         </div>
       </div>
     </Teleport>
+
+    <ui-pdf-studio-modal
+      :open="planStudioOpen"
+      :config="planStudioConfig"
+      @close="planStudioOpen = false"
+    />
   </div>
 </template>
 
@@ -480,6 +496,8 @@ const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
 const { downloadingKey, downloadVectorPdf } = useVectorPdf()
+const planStudioOpen = ref(false)
+const planStudioConfig = ref<any>(null)
 
 const classSubjects = ref<any[]>([])
 const selectedClassSubjectId = ref<any>('')
@@ -690,6 +708,31 @@ const confirmDuplicateMoment = async () => {
   } catch (err: any) {
     toast.error(err?.data?.message || 'No se pudo duplicar el momento.')
   }
+}
+
+const openPlanStudio = () => {
+  if (!selectedClassSubjectId.value) return
+  planStudioConfig.value = {
+    endpoint: '/reports-pdf/evaluation-plan',
+    method: 'GET',
+    modalTitle: `Plan de Evaluación · ${selectedClassSubject.value?.subject_name || ''}`,
+    fallbackFilename: `Plan_Evaluacion_M${activeMoment.value}.pdf`,
+    allowOrientation: false,
+    showSigners: false,
+    observationsLabel: 'Observaciones pedagógicas adicionales (opcional)',
+    initialDraft: {
+      title: '',
+      subtitle: '',
+      observations: '',
+      include_qr: true,
+      include_mppe_logo: true
+    },
+    baseParams: {
+      class_subject_id: Number(selectedClassSubjectId.value),
+      moment: activeMoment.value
+    }
+  }
+  planStudioOpen.value = true
 }
 
 const downloadPlanVectorPdf = async () => {

@@ -28,13 +28,23 @@
 
         <button
           type="button"
+          data-testid="preview-schedule-pdf-btn"
+          @click="openScheduleStudio"
+          class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <ui-icon name="eye" size="xs" />
+          <span>Preview / Imprimir PDF</span>
+        </button>
+
+        <button
+          type="button"
           data-testid="download-schedule-pdf-btn"
           :disabled="downloadingKey !== null"
           @click="handleDownloadActivePdf"
           class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
         >
           <ui-icon :name="downloadingKey === 'active' ? 'loader' : 'download'" size="xs" :class="downloadingKey === 'active' ? 'animate-spin' : ''" />
-          <span>{{ downloadingKey === 'active' ? 'Generando PDF...' : 'Descargar PDF Vectorial' }}</span>
+          <span>{{ downloadingKey === 'active' ? 'Generando PDF...' : 'Descargar PDF' }}</span>
         </button>
 
         <button
@@ -554,6 +564,12 @@
         </form>
       </div>
     </div>
+
+    <ui-pdf-studio-modal
+      :open="scheduleStudioOpen"
+      :config="scheduleStudioConfig"
+      @close="scheduleStudioOpen = false"
+    />
   </div>
 </template>
 
@@ -599,6 +615,8 @@ const PRIMARIA_SLOTS = [
 const authStore = useAuthStore()
 const { $api } = useNuxtApp()
 const { downloadingKey, pdfError, downloadVectorPdf } = useVectorPdf()
+const scheduleStudioOpen = ref(false)
+const scheduleStudioConfig = ref(null)
 
 const academicYear = ref('2026-2027')
 const activeView = ref('teacher_media')
@@ -759,6 +777,35 @@ async function fetchSchedules() {
 function switchView(viewId) {
   activeView.value = viewId
   fetchSchedules()
+}
+
+function openScheduleStudio() {
+  const params = {
+    view: activeView.value,
+    academic_year: academicYear.value
+  }
+  if (canManage.value) {
+    if (activeView.value === 'homeroom' && selectedClassId.value) params.class_id = selectedClassId.value
+    else if (selectedTeacherId.value) params.teacher_id = selectedTeacherId.value
+  }
+  scheduleStudioConfig.value = {
+    endpoint: '/reports-pdf/schedule',
+    method: 'GET',
+    modalTitle: `Horario · ${pageTitle.value}`,
+    fallbackFilename: `Horario_${activeView.value}_${academicYear.value}.pdf`,
+    allowOrientation: false,
+    showSigners: false,
+    observationsLabel: 'Nota personalizada al pie del horario (opcional)',
+    initialDraft: {
+      title: '',
+      subtitle: '',
+      observations: '',
+      include_qr: true,
+      include_mppe_logo: true
+    },
+    baseParams: params
+  }
+  scheduleStudioOpen.value = true
 }
 
 function handleDownloadActivePdf() {

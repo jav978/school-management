@@ -39,12 +39,22 @@
 
         <button
           type="button"
+          :disabled="!gradebook"
+          @click="openSabanaStudio"
+          class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <ui-icon name="eye" size="xs" />
+          <span>Preview / Imprimir PDF</span>
+        </button>
+
+        <button
+          type="button"
           :disabled="!gradebook || downloadingKey === 'sabana'"
           @click="downloadSabanaVectorPdf"
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
         >
           <ui-icon :name="downloadingKey === 'sabana' ? 'loader' : 'download'" size="xs" :class="downloadingKey === 'sabana' ? 'animate-spin' : ''" />
-          <span>{{ downloadingKey === 'sabana' ? 'Generando PDF...' : 'Exportar Sábana PDF' }}</span>
+          <span>{{ downloadingKey === 'sabana' ? 'Generando PDF...' : 'Descargar Sábana PDF' }}</span>
         </button>
 
         <button
@@ -521,6 +531,12 @@
         </div>
       </div>
     </Teleport>
+
+    <ui-pdf-studio-modal
+      :open="sabanaStudioOpen"
+      :config="sabanaStudioConfig"
+      @close="sabanaStudioOpen = false"
+    />
   </div>
 </template>
 
@@ -535,6 +551,8 @@ const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
 const { downloadingKey, downloadVectorPdf } = useVectorPdf()
+const sabanaStudioOpen = ref(false)
+const sabanaStudioConfig = ref<any>(null)
 
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || 'student')
 const isStaffOrTeacher = computed(() => ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(currentRole.value))
@@ -761,6 +779,31 @@ const saveAllChanges = async () => {
   } finally {
     saving.value = false
   }
+}
+
+const openSabanaStudio = () => {
+  if (!selectedClassSubjectId.value) return
+  sabanaStudioConfig.value = {
+    endpoint: '/reports-pdf/sabana',
+    method: 'GET',
+    modalTitle: `Sábana · ${gradebook.value?.meta?.subject_name || 'Calificaciones'}`,
+    fallbackFilename: `Sabana_Calificaciones_M${activeMoment.value}.pdf`,
+    allowOrientation: false,
+    showSigners: false,
+    observationsLabel: 'Observaciones adicionales al pie de la sábana (opcional)',
+    initialDraft: {
+      title: '',
+      subtitle: '',
+      observations: '',
+      include_qr: true,
+      include_mppe_logo: true
+    },
+    baseParams: {
+      class_subject_id: Number(selectedClassSubjectId.value),
+      moment: activeMoment.value
+    }
+  }
+  sabanaStudioOpen.value = true
 }
 
 const downloadSabanaVectorPdf = async () => {

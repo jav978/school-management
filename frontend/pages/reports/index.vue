@@ -63,69 +63,64 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <button
           type="button"
-          :disabled="vectorDownloading !== null"
-          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'teacher_media', academic_year: activeYearName }, 'Horario_Media_SantaLuisa.pdf', 'v_media')"
-          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+          @click="openDirectVectorStudio('/reports-pdf/schedule', { view: 'teacher_media', academic_year: activeYearName }, 'Horario · Educación Media General', 'Horario_Media_SantaLuisa.pdf')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
         >
           <div>
             <p class="text-xs font-bold text-slate-900 dark:text-white">Horario · Educación Media General</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Matriz semanal 45 min + bloques G1/G2</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Vista previa, editar, imprimir y descargar PDF + QR</p>
           </div>
-          <ui-icon :name="vectorDownloading === 'v_media' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_media' ? 'animate-spin' : ''" />
+          <ui-icon name="eye" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" />
         </button>
 
         <button
           type="button"
-          :disabled="vectorDownloading !== null"
-          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'teacher_primaria', academic_year: activeYearName }, 'Horario_Primaria_SantaLuisa.pdf', 'v_prim')"
-          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+          @click="openDirectVectorStudio('/reports-pdf/schedule', { view: 'teacher_primaria', academic_year: activeYearName }, 'Horario · Inicial y Primaria', 'Horario_Primaria_SantaLuisa.pdf')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
         >
           <div>
             <p class="text-xs font-bold text-slate-900 dark:text-white">Horario · Inicial y Primaria</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Preescolar a 6to Grado · Acto Cívico y Recesos</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Preescolar a 6to Grado · Acto Cívico, Recesos + QR</p>
           </div>
-          <ui-icon :name="vectorDownloading === 'v_prim' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_prim' ? 'animate-spin' : ''" />
+          <ui-icon name="eye" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" />
         </button>
 
         <button
           type="button"
-          :disabled="vectorDownloading !== null"
-          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'blank_media', academic_year: activeYearName }, 'Borrador_Disponibilidad_Media.pdf', 'v_bmedia')"
-          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+          @click="openDirectVectorStudio('/reports-pdf/schedule', { view: 'blank_media', academic_year: activeYearName }, 'Borrador en Blanco · Media General', 'Borrador_Disponibilidad_Media.pdf')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
         >
           <div>
             <p class="text-xs font-bold text-slate-900 dark:text-white">Borrador en Blanco · Media General</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Cuadrícula limpia para planificar a lápiz</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Cuadrícula limpia para planificar a lápiz + QR</p>
           </div>
-          <ui-icon :name="vectorDownloading === 'v_bmedia' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_bmedia' ? 'animate-spin' : ''" />
+          <ui-icon name="eye" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" />
         </button>
 
         <button
           type="button"
-          :disabled="vectorDownloading !== null"
-          @click="downloadVectorPdf('/reports-pdf/schedule', { view: 'blank_primaria', academic_year: activeYearName }, 'Borrador_Disponibilidad_Primaria.pdf', 'v_bprim')"
-          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+          @click="openDirectVectorStudio('/reports-pdf/schedule', { view: 'blank_primaria', academic_year: activeYearName }, 'Borrador en Blanco · Inicial y Primaria', 'Borrador_Disponibilidad_Primaria.pdf')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
         >
           <div>
             <p class="text-xs font-bold text-slate-900 dark:text-white">Borrador en Blanco · Inicial y Primaria</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Disponibilidad docente Preescolar–6to Grado</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Disponibilidad docente Preescolar–6to Grado + QR</p>
           </div>
-          <ui-icon :name="vectorDownloading === 'v_bprim' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_bprim' ? 'animate-spin' : ''" />
+          <ui-icon name="eye" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" />
         </button>
 
         <button
           v-if="isAdminOrControl"
           type="button"
           data-testid="download-commercial-proposal-pdf-btn"
-          :disabled="vectorDownloading !== null"
-          @click="downloadVectorPdf('/reports-pdf/commercial-proposal', {}, 'Propuesta_Comercial_SaaS_SantaLuisa_2026.pdf', 'v_prop')"
-          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50"
+          @click="openDirectVectorStudio('/reports-pdf/commercial-proposal', {}, 'Propuesta Comercial y Costos SaaS', 'Propuesta_Comercial_SaaS_SantaLuisa_2026.pdf')"
+          class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
         >
           <div>
             <p class="text-xs font-bold text-slate-900 dark:text-white">Propuesta Comercial y Costos SaaS</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reporte ejecutivo VPS vs AWS Amplify Gen 3</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Vista previa ejecutiva VPS vs AWS Amplify + QR</p>
           </div>
-          <ui-icon :name="vectorDownloading === 'v_prop' ? 'loader' : 'download'" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" :class="vectorDownloading === 'v_prop' ? 'animate-spin' : ''" />
+          <ui-icon name="eye" size="sm" class="text-slate-600 dark:text-slate-300 shrink-0" />
         </button>
       </div>
     </section>
@@ -313,22 +308,34 @@
             </button>
 
             <button
+              @click="openCustomReportStudio"
+              type="button"
+              data-testid="open-pdf-studio-btn"
+              class="btn-secondary text-xs px-3 py-2 min-h-[38px]"
+              title="Editar título, observaciones, orientación, firmantes y ver vista previa PDF con QR"
+            >
+              <ui-icon name="edit" size="sm" />
+              <span>Editar / Preview PDF</span>
+            </button>
+
+            <button
               @click="triggerPrint"
+              :disabled="vectorDownloading !== null"
               type="button"
               class="btn-secondary text-xs px-3 py-2 min-h-[38px]"
             >
-              <ui-icon name="print" size="sm" />
-              <span>Imprimir</span>
+              <ui-icon :name="vectorDownloading === 'print_report' ? 'loader' : 'print'" size="sm" :class="{ 'animate-spin': vectorDownloading === 'print_report' }" />
+              <span>Imprimir PDF</span>
             </button>
 
             <button
               @click="downloadReportPdf"
-              :disabled="isExporting"
+              :disabled="vectorDownloading !== null"
               type="button"
               class="btn-primary text-xs px-3.5 py-2 min-h-[38px]"
             >
-              <ui-icon :name="isExporting ? 'loader' : 'download'" size="sm" :class="{ 'animate-spin': isExporting }" />
-              <span>{{ isExporting ? 'Generando...' : 'PDF' }}</span>
+              <ui-icon :name="vectorDownloading === 'custom_report' ? 'loader' : 'download'" size="sm" :class="{ 'animate-spin': vectorDownloading === 'custom_report' }" />
+              <span>{{ vectorDownloading === 'custom_report' ? 'Generando...' : 'Descargar PDF' }}</span>
             </button>
 
             <button
@@ -551,6 +558,13 @@
         </div>
       </div>
     </div>
+
+    <!-- Live Editable Vector PDF Studio Modal -->
+    <ui-pdf-studio-modal
+      :open="studioOpen"
+      :config="studioConfig"
+      @close="studioOpen = false"
+    />
   </div>
 </template>
 
@@ -565,9 +579,17 @@ import { exportToExcel, exportToWord, exportToCsv } from '~/utils/exportFormats'
 
 const api = useApi()
 const authStore = useAuthStore()
-const { downloadPdf, printDocument, isExporting } = usePdfExport()
-const { downloadingKey: vectorDownloading, pdfError: vectorPdfError, downloadVectorPdf } = useVectorPdf()
+const {
+  downloadingKey: vectorDownloading,
+  pdfError: vectorPdfError,
+  downloadVectorPdf,
+  postDownloadVectorPdf,
+  postPrintVectorPdf
+} = useVectorPdf()
 const { institution, fetchInstitution } = useInstitution()
+
+const studioOpen = ref(false)
+const studioConfig = ref<any>(null)
 
 const isAdminOrControl = computed(() => ['admin', 'control_estudio', 'coordinator'].includes(authStore.user?.role || ''))
 
@@ -1143,13 +1165,77 @@ const generateAiReportSummary = async () => {
   }
 }
 
-const triggerPrint = () => printDocument()
+const buildCustomReportPayload = () => ({
+  module_key: selectedModule.value,
+  title: activeModalTitle.value,
+  subtitle: `Año Escolar ${filterYear.value} · Filtro: ${filterSummaryText.value}`,
+  academic_year: filterYear.value,
+  report_code: activeReportCode.value,
+  orientation: currentReportColumns.value.length >= 6 ? 'landscape' : 'portrait',
+  metadata: activeReportLetterheadMetadata.value,
+  columns: currentReportColumns.value,
+  rows: filteredReportRows.value,
+  ai_summary: aiReportSummary.value?.summary || '',
+  observations: '',
+  coordinator_signer: coordinatorSignerName.value,
+  principal_signer: principalSignerName.value,
+  include_qr: true,
+  include_mppe_logo: true,
+  verify_origin: import.meta.client ? window.location.origin : ''
+})
+
+const openCustomReportStudio = () => {
+  const payload = buildCustomReportPayload()
+  studioConfig.value = {
+    endpoint: '/reports-pdf/custom-report',
+    method: 'POST',
+    modalTitle: activeModalTitle.value,
+    fallbackFilename: `${activeReportCode.value}.pdf`,
+    allowOrientation: true,
+    showSigners: true,
+    observationsLabel: 'Observaciones / Nota Ejecutiva en el PDF',
+    initialDraft: {
+      title: payload.title,
+      subtitle: payload.subtitle,
+      observations: payload.ai_summary || '',
+      orientation: payload.orientation,
+      coordinator_signer: payload.coordinator_signer,
+      principal_signer: payload.principal_signer,
+      include_qr: true,
+      include_mppe_logo: true
+    },
+    baseBody: payload
+  }
+  studioOpen.value = true
+}
+
+const openDirectVectorStudio = (endpoint: string, baseParams: Record<string, any>, modalTitle: string, fallbackFilename: string) => {
+  studioConfig.value = {
+    endpoint,
+    method: 'GET',
+    modalTitle,
+    fallbackFilename,
+    allowOrientation: false,
+    showSigners: false,
+    observationsLabel: 'Nota al pie personalizada (opcional)',
+    initialDraft: {
+      title: '',
+      subtitle: '',
+      observations: '',
+      include_qr: true,
+      include_mppe_logo: true
+    },
+    baseParams
+  }
+  studioOpen.value = true
+}
+
+const triggerPrint = async () => {
+  await postPrintVectorPdf('/reports-pdf/custom-report', buildCustomReportPayload(), 'print_report')
+}
 
 const downloadReportPdf = async () => {
-  await downloadPdf('printable-report-sheet', `${activeReportCode.value}.pdf`, {
-    orientation: 'portrait',
-    format: 'letter'
-  })
+  await postDownloadVectorPdf('/reports-pdf/custom-report', buildCustomReportPayload(), `${activeReportCode.value}.pdf`, 'custom_report')
 }
 
 const handleExportExcel = () => {

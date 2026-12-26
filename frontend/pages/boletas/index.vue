@@ -42,28 +42,40 @@
           <span>Emitir Nueva Boleta</span>
         </button>
 
+        <button
+          @click="openBoletaStudio()"
+          :disabled="!isSolvent || !activeReportCard"
+          type="button"
+          data-testid="btn-preview-boleta-pdf"
+          class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-45"
+          title="Editar observaciones, diseño y ver vista previa PDF oficial con QR"
+        >
+          <ui-icon name="eye" size="sm" />
+          <span>Preview / Editar PDF</span>
+        </button>
+
         <button 
           @click="triggerPrint()" 
-          :disabled="!isSolvent"
+          :disabled="!isSolvent || vectorDownloading !== null"
           type="button"
           :class="!isSolvent ? 'opacity-50 cursor-not-allowed bg-slate-500' : 'bg-slate-800 hover:bg-slate-900 cursor-pointer'"
-          class="px-3.5 py-2.5 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition-all"
-          :title="!isSolvent ? 'Impresión bloqueada: El representante no se encuentra solvente' : 'Imprimir Boleta de Calificaciones'"
+          class="px-3.5 py-2.5 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm inline-flex items-center gap-1.5 transition-all"
+          :title="!isSolvent ? 'Impresión bloqueada: El representante no se encuentra solvente' : 'Imprimir Boleta PDF Vectorial'"
         >
-          <span><ui-icon name="print" size="sm" /> {{ $t('printReportCard', 'Imprimir Boleta') }}</span>
+          <ui-icon :name="vectorDownloading === 'boleta_print' ? 'loader' : 'print'" size="sm" :class="vectorDownloading === 'boleta_print' ? 'animate-spin' : ''" />
+          <span>Imprimir</span>
         </button>
 
         <button 
           @click="downloadBoletaPdf()" 
-          :disabled="!isSolvent || isExporting"
+          :disabled="!isSolvent || vectorDownloading !== null"
           type="button"
-          :class="!isSolvent ? 'opacity-50 cursor-not-allowed bg-slate-500' : 'bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white cursor-pointer'"
-          class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition-all disabled:opacity-50"
-          title="Descargar boletín en formato PDF"
+          :class="!isSolvent ? 'opacity-50 cursor-not-allowed bg-slate-500' : 'bg-brand-primary hover:bg-brand-primary/90 text-white cursor-pointer'"
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
+          title="Descargar boletín oficial en formato PDF vectorial con QR"
         >
-          <span v-if="isExporting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-          <span v-else><ui-icon name="download" size="sm" /></span>
-          <span>{{ isExporting ? 'Generando...' : $t('downloadPdfBtn', 'Descargar PDF') }}</span>
+          <ui-icon :name="vectorDownloading === 'boleta_dl' ? 'loader' : 'download'" size="sm" :class="vectorDownloading === 'boleta_dl' ? 'animate-spin' : ''" />
+          <span>{{ vectorDownloading === 'boleta_dl' ? 'Generando...' : 'Descargar PDF' }}</span>
         </button>
       </div>
     </div>
@@ -237,7 +249,7 @@
               <span class="text-[10px] font-bold uppercase tracking-widest text-orange-600 block">República Bolivariana de Venezuela • MPPE</span>
               <h1 class="text-xl font-black font-display tracking-tight text-slate-900 leading-tight">U.E Colegio "Santa Luisa"</h1>
               <p class="text-xs text-slate-500">Boletín Informativo de Calificaciones • {{ activeReportCard.period }}</p>
-              <p class="text-[10px] text-slate-400 font-mono mt-0.5">Código DEA: OD04150104 • RIF: J-00123456-7</p>
+              <p class="text-[10px] text-slate-400 font-mono mt-0.5">Código DEA: S0098D0101 • RIF: J-31562801-5</p>
             </div>
           </div>
 
@@ -351,7 +363,7 @@
             <p class="text-[11px] uppercase tracking-widest font-bold">República Bolivariana de Venezuela</p>
             <p class="text-[11px] uppercase tracking-widest font-bold">Ministerio del Poder Popular para la Educación</p>
             <h2 class="text-xl font-bold uppercase tracking-wider mt-0.5">U.E Colegio "Santa Luisa"</h2>
-            <p class="text-xs italic">Hijas de la Caridad de San Vicente de Paúl • Código DEA: OD04150104 • RIF: J-00123456-7</p>
+            <p class="text-xs italic">Hijas de la Caridad de San Vicente de Paúl • Código DEA: S0098D0101 • RIF: J-31562801-5</p>
             <p class="text-sm font-bold uppercase mt-1 text-slate-900">Boletín Informativo de Evaluación Integral</p>
           </div>
           <img src="/logomppe.png" alt="MPPE" class="h-14 object-contain" />
@@ -644,6 +656,12 @@
         </div>
       </div>
     </Teleport>
+
+    <ui-pdf-studio-modal
+      :open="boletaStudioOpen"
+      :config="boletaStudioConfig"
+      @close="boletaStudioOpen = false"
+    />
   </div>
 </template>
 
@@ -653,13 +671,15 @@ import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useAuthStore } from '~/stores/auth'
 import { useActiveStudent } from '~/composables/useActiveStudent'
-import { usePdfExport } from '~/composables/usePdfExport'
+import { useVectorPdf } from '~/composables/useVectorPdf'
 
 const api = useApi()
 const toast = useToast()
 const authStore = useAuthStore()
 const { activeStudent, isCarlos, isMaria } = useActiveStudent()
-const { downloadPdf, isExporting } = usePdfExport()
+const { downloadingKey: vectorDownloading, postDownloadVectorPdf, postPrintVectorPdf } = useVectorPdf()
+const boletaStudioOpen = ref(false)
+const boletaStudioConfig = ref(null)
 
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || 'admin')
 const canManage = computed(() => ['admin', 'control_estudio', 'coordinator'].includes(currentRole.value))
@@ -897,12 +917,76 @@ const getVerificationUrl = (code) => {
   return `https://santaluisa.edu.ve/verificar-boleta/${code || 'SL-BOL-2026-001'}`
 }
 
-const triggerPrint = () => {
+const buildBoletaPdfPayload = () => {
+  const rc = activeReportCard.value || {}
+  let subjects = []
+  try {
+    subjects = Array.isArray(rc.subject_grades)
+      ? rc.subject_grades
+      : (typeof rc.subject_grades === 'string' ? JSON.parse(rc.subject_grades) : [])
+  } catch (_) {
+    subjects = []
+  }
+  return {
+    model: selectedModel.value || 'moderna',
+    title: `BOLETÍN INFORMATIVO DE CALIFICACIONES — ${(rc.period || '1er Momento').toUpperCase()}`,
+    subtitle: `Año Escolar ${rc.academic_year || '2026-2027'} · Escala Oficial MPPE`,
+    student_name: rc.student_name || 'Estudiante',
+    student_code: rc.student_code || '—',
+    grade_label: rc.grade_level || 'Educación Media General',
+    period: rc.period || '1er Momento',
+    academic_year: rc.academic_year || '2026-2027',
+    education_level: rc.education_level || 'media',
+    final_average: rc.final_average,
+    final_letter: rc.final_letter || getLetterFromScore(rc.final_average || 18),
+    attendance_pct: rc.attendance_pct || 98,
+    teacher_observations: rc.teacher_observations || '',
+    subjects,
+    verification_code: rc.verification_code || 'SL-BOL-2026-001',
+    verify_origin: import.meta.client ? window.location.origin : '',
+    include_qr: true,
+    include_mppe_logo: true
+  }
+}
+
+const openBoletaStudio = () => {
+  if (!isSolvent.value) {
+    toast.warning('Vista Previa Restringida', 'El representante debe estar solvente con la institución para generar el boletín.')
+    return
+  }
+  const payload = buildBoletaPdfPayload()
+  boletaStudioConfig.value = {
+    endpoint: '/reports-pdf/boleta',
+    method: 'POST',
+    modalTitle: `Boleta · ${payload.student_name}`,
+    fallbackFilename: `Boleta_${payload.student_name.replace(/\s+/g, '_')}_${payload.academic_year}.pdf`,
+    allowOrientation: false,
+    showSigners: true,
+    observationsLabel: 'Apreciación Cualitativa y Observaciones del Docente',
+    modelOptions: [
+      { value: 'moderna', label: 'Moderna Institucional' },
+      { value: 'clasica', label: 'Clásica con Marco Oficial' },
+      { value: 'compacta', label: 'Compacta (1 Hoja)' }
+    ],
+    initialDraft: {
+      title: payload.title,
+      subtitle: payload.subtitle,
+      observations: payload.teacher_observations,
+      model: payload.model,
+      include_qr: true,
+      include_mppe_logo: true
+    },
+    baseBody: payload
+  }
+  boletaStudioOpen.value = true
+}
+
+const triggerPrint = async () => {
   if (!isSolvent.value) {
     toast.warning('Impresión Restringida', 'El representante debe estar solvente con la institución para imprimir el boletín.')
     return
   }
-  window.print()
+  await postPrintVectorPdf('/reports-pdf/boleta', buildBoletaPdfPayload(), 'boleta_print')
 }
 
 const downloadBoletaPdf = async () => {
@@ -910,12 +994,10 @@ const downloadBoletaPdf = async () => {
     toast.warning('Descarga Restringida', 'El representante debe estar solvente con la institución para descargar el boletín.')
     return
   }
-  const studentSlug = (activeReportCard.value?.student_name || 'Estudiante').replace(/\s+/g, '_')
-  const periodSlug = (activeReportCard.value?.period || 'Lapso').replace(/\s+/g, '_')
-  await downloadPdf('boleta-printable-card', `Boleta_${studentSlug}_${periodSlug}_2026_2027`, {
-    orientation: 'portrait',
-    format: 'letter'
-  })
+  const payload = buildBoletaPdfPayload()
+  const studentSlug = (payload.student_name || 'Estudiante').replace(/\s+/g, '_')
+  const periodSlug = (payload.period || 'Momento').replace(/\s+/g, '_')
+  await postDownloadVectorPdf('/reports-pdf/boleta', payload, `Boleta_${studentSlug}_${periodSlug}_2026_2027.pdf`, 'boleta_dl')
 }
 
 const openCreateModal = () => {

@@ -1,10 +1,13 @@
 const fs = require('fs')
 const path = require('path')
+const crypto = require('crypto')
 const PDFDocument = require('pdfkit')
-const { resolveTeacherId } = require('../lib/teacher-scope')
+const QRCode = require('qrcode')
 
 const LOGO_COLEGIO = path.resolve(__dirname, '../../assets/logocolegio.png')
 const LOGO_MPPE = path.resolve(__dirname, '../../assets/logomppe.png')
+
+const DEFAULT_VERIFY_ORIGIN = process.env.FRONTEND_URL || 'https://preview-aiq6--school-management.amplify.app'
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
 
@@ -24,18 +27,18 @@ const MEDIA_SLOTS = [
   { num: 10, start: '14:30', end: '15:15', type: 'slot' }
 ]
 
-const HOMEROOM_SLOTS = MEDIA_SLOTS // Full 10 blocks (07:00-15:15) including 13:25-13:45 Recreo/Almuerzo (40h = 38 Acad + 2 Ed. Fe)
+const HOMEROOM_SLOTS = MEDIA_SLOTS
 
 const PRIMARIA_SLOTS = [
   { start: '07:00', end: '07:10', type: 'break', label: 'ACTO ESPIRITUAL Y CÍVICO' },
-  { start: '07:10', end: '07:55', type: 'slot' },
-  { start: '07:55', end: '08:40', type: 'slot' },
-  { start: '08:40', end: '08:55', type: 'break', label: 'D E S A Y U N O' },
-  { start: '08:55', end: '09:40', type: 'slot' },
-  { start: '09:40', end: '10:25', type: 'slot' },
-  { start: '10:25', end: '10:40', type: 'break', label: 'R E C E S O' },
-  { start: '10:40', end: '11:25', type: 'slot' },
-  { start: '11:25', end: '12:10', type: 'slot' }
+  { num: 1, start: '07:10', end: '07:55', type: 'slot' },
+  { num: 2, start: '07:55', end: '08:40', type: 'slot' },
+  { start: '08:40', end: '08:55', type: 'break', label: 'D E S A Y U N O  (15 MIN)' },
+  { num: 3, start: '08:55', end: '09:40', type: 'slot' },
+  { num: 4, start: '09:40', end: '10:25', type: 'slot' },
+  { start: '10:25', end: '10:40', type: 'break', label: 'R E C E S O  (15 MIN)' },
+  { num: 5, start: '10:40', end: '11:25', type: 'slot' },
+  { num: 6, start: '11:25', end: '12:10', type: 'slot' }
 ]
 
 const PALETTE = {
@@ -49,13 +52,59 @@ const PALETTE = {
   breakBg: '#E2E8F0',
   zebraBg: '#F8FAFC',
   accent: '#1E3A8A',
-  accentSoft: '#EFF6FF'
+  accentSoft: '#EFF6FF',
+  gold: '#B45309',
+  goldSoft: '#FEF3C7'
 }
 
 function fmtNowVE() {
   const d = new Date()
   const pad = n => String(n).padStart(2, '0')
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function makeVerificationCode(prefix = 'SL-DOC') {
+  const hash = crypto.randomBytes(3).toString('hex').toUpperCase()
+  const yr = new Date().getFullYear()
+  return `${prefix}-${yr}-${hash}`
+}
+
+async function generateQrPng(value) {
+  try {
+    return await QRCode.toBuffer(String(value || DEFAULT_VERIFY_ORIGIN), {
+      type: 'png',
+      width: 180,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0F172A', light: '#FFFFFF' }
+    })
+  } catch (err) {
+    console.warn('[PDF QR] Fallback skip:', err.message)
+    return null
+  }
+}
+
+async function getInstitutionMeta(db) {
+  try {
+    const inst = await db('school.institutions').where({ id: 1 }).first()
+    return {
+      name: inst?.name || 'U.E. COLEGIO "SANTA LUISA"',
+      dea: inst?.accreditation_no || 'S0098D0101',
+      rif: inst?.tax_id || 'J-31562801-5',
+      address: inst?.address || 'Caracas, Distrito Capital · Venezuela',
+      principal: inst?.principal_name || 'Dirección General',
+      coordinator: inst?.academic_coordinator || 'Control de Estudios y Evaluación'
+    }
+  } catch (_) {
+    return {
+      name: 'U.E. COLEGIO "SANTA LUISA"',
+      dea: 'S0098D0101',
+      rif: 'J-31562801-5',
+      address: 'Caracas, Distrito Capital · Venezuela',
+      principal: 'Dirección General',
+      coordinator: 'Control de Estudios y Evaluación'
+    }
+  }
 }
 
 async function authenticateExpressRequest(app, req) {
@@ -80,57 +129,150 @@ async function authenticateExpressRequest(app, req) {
       if (!session) return null
     }
     return authResult.user
-  } catch (err) {
+  } catch (_) {
     return null
   }
 }
 
-function drawInstitutionalHeader(doc, { title, subtitle, rightTop, rightBottom }) {
+/**
+ * Official Institutional Letterhead for EVERY Santa Luisa PDF:
+ * - Left: School Crest (logocolegio.png)
+ * - Center: República Bolivariana de Venezuela · MPPE · U.E. Colegio "Santa Luisa" · DEA/RIF · Document Title & Subtitle
+ * - Right: Optional MPPE Emblem (logomppe.png) + Real Scannable Verification QR Code + Verification Code
+ */
+function drawInstitutionalHeader(doc, {
+  title,
+  subtitle,
+  rightTop,
+  rightBottom,
+  qrBuffer = null,
+  verificationCode = '',
+  includeMppeLogo = true,
+  inst = null,
+  accentColor = PALETTE.accent
+}) {
   const margin = doc.page.margins.left
-  const usableWidth = doc.page.width - margin * 2
+  const usableW = doc.page.width - margin * 2
   const startY = doc.page.margins.top
+  const meta = inst || {
+    name: 'U.E. COLEGIO "SANTA LUISA"',
+    dea: 'S0098D0101',
+    rif: 'J-31562801-5',
+    address: 'Caracas, Venezuela'
+  }
 
-  // Left logo
+  // Top subtle accent bar
+  doc.rect(margin, startY - 6, usableW, 3).fill(accentColor)
+
+  // Left: School Logo
+  const logoSize = 46
   if (fs.existsSync(LOGO_COLEGIO)) {
     try {
-      doc.image(LOGO_COLEGIO, margin, startY, { fit: [42, 42] })
+      doc.image(LOGO_COLEGIO, margin, startY + 2, { fit: [logoSize, logoSize] })
     } catch (_) {}
   }
 
-  // Right MPPE or info block
-  const textX = margin + 52
-  const textW = usableWidth - 210
-
-  doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(12)
-    .text('U.E. COLEGIO "SANTA LUISA"', textX, startY + 2, { width: textW })
-  doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.5)
-    .text('CÓDIGO DEA: S0098D0101  ·  RIF: J-31562801-5  ·  CARACAS, VENEZUELA', textX, startY + 17, { width: textW })
-  doc.fillColor(PALETTE.accent).font('Helvetica-Bold').fontSize(10.5)
-    .text(title, textX, startY + 28, { width: textW })
-
-  if (subtitle) {
-    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(8)
-      .text(subtitle, textX, startY + 41, { width: textW })
+  // Right block: QR Code + optional MPPE logo + metadata box
+  let rightCursorX = margin + usableW
+  const qrSize = qrBuffer ? 46 : 0
+  if (qrBuffer) {
+    rightCursorX -= qrSize
+    doc.roundedRect(rightCursorX - 2, startY + 1, qrSize + 4, qrSize + 12, 3).fillAndStroke('#FFFFFF', PALETTE.border)
+    try {
+      doc.image(qrBuffer, rightCursorX, startY + 2, { fit: [qrSize, qrSize] })
+    } catch (_) {}
+    doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(5.4)
+      .text(verificationCode || 'VERIF. QR', rightCursorX - 2, startY + qrSize + 3, { width: qrSize + 4, align: 'center', lineBreak: false })
+    rightCursorX -= 6
   }
 
-  // Right aligned meta box
-  const boxW = 152
-  const boxX = margin + usableWidth - boxW
-  doc.roundedRect(boxX, startY + 1, boxW, 40, 4).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
-  doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8.5)
-    .text(rightTop || 'Año Escolar 2026-2027', boxX + 6, startY + 7, { width: boxW - 12, align: 'right' })
-  doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.5)
-    .text(rightBottom || `Emitido: ${fmtNowVE()}`, boxX + 6, startY + 21, { width: boxW - 12, align: 'right' })
+  // Optional MPPE logo (compact)
+  if (includeMppeLogo && fs.existsSync(LOGO_MPPE)) {
+    const mppeW = 48
+    rightCursorX -= mppeW
+    try {
+      doc.image(LOGO_MPPE, rightCursorX, startY + 6, { fit: [mppeW, 38] })
+    } catch (_) {}
+    rightCursorX -= 8
+  }
 
-  const lineY = startY + 54
-  doc.moveTo(margin, lineY).lineTo(margin + usableWidth, lineY).lineWidth(1).strokeColor(PALETTE.headerBg).stroke()
+  // Meta pill (Year & timestamp) if room permits (landscape or wide layout)
+  const metaBoxW = usableW > 600 ? 128 : 0
+  if (metaBoxW > 0) {
+    rightCursorX -= metaBoxW
+    doc.roundedRect(rightCursorX, startY + 4, metaBoxW, 40, 4).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+    doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8)
+      .text(rightTop || 'Año Escolar 2026-2027', rightCursorX + 6, startY + 10, { width: metaBoxW - 12, align: 'right' })
+    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
+      .text(rightBottom || `Emitido: ${fmtNowVE()}`, rightCursorX + 6, startY + 24, { width: metaBoxW - 12, align: 'right' })
+    rightCursorX -= 8
+  }
+
+  // Center institutional letterhead text
+  const textX = margin + logoSize + 10
+  const textW = Math.max(160, rightCursorX - textX)
+
+  doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(6.5)
+    .text('REPÚBLICA BOLIVARIANA DE VENEZUELA  ·  MINISTERIO DEL PODER POPULAR PARA LA EDUCACIÓN', textX, startY + 1, { width: textW, lineBreak: false, ellipsis: true })
+  doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(11.5)
+    .text(String(meta.name || 'U.E. COLEGIO "SANTA LUISA"').toUpperCase(), textX, startY + 10, { width: textW })
+  doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(7)
+    .text(`CÓDIGO DEA: ${meta.dea}  ·  RIF: ${meta.rif}  ·  ${meta.address}`, textX, startY + 23.5, { width: textW })
+  doc.fillColor(accentColor).font('Helvetica-Bold').fontSize(10)
+    .text(title || 'DOCUMENTO OFICIAL', textX, startY + 34, { width: textW })
+
+  if (subtitle) {
+    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.6)
+      .text(subtitle, textX, startY + 46.5, { width: textW })
+  } else if (metaBoxW === 0 && (rightTop || rightBottom)) {
+    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.2)
+      .text(`${rightTop || ''}  ·  ${rightBottom || ''}`.replace(/^\s*·\s*|\s*·\s*$/g, ''), textX, startY + 46.5, { width: textW })
+  }
+
+  const lineY = Math.max(startY + 62, doc.y + 4)
+  doc.moveTo(margin, lineY).lineTo(margin + usableW, lineY).lineWidth(1).strokeColor(PALETTE.headerBg).stroke()
   return lineY + 8
+}
+
+function drawFooterSignatures(doc, {
+  leftLabel = 'Control de Estudios y Evaluación',
+  leftName = '',
+  rightLabel = 'Dirección General',
+  rightName = '',
+  footerNote = ''
+}) {
+  const margin = doc.page.margins.left
+  const usableW = doc.page.width - margin * 2
+  const sigY = doc.page.height - doc.page.margins.bottom - 26
+
+  doc.moveTo(margin + 24, sigY).lineTo(margin + 210, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
+  doc.moveTo(margin + usableW - 210, sigY).lineTo(margin + usableW - 24, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
+
+  doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
+    .text(leftName || leftLabel, margin + 24, sigY + 4, { width: 186, align: 'center' })
+    .text(rightName || rightLabel, margin + usableW - 210, sigY + 4, { width: 186, align: 'center' })
+
+  if (leftName) {
+    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
+      .text(leftLabel, margin + 24, sigY + 13, { width: 186, align: 'center' })
+  }
+  if (rightName) {
+    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
+      .text(rightLabel, margin + usableW - 210, sigY + 13, { width: 186, align: 'center' })
+  }
+
+  if (footerNote) {
+    doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
+      .text(footerNote, margin, doc.page.height - doc.page.margins.bottom - 4, { width: usableW, align: 'center' })
+  }
 }
 
 function sendPdfDocument(res, filename, buildFn) {
   return new Promise((resolve, reject) => {
+    const safeName = String(filename || 'documento_santa_luisa.pdf').replace(/[^a-zA-Z0-9._-]+/g, '_')
     res.setHeader('Content-Type', 'application/pdf')
-    res.setHeader('Content-Disposition', `inline; filename="${filename}"`)
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`)
+    res.setHeader('Cache-Control', 'no-store')
     const doc = buildFn()
     doc.on('error', reject)
     res.on('finish', resolve)
@@ -139,12 +281,17 @@ function sendPdfDocument(res, filename, buildFn) {
   })
 }
 
-function renderSchedulePdf({ res, filename, title, subtitle, metaRightTop, metaRightBottom, slots, rows, isBlank, footerNotes, totalsLabel }) {
+async function renderSchedulePdf({
+  res, filename, title, subtitle, metaRightTop, metaRightBottom, slots, rows, isBlank, footerNotes, totalsLabel, inst, includeQr = true, includeMppeLogo = true
+}) {
+  const vCode = makeVerificationCode('SL-HOR')
+  const qrBuffer = includeQr ? await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`) : null
+
   return sendPdfDocument(res, filename, () => {
     const doc = new PDFDocument({
       size: 'LETTER',
       layout: 'landscape',
-      margins: { top: 26, bottom: 26, left: 28, right: 28 },
+      margins: { top: 24, bottom: 24, left: 26, right: 26 },
       info: {
         Title: title,
         Author: 'U.E. Colegio Santa Luisa — Sistema Escolar',
@@ -158,10 +305,13 @@ function renderSchedulePdf({ res, filename, title, subtitle, metaRightTop, metaR
       title,
       subtitle,
       rightTop: metaRightTop,
-      rightBottom: metaRightBottom
+      rightBottom: metaRightBottom,
+      qrBuffer,
+      verificationCode: vCode,
+      includeMppeLogo,
+      inst
     })
 
-    // Index rows by day + start_time
     const cellMap = new Map()
     for (const r of (rows || [])) {
       const key = `${r.day_of_week}__${String(r.start_time || '').slice(0, 5)}`
@@ -169,53 +319,48 @@ function renderSchedulePdf({ res, filename, title, subtitle, metaRightTop, metaR
       cellMap.get(key).push(r)
     }
 
-    const timeColW = 78
+    const timeColW = 86
     const dayColW = (usableW - timeColW) / 5
-    const headerH = 22
+    const headerH = 21
 
-    // Compute dynamic row heights so everything fits comfortably on 1 landscape page
-    const availableH = doc.page.height - doc.page.margins.bottom - y - headerH - (isBlank ? 48 : 34)
+    const availableH = doc.page.height - doc.page.margins.bottom - y - headerH - (isBlank ? 48 : 30)
     const breakCount = slots.filter(s => s.type === 'break').length
     const slotCount = slots.filter(s => s.type === 'slot').length
-    const breakH = 16
-    const slotH = Math.min(44, Math.max(24, Math.floor((availableH - breakCount * breakH) / Math.max(1, slotCount))))
+    const breakH = 15.5
+    const slotH = Math.min(42, Math.max(22, Math.floor((availableH - breakCount * breakH) / Math.max(1, slotCount))))
 
-    // Table Header
     doc.rect(margin, y, usableW, headerH).fill(PALETTE.headerBg)
-    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8.5)
-      .text('HORA', margin + 4, y + 7, { width: timeColW - 8, align: 'center' })
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8)
+      .text('N° · HORA', margin + 4, y + 6.5, { width: timeColW - 8, align: 'center' })
 
     DAYS.forEach((day, idx) => {
       const cx = margin + timeColW + idx * dayColW
       doc.moveTo(cx, y).lineTo(cx, y + headerH).lineWidth(0.5).strokeColor('#334155').stroke()
-      doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8.5)
-        .text(day.toUpperCase(), cx + 4, y + 7, { width: dayColW - 8, align: 'center' })
+      doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8.2)
+        .text(day.toUpperCase(), cx + 4, y + 6.5, { width: dayColW - 8, align: 'center' })
     })
     y += headerH
 
-    // Table Rows
     for (const s of slots) {
       if (s.type === 'break') {
         const isLunch = String(s.label || '').includes('ALMUERZO')
-        const bBg = isLunch ? '#FEF3C7' : PALETTE.breakBg
+        const bBg = isLunch ? PALETTE.goldSoft : PALETTE.breakBg
         const bText = isLunch ? '#92400E' : PALETTE.muted
         doc.rect(margin, y, usableW, breakH).fillAndStroke(bBg, PALETTE.border)
-        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
-          .text(`${s.start} – ${s.end}`, margin + 4, y + 4.5, { width: timeColW - 8, align: 'center' })
+        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.2)
+          .text(`${s.start} – ${s.end}`, margin + 4, y + 4, { width: timeColW - 8, align: 'center' })
         doc.moveTo(margin + timeColW, y).lineTo(margin + timeColW, y + breakH).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
-        doc.fillColor(bText).font('Helvetica-Bold').fontSize(7.5)
-          .text(s.label, margin + timeColW, y + 4.5, { width: usableW - timeColW, align: 'center' })
+        doc.fillColor(bText).font('Helvetica-Bold').fontSize(7.2)
+          .text(s.label, margin + timeColW, y + 4, { width: usableW - timeColW, align: 'center' })
         y += breakH
         continue
       }
 
-      // Time cell (with block number N° when present)
       doc.rect(margin, y, timeColW, slotH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
       const timeLabel = s.num ? `${s.num} · ${s.start}–${s.end}` : `${s.start} – ${s.end}`
       doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.4)
-        .text(timeLabel, margin + 3, y + (slotH - 9) / 2, { width: timeColW - 6, align: 'center' })
+        .text(timeLabel, margin + 3, y + (slotH - 8) / 2, { width: timeColW - 6, align: 'center' })
 
-      // Day cells
       DAYS.forEach((day, idx) => {
         const cx = margin + timeColW + idx * dayColW
         const entries = isBlank ? [] : (cellMap.get(`${day}__${s.start}`) || [])
@@ -238,13 +383,13 @@ function renderSchedulePdf({ res, filename, title, subtitle, metaRightTop, metaR
           else if (first.block_type === 'administrative') subParts.push('Gestión Adm.')
           else if (first.block_type === 'orientation') subParts.push('Guía / Orientación')
 
-          const fontSize = mainText.length > 26 ? 6.8 : 7.8
-          const topPad = subParts.length ? Math.max(3, (slotH - 20) / 2) : Math.max(4, (slotH - 10) / 2)
+          const fontSize = mainText.length > 26 ? 6.6 : 7.6
+          const topPad = subParts.length ? Math.max(2.5, (slotH - 18) / 2) : Math.max(4, (slotH - 9) / 2)
           doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(fontSize)
             .text(mainText, cx + 4, y + topPad, { width: dayColW - 8, align: 'center', lineGap: 1 })
-          if (subParts.length && slotH >= 26) {
-            doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
-              .text(subParts.join(' · '), cx + 4, y + slotH - 11, { width: dayColW - 8, align: 'center' })
+          if (subParts.length && slotH >= 24) {
+            doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.2)
+              .text(subParts.join(' · '), cx + 4, y + slotH - 10, { width: dayColW - 8, align: 'center' })
           }
         }
       })
@@ -252,28 +397,21 @@ function renderSchedulePdf({ res, filename, title, subtitle, metaRightTop, metaR
       y += slotH
     }
 
-    // Footer bar
-    y += 8
+    y += 7
     if (isBlank) {
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8)
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.8)
         .text('DATOS PARA LLENADO EN LÁPIZ (DISPONIBILIDAD DOCENTE):', margin, y)
-      y += 14
-      doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(8)
-        .text(
-          'Docente: ________________________________________   C.I.: ___________________   Área / Materia: ___________________________',
-          margin, y, { width: usableW }
-        )
-      y += 14
-      doc.text(
-        'Firma del Docente: _______________________________   Recibido por Control de Estudios: _______________________   Fecha: ___/___/2026',
-        margin, y, { width: usableW }
-      )
+      y += 13
+      doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.8)
+        .text('Docente: ________________________________________   C.I.: ___________________   Área / Materia: ___________________________', margin, y, { width: usableW })
+      y += 13
+      doc.text('Firma del Docente: _______________________________   Recibido por Control de Estudios: _______________________   Fecha: ___/___/2026', margin, y, { width: usableW })
     } else {
-      doc.roundedRect(margin, y, usableW, 22, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8)
-        .text(totalsLabel || '', margin + 8, y + 7, { width: usableW * 0.55 })
-      doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.5)
-        .text(footerNotes || 'Documento vectorial oficial · U.E. Colegio "Santa Luisa"', margin + usableW * 0.55, y + 7, { width: usableW * 0.45 - 8, align: 'right' })
+      doc.roundedRect(margin, y, usableW, 20, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.8)
+        .text(totalsLabel || '', margin + 8, y + 6, { width: usableW * 0.56 })
+      doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.2)
+        .text(footerNotes || `Verificación QR: ${vCode} · U.E. Colegio "Santa Luisa"`, margin + usableW * 0.56, y + 6, { width: usableW * 0.44 - 8, align: 'right' })
     }
 
     return doc
@@ -288,18 +426,27 @@ module.exports = function (app) {
       if (!user) return res.status(401).json({ error: 'Sesión requerida para generar el reporte PDF.' })
 
       const db = app.get('knexClient')
+      const inst = await getInstitutionMeta(db)
       const view = String(req.query.view || 'teacher_media').trim()
       const academicYear = String(req.query.academic_year || '2026-2027').trim()
+      const customTitle = req.query.title ? String(req.query.title).trim() : ''
+      const customSubtitle = req.query.subtitle ? String(req.query.subtitle).trim() : ''
+      const customNotes = req.query.notes ? String(req.query.notes).trim() : ''
+      const includeQr = req.query.include_qr !== 'false'
+      const includeMppeLogo = req.query.include_mppe !== 'false'
 
       if (view === 'blank_media' || view === 'blank_primaria') {
         const isPrim = view === 'blank_primaria'
         return await renderSchedulePdf({
           res,
+          inst,
+          includeQr,
+          includeMppeLogo,
           filename: isPrim ? 'Borrador_Disponibilidad_Primaria_SantaLuisa.pdf' : 'Borrador_Disponibilidad_Media_SantaLuisa.pdf',
-          title: isPrim
+          title: customTitle || (isPrim
             ? 'BORRADOR DE DISPONIBILIDAD HORARIA · INICIAL Y PRIMARIA'
-            : 'BORRADOR DE DISPONIBILIDAD HORARIA · EDUCACIÓN MEDIA GENERAL',
-          subtitle: 'Plantilla oficial en blanco para planificación a lápiz previo a la carga en Control de Estudios (Bloques de 45 min)',
+            : 'BORRADOR DE DISPONIBILIDAD HORARIA · EDUCACIÓN MEDIA GENERAL'),
+          subtitle: customSubtitle || 'Plantilla oficial en blanco para planificación a lápiz previo a la carga en Control de Estudios (Bloques de 45 min)',
           metaRightTop: `Año Escolar ${academicYear}`,
           metaRightBottom: 'Formato Borrador (En Blanco)',
           slots: isPrim ? PRIMARIA_SLOTS : MEDIA_SLOTS,
@@ -308,16 +455,11 @@ module.exports = function (app) {
         })
       }
 
-      // Delegate strictly to SchedulesService (enforces full RBAC!)
       const query = { view, academic_year: academicYear }
       if (req.query.teacher_id) query.teacher_id = req.query.teacher_id
       if (req.query.class_id) query.class_id = req.query.class_id
 
-      const result = await app.service('schedules').find({
-        query,
-        user
-      })
-
+      const result = await app.service('schedules').find({ query, user })
       const rows = result?.data || []
       const meta = result?.meta || {}
       const summary = meta.summary || {}
@@ -342,24 +484,27 @@ module.exports = function (app) {
         const cls = meta.homeroom_class
         const gradeLabel = cls ? `${cls.name}${cls.section ? ` (${cls.section})` : ''}` : (rows[0]?.grade || 'Grado Guía')
         title = `HORARIO DE GRADO · ${gradeLabel.toUpperCase()}`
-        subtitle = `Profesor Guía: ${meta.teacher_name || user.username || user.email}  ·  Educación Media General`
+        subtitle = `Profesor Orientador / Guía: ${meta.teacher_name || user.username || user.email}  ·  Educación Media General`
         slots = HOMEROOM_SLOTS
-        totalsLabel = `Horas Académicas: ${summary.academic_hours || 0}  ·  Edc. de la Fe: ${summary.ed_fe_hours || 0}  ·  Total Bloques: ${summary.view_total_hours || rows.length}`
+        totalsLabel = `Horas Académicas: ${summary.academic_hours || 0}  ·  Edc. de la Fe: ${summary.ed_fe_hours || 0}  ·  Total Horas: ${summary.view_total_hours || rows.length}`
         filename = `Horario_Grado_${gradeLabel.replace(/\s+/g, '_')}_${academicYear}.pdf`
       }
 
       return await renderSchedulePdf({
         res,
+        inst,
+        includeQr,
+        includeMppeLogo,
         filename,
-        title,
-        subtitle,
+        title: customTitle || title,
+        subtitle: customSubtitle || subtitle,
         metaRightTop: `Año Escolar ${academicYear}`,
         metaRightBottom: `Emitido: ${fmtNowVE()}`,
         slots,
         rows,
         isBlank: false,
         totalsLabel,
-        footerNotes: 'Verificado sin colisiones · Control de Estudios U.E. Colegio Santa Luisa'
+        footerNotes: customNotes || 'Verificado sin colisiones · Control de Estudios U.E. Colegio Santa Luisa'
       })
     } catch (err) {
       console.error('[PDF /schedule] Error:', err)
@@ -369,7 +514,7 @@ module.exports = function (app) {
     }
   })
 
-  // 2. NATIVE VECTOR SÁBANA DE CALIFICACIONES (1-Page Official MPPE Grid C1–C10)
+  // 2. NATIVE VECTOR SÁBANA DE CALIFICACIONES (1-Page Official MPPE Grid C1–C10 + QR)
   app.get('/reports-pdf/sabana', async (req, res) => {
     try {
       const user = await authenticateExpressRequest(app, req)
@@ -378,6 +523,8 @@ module.exports = function (app) {
         return res.status(403).json({ error: 'No autorizado para descargar la sábana de calificaciones.' })
       }
 
+      const db = app.get('knexClient')
+      const inst = await getInstitutionMeta(db)
       const classSubjectId = Number(req.query.class_subject_id)
       const moment = Number(req.query.moment || 1)
       if (!classSubjectId) return res.status(400).json({ error: 'class_subject_id es requerido.' })
@@ -392,6 +539,14 @@ module.exports = function (app) {
       const students = gb.rows || []
       const isQual = meta.grading_mode === 'qualitative'
       const momentLabel = moment === 1 ? '1er Momento' : moment === 2 ? '2do Momento' : '3er Momento'
+      const customTitle = req.query.title ? String(req.query.title).trim() : ''
+      const customSubtitle = req.query.subtitle ? String(req.query.subtitle).trim() : ''
+      const customNotes = req.query.notes ? String(req.query.notes).trim() : ''
+      const includeQr = req.query.include_qr !== 'false'
+      const includeMppeLogo = req.query.include_mppe !== 'false'
+
+      const vCode = makeVerificationCode(`SL-SAB-M${moment}`)
+      const qrBuffer = includeQr ? await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`) : null
 
       const safeSubj = String(meta.subject_name || 'Asignatura').replace(/[^a-zA-Z0-9_-]+/g, '_')
       const filename = `Sabana_Calificaciones_${safeSubj}_M${moment}.pdf`
@@ -407,13 +562,16 @@ module.exports = function (app) {
         const margin = doc.page.margins.left
         const usableW = doc.page.width - margin * 2
         let y = drawInstitutionalHeader(doc, {
-          title: `SÁBANA DE CALIFICACIONES — ${momentLabel.toUpperCase()}`,
-          subtitle: `${meta.subject_name || 'Asignatura'}  ·  ${meta.class_name || meta.grade_name || ''}  ·  Docente: ${meta.teacher_name || user.username}  ·  Escala: ${isQual ? 'Cualitativa (C/P/I -> A–E)' : 'Cuantitativa MPPE (1–20)'}`,
+          title: customTitle || `SÁBANA DE CALIFICACIONES — ${momentLabel.toUpperCase()}`,
+          subtitle: customSubtitle || `${meta.subject_name || 'Asignatura'}  ·  ${meta.class_name || meta.grade_name || ''}  ·  Docente: ${meta.teacher_name || user.username}  ·  Escala: ${isQual ? 'Cualitativa (C/P/I -> A–E)' : 'Cuantitativa MPPE (1–20)'}`,
           rightTop: `Año Escolar ${meta.academic_year || '2026-2027'}`,
-          rightBottom: `Emitido: ${fmtNowVE()}`
+          rightBottom: `Emitido: ${fmtNowVE()}`,
+          qrBuffer,
+          verificationCode: vCode,
+          includeMppeLogo,
+          inst
         })
 
-        // Columns: # (18), Cédula (58), Apellidos y Nombres (158), C1..C10 (10 * 24 = 240), Acum (30), Def (30), Lit (30) -> Total = 564pt
         const colDefs = [
           { key: 'num', label: '#', w: 18, align: 'center' },
           { key: 'ci', label: 'CÉDULA / DNI', w: 58, align: 'center' },
@@ -426,10 +584,9 @@ module.exports = function (app) {
 
         const headerH = 20
         const legendH = Math.max(58, Math.ceil(Math.max(1, columns.length) / 2) * 12 + 34)
-        const availH = doc.page.height - doc.page.margins.bottom - y - headerH - legendH - 34
+        const availH = doc.page.height - doc.page.margins.bottom - y - headerH - legendH - 40
         const rowH = Math.min(18, Math.max(11.5, Math.floor(availH / Math.max(1, students.length))))
 
-        // Header row
         doc.rect(margin, y, usableW, headerH).fill(PALETTE.headerBg)
         let cx = margin
         for (const c of colDefs) {
@@ -439,7 +596,6 @@ module.exports = function (app) {
         }
         y += headerH
 
-        // Student rows
         students.forEach((st, idx) => {
           const bg = idx % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF'
           doc.rect(margin, y, usableW, rowH).fillAndStroke(bg, PALETTE.border)
@@ -472,7 +628,6 @@ module.exports = function (app) {
           y += rowH
         })
 
-        // Legend box (C1..C10 descriptions)
         y += 8
         doc.roundedRect(margin, y, usableW, legendH, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
         doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
@@ -484,17 +639,18 @@ module.exports = function (app) {
           .text(legendText, margin + 8, y + 18, { width: usableW - 16, lineGap: 2 })
         doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
           .text(
-            `Acrónimos: ${isQual ? 'C=Consolidado · P=En Proceso · I=Iniciado · NE=No Evaluado · NA=No Asistió' : '0–20=Escala Vigesimal MPPE · NP=No Presentó · NA=No Asistió'}   |   Iniciales: ${meta.teacher_initials || 'DOC'}   |   ${fmtNowVE()}`,
+            (customNotes ? `${customNotes}  |  ` : '') +
+            `Acrónimos: ${isQual ? 'C=Consolidado · P=En Proceso · I=Iniciado · NE=No Evaluado · NA=No Asistió' : '0–20=Escala Vigesimal MPPE · NP=No Presentó · NA=No Asistió'}  |  Iniciales: ${meta.teacher_initials || 'DOC'}  |  ${fmtNowVE()}`,
             margin + 8, y + legendH - 12, { width: usableW - 16 }
           )
 
-        // Signature lines
-        const sigY = doc.page.height - doc.page.margins.bottom - 18
-        doc.moveTo(margin + 30, sigY).lineTo(margin + 220, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
-        doc.moveTo(margin + usableW - 220, sigY).lineTo(margin + usableW - 30, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
-        doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7)
-          .text('Firma del Docente de la Cátedra', margin + 30, sigY + 4, { width: 190, align: 'center' })
-          .text('V°B° Control de Estudios / Dirección', margin + usableW - 220, sigY + 4, { width: 190, align: 'center' })
+        drawFooterSignatures(doc, {
+          leftName: meta.teacher_name || '',
+          leftLabel: 'Docente de la Cátedra',
+          rightName: inst.coordinator,
+          rightLabel: 'V°B° Control de Estudios / Dirección',
+          footerNote: `Código de Verificación QR: ${vCode}  ·  ${inst.name} (DEA ${inst.dea})`
+        })
 
         return doc
       })
@@ -506,7 +662,7 @@ module.exports = function (app) {
     }
   })
 
-  // 3. NATIVE VECTOR PLAN DE EVALUACIÓN POR MOMENTO
+  // 3. NATIVE VECTOR PLAN DE EVALUACIÓN POR MOMENTO (+ QR)
   app.get('/reports-pdf/evaluation-plan', async (req, res) => {
     try {
       const user = await authenticateExpressRequest(app, req)
@@ -515,6 +671,8 @@ module.exports = function (app) {
         return res.status(403).json({ error: 'No autorizado.' })
       }
 
+      const db = app.get('knexClient')
+      const inst = await getInstitutionMeta(db)
       const classSubjectId = Number(req.query.class_subject_id)
       const moment = Number(req.query.moment || 1)
       if (!classSubjectId) return res.status(400).json({ error: 'class_subject_id es requerido.' })
@@ -524,7 +682,6 @@ module.exports = function (app) {
         user
       })
 
-      const db = app.get('knexClient')
       const cs = await db('school.class_subjects as cs')
         .leftJoin('school.classes as c', 'c.id', 'cs.class_id')
         .leftJoin('school.subjects as s', 's.id', 'cs.subject_id')
@@ -536,29 +693,40 @@ module.exports = function (app) {
       const items = plan?.data || []
       const summary = plan?.summary || {}
       const momentLabel = moment === 1 ? '1er Momento' : moment === 2 ? '2do Momento' : '3er Momento'
+      const customTitle = req.query.title ? String(req.query.title).trim() : ''
+      const customSubtitle = req.query.subtitle ? String(req.query.subtitle).trim() : ''
+      const customNotes = req.query.notes ? String(req.query.notes).trim() : ''
+      const includeQr = req.query.include_qr !== 'false'
+      const includeMppeLogo = req.query.include_mppe !== 'false'
+
+      const vCode = makeVerificationCode(`SL-PLN-M${moment}`)
+      const qrBuffer = includeQr ? await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`) : null
 
       return await sendPdfDocument(res, `Plan_Evaluacion_M${moment}_CS${classSubjectId}.pdf`, () => {
         const doc = new PDFDocument({
           size: 'LETTER',
           layout: 'portrait',
-          margins: { top: 28, bottom: 28, left: 28, right: 28 },
+          margins: { top: 26, bottom: 26, left: 26, right: 26 },
           info: { Title: `Plan de Evaluación — ${cs?.subject_name || ''}` }
         })
 
         const margin = doc.page.margins.left
         const usableW = doc.page.width - margin * 2
         let y = drawInstitutionalHeader(doc, {
-          title: `PLAN DE EVALUACIÓN — ${momentLabel.toUpperCase()}`,
-          subtitle: `Asignatura: ${cs?.subject_name || '—'}  ·  Grado/Sección: ${cs?.class_name || '—'}  ·  Docente: ${cs?.teacher_name || user.username}`,
+          title: customTitle || `PLAN DE EVALUACIÓN — ${momentLabel.toUpperCase()}`,
+          subtitle: customSubtitle || `Asignatura: ${cs?.subject_name || '—'}  ·  Grado/Sección: ${cs?.class_name || '—'}  ·  Docente: ${cs?.teacher_name || user.username}`,
           rightTop: 'Año Escolar 2026-2027',
-          rightBottom: `Emitido: ${fmtNowVE()}`
+          rightBottom: `Emitido: ${fmtNowVE()}`,
+          qrBuffer,
+          verificationCode: vCode,
+          includeMppeLogo,
+          inst
         })
 
-        // Table Header
         const cols = [
-          { label: 'COL', w: 32, align: 'center' },
-          { label: 'TEMA / COMPETENCIA', w: 185, align: 'left' },
-          { label: 'ACTIVIDAD / ESTRATEGIA', w: 155, align: 'left' },
+          { label: 'COL', w: 34, align: 'center' },
+          { label: 'TEMA / COMPETENCIA', w: 184, align: 'left' },
+          { label: 'ACTIVIDAD / ESTRATEGIA', w: 158, align: 'left' },
           { label: 'PONDERACIÓN', w: 72, align: 'center' },
           { label: 'FECHA', w: 58, align: 'center' },
           { label: 'INSTRUMENTO', w: 54, align: 'center' }
@@ -601,7 +769,6 @@ module.exports = function (app) {
           })
         }
 
-        // Totals Bar
         y += 10
         doc.roundedRect(margin, y, usableW, 28, 4).fillAndStroke(PALETTE.accentSoft, PALETTE.border)
         const evalPts = summary.evaluated_points ?? items.reduce((a, b) => a + Number(b.max_points || 0), 0)
@@ -614,13 +781,20 @@ module.exports = function (app) {
           .text('Total Momento: 20 Pts (100%)', margin + 205, y + 9, { width: 160, align: 'center' })
           .text(`Por Evaluar: ${remPts} Pts (${remPct}%)`, margin + usableW - 180, y + 9, { width: 168, align: 'right' })
 
-        // Signatures
-        const sigY = doc.page.height - doc.page.margins.bottom - 24
-        doc.moveTo(margin + 30, sigY).lineTo(margin + 215, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
-        doc.moveTo(margin + usableW - 215, sigY).lineTo(margin + usableW - 30, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
-        doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.5)
-          .text('Firma del Docente', margin + 30, sigY + 5, { width: 185, align: 'center' })
-          .text('Coordinación Pedagógica / Control de Estudios', margin + usableW - 215, sigY + 5, { width: 185, align: 'center' })
+        if (customNotes) {
+          y += 36
+          doc.roundedRect(margin, y, usableW, 32, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+          doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text('OBSERVACIONES:', margin + 8, y + 6)
+          doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.5).text(customNotes, margin + 8, y + 16, { width: usableW - 16 })
+        }
+
+        drawFooterSignatures(doc, {
+          leftName: cs?.teacher_name || '',
+          leftLabel: 'Firma del Docente',
+          rightName: inst.coordinator,
+          rightLabel: 'Coordinación Pedagógica / Control de Estudios',
+          footerNote: `Verificación QR: ${vCode}  ·  ${inst.name} (DEA ${inst.dea})`
+        })
 
         return doc
       })
@@ -632,7 +806,7 @@ module.exports = function (app) {
     }
   })
 
-  // 4. NATIVE VECTOR PROPUESTA COMERCIAL & ANÁLISIS DE COSTOS SAAS PDF (Admin / Coordinación)
+  // 4. NATIVE VECTOR PROPUESTA COMERCIAL & ANÁLISIS DE COSTOS SAAS PDF (+ QR)
   app.get('/reports-pdf/commercial-proposal', async (req, res) => {
     try {
       const user = await authenticateExpressRequest(app, req)
@@ -641,11 +815,16 @@ module.exports = function (app) {
         return res.status(403).json({ error: 'Solo Dirección, Administración o Control de Estudios puede descargar la Propuesta Comercial SaaS.' })
       }
 
+      const db = app.get('knexClient')
+      const inst = await getInstitutionMeta(db)
+      const vCode = makeVerificationCode('SL-SAAS')
+      const qrBuffer = await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`)
+
       return await sendPdfDocument(res, 'Propuesta_Comercial_SaaS_Colegio_Santa_Luisa_2026.pdf', () => {
         const doc = new PDFDocument({
           size: 'LETTER',
           layout: 'portrait',
-          margins: { top: 32, bottom: 32, left: 36, right: 36 },
+          margins: { top: 28, bottom: 28, left: 32, right: 32 },
           info: { Title: 'Propuesta Comercial y Plan de Negocios SaaS — EduCore Santa Luisa' }
         })
 
@@ -656,39 +835,43 @@ module.exports = function (app) {
           title: 'PROPUESTA COMERCIAL Y MODELO SAAS DE INFRAESTRUCTURA',
           subtitle: 'Plataforma Integral de Gestión Escolar (MPPE · Dual 1–20 / C-P-I · 2FA Telegram · Reportes Vectoriales)',
           rightTop: 'Edición Ejecutiva 2026',
-          rightBottom: `Emitido: ${fmtNowVE()}`
+          rightBottom: `Emitido: ${fmtNowVE()}`,
+          qrBuffer,
+          verificationCode: vCode,
+          includeMppeLogo: true,
+          inst
         })
 
         const sectionTitle = (num, text) => {
-          y += 8
-          doc.rect(margin, y, usableW, 20).fill(PALETTE.headerBg)
-          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(9.5)
-            .text(`${num}. ${text}`, margin + 8, y + 5.5)
-          y += 26
+          y += 6
+          doc.rect(margin, y, usableW, 19).fill(PALETTE.headerBg)
+          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(9)
+            .text(`${num}. ${text}`, margin + 8, y + 5)
+          y += 24
         }
 
         const paragraph = (text) => {
-          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8.8)
-            .text(text, margin, y, { width: usableW, align: 'justify', lineGap: 2.5 })
-          y = doc.y + 6
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8.4)
+            .text(text, margin, y, { width: usableW, align: 'justify', lineGap: 2 })
+          y = doc.y + 5
         }
 
         sectionTitle('1', 'RESUMEN EJECUTIVO Y PROPUESTA DE VALOR')
         paragraph(
-          'La Plataforma de Gestión Escolar desarrollada para la U.E. Colegio "Santa Luisa" (Código DEA S0098D0101) transforma la operación académica, administrativa y financiera en un ecosistema digital auditable, multi-rol y normativamente alineado con el MPPE de Venezuela. Combina control estricto RBAC, autenticación de doble factor sin costo vía Telegram Bot (@SantaLuisaAuthBot), evaluación dual (vigesimal 1–20 en Media General y cualitativa C/P/I -> A–E en Inicial y Primaria), detección inteligente de colisiones horarias y emisión de reportes PDF vectoriales de grado oficial.'
+          'La Plataforma de Gestión Escolar desarrollada para la U.E. Colegio "Santa Luisa" (Código DEA S0098D0101) transforma la operación académica, administrativa y financiera en un ecosistema digital auditable, multi-rol y normativamente alineado con el MPPE de Venezuela. Combina control estricto RBAC, autenticación de doble factor sin costo vía Telegram Bot (@SantaLuisaAuthBot), evaluación dual (vigesimal 1–20 en Media General y cualitativa C/P/I -> A–E en Inicial y Primaria), detección inteligente de colisiones horarias y emisión de reportes PDF vectoriales con código QR verificable.'
         )
 
         sectionTitle('2', 'MÓDULOS CLAVE IMPLEMENTADOS (PRODUCCIÓN v2.0)')
         const bullets = [
-          'Identidad y Seguridad Bancaria: Correo institucional obligatorio, cambio forzado de clave, 2FA nativo vía Telegram (costo $0/SMS) y trazabilidad forense de auditoría.',
-          'Panel Docente Aislado (Zero-Leak RBAC): Plan de Evaluación por Momentos (1er/2do/3er), Sábana Lineal C1–C10 con Acrónimos Permitidos, Boletas de Especialistas (Preescolar–6to), Distinciones, Incidencias, Video-Exámenes y Mensajería Directa.',
-          'Control de Horarios y Colisiones: 3 vistas especializadas (Media General 24h, Inicial/Primaria 10h, Grado Profesor Guía 3er Año 40h), borrador imprimible en blanco para lápiz y validador automático de colisiones con soporte de rotación paralela G1/G2.',
-          'Cobranzas Bimoneda (USD/VES) y Solvencia: Conciliación referenciada al BCV, emisión de constancias con QR de verificación pública y bloqueo de fuga financiera hacia roles docentes.'
+          'Identidad y Seguridad Bancaria: Correo institucional obligatorio, cambio forzado de clave, 2FA nativo vía Telegram ($0/SMS) y trazabilidad forense de auditoría.',
+          'Panel Docente Aislado (Zero-Leak RBAC): Plan de Evaluación por Momentos, Sábana Lineal C1–C10, Boletas de Especialistas, Distinciones, Incidencias, Video-Exámenes y Mensajería Directa.',
+          'Control de Horarios y Colisiones: 3 vistas (Media 24h, Primaria 10h, Grado Profesor Guía 3er Año 40h), borrador imprimible a lápiz y validador automático de colisiones con rotación paralela G1/G2.',
+          'Reportería PDF Vectorial Universal: Membrete oficial con Escudo del Colegio, Logo MPPE, QR de verificación y edición previa en tiempo real.'
         ]
         for (const b of bullets) {
-          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8.4)
-            .text(`•  ${b}`, margin + 6, y, { width: usableW - 10, lineGap: 2 })
-          y = doc.y + 4
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8.2)
+            .text(`•  ${b}`, margin + 6, y, { width: usableW - 10, lineGap: 1.8 })
+          y = doc.y + 3
         }
 
         sectionTitle('3', 'MATRIZ DE PLANES SAAS (MODELO COMERCIAL MULTI-COLEGIO)')
@@ -698,20 +881,20 @@ module.exports = function (app) {
           ['Institucional (Santa Luisa)', '251 – 800 est.', 'VPS Dedicado 4vCPU / Amplify', '$199 / mes', '$650'],
           ['Consorcio / Red Educativa', '801 – 2.500+ est.', 'Multi-Tenant HA + Backups S3', '$390 / mes', '$1.200']
         ]
-        const pCols = [155, 88, 142, 80, 75]
+        const pCols = [155, 90, 148, 82, 73]
         plans.forEach((row, ri) => {
-          const rh = ri === 0 ? 20 : 19
+          const rh = 19
           doc.rect(margin, y, usableW, rh).fillAndStroke(ri === 0 ? PALETTE.subHeaderBg : (ri % 2 === 0 ? PALETTE.zebraBg : '#FFFFFF'), PALETTE.border)
           let cx = margin
           row.forEach((cell, ci) => {
-            doc.fillColor(PALETTE.ink).font(ri === 0 || ci === 0 ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.8)
+            doc.fillColor(PALETTE.ink).font(ri === 0 || ci === 0 ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.6)
               .text(cell, cx + 5, y + 6, { width: pCols[ci] - 10, align: ci >= 3 ? 'right' : 'left' })
             cx += pCols[ci]
           })
           y += rh
         })
 
-        y += 8
+        y += 6
         sectionTitle('4', 'COMPARATIVA DE COSTOS DE INFRAESTRUCTURA (VPS vs AWS AMPLIFY GEN 3)')
         const infra = [
           ['Componente', 'Escenario A: VPS (Hetzner/DO)', 'Escenario B: AWS Amplify Gen 3', 'Observación Operativa'],
@@ -721,25 +904,27 @@ module.exports = function (app) {
           ['2FA Mensajería OTP', '$0 (Telegram Bot API)', '$0 (Telegram Bot API)', 'Ahorra $60–$180/mes en SMS'],
           ['TOTAL ESTIMADO / MES', '$14 – $28 / mes (Margen >85%)', '$0 – $55 / mes (Auto-escala)', 'Alta rentabilidad SaaS']
         ]
-        const iCols = [115, 145, 145, 135]
+        const iCols = [118, 148, 148, 134]
         infra.forEach((row, ri) => {
-          const rh = ri === 0 ? 20 : 19
+          const rh = 19
           const isTotal = ri === infra.length - 1
           doc.rect(margin, y, usableW, rh).fillAndStroke(ri === 0 ? PALETTE.subHeaderBg : (isTotal ? PALETTE.accentSoft : '#FFFFFF'), PALETTE.border)
           let cx = margin
           row.forEach((cell, ci) => {
-            doc.fillColor(PALETTE.ink).font(ri === 0 || isTotal || ci === 0 ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.4)
+            doc.fillColor(PALETTE.ink).font(ri === 0 || isTotal || ci === 0 ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.3)
               .text(cell, cx + 4, y + 6, { width: iCols[ci] - 8 })
             cx += iCols[ci]
           })
           y += rh
         })
 
-        // Footer
-        const footY = doc.page.height - doc.page.margins.bottom - 18
-        doc.moveTo(margin, footY - 4).lineTo(margin + usableW, footY - 4).lineWidth(0.6).strokeColor(PALETTE.border).stroke()
-        doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(7)
-          .text('Documento vectorial confidencial · Generado nativamente por Plataforma Escolar U.E. Colegio "Santa Luisa" (PDFKit Engine)', margin, footY, { width: usableW, align: 'center' })
+        drawFooterSignatures(doc, {
+          leftName: inst.coordinator,
+          leftLabel: 'Coordinación Técnica / Control de Estudios',
+          rightName: inst.principal,
+          rightLabel: 'Dirección General',
+          footerNote: `Verificación QR: ${vCode}  ·  Documento vectorial generado nativamente por EduCore PDFKit Engine`
+        })
 
         return doc
       })
@@ -747,6 +932,496 @@ module.exports = function (app) {
       console.error('[PDF /commercial-proposal] Error:', err)
       if (!res.headersSent) {
         return res.status(err.code || 500).json({ error: err.message || 'Error generando propuesta comercial PDF' })
+      }
+    }
+  })
+
+  // 5. UNIVERSAL EDITABLE TABULAR REPORT PDF (Supports ALL 10+ modules from /reports with multi-page auto-pagination + QR!)
+  app.post('/reports-pdf/custom-report', async (req, res) => {
+    try {
+      const user = await authenticateExpressRequest(app, req)
+      if (!user) return res.status(401).json({ error: 'Sesión requerida para generar el reporte PDF.' })
+
+      const body = req.body || {}
+      const moduleKey = String(body.module_key || 'general').toLowerCase()
+      // Enforce strict teacher zero-leak on finance/HR modules
+      if (user.role === 'teacher' && ['finance', 'payments', 'teachers', 'staff', 'users'].includes(moduleKey)) {
+        return res.status(403).json({ error: 'No autorizado para exportar reportes financieros o de nómina.' })
+      }
+
+      const db = app.get('knexClient')
+      const inst = await getInstitutionMeta(db)
+
+      const title = String(body.title || 'REPORTE OFICIAL INSTITUCIONAL').trim()
+      const subtitle = String(body.subtitle || `Año Escolar ${body.academic_year || '2026-2027'}`).trim()
+      const orientation = body.orientation === 'landscape' ? 'landscape' : 'portrait'
+      const columns = Array.isArray(body.columns) ? body.columns : []
+      const rows = Array.isArray(body.rows) ? body.rows : []
+      const metadata = Array.isArray(body.metadata) ? body.metadata : []
+      const observations = String(body.observations || '').trim()
+      const aiSummary = String(body.ai_summary || '').trim()
+      const includeQr = body.include_qr !== false
+      const includeMppeLogo = body.include_mppe_logo !== false
+      const leftSignerName = String(body.coordinator_signer || inst.coordinator).trim()
+      const rightSignerName = String(body.principal_signer || inst.principal).trim()
+      const reportCode = String(body.report_code || makeVerificationCode('SL-REP')).trim()
+      const verifyOrigin = String(body.verify_origin || DEFAULT_VERIFY_ORIGIN).replace(/\/+$/, '')
+
+      const qrBuffer = includeQr ? await generateQrPng(`${verifyOrigin}/verificar-boleta/${reportCode}`) : null
+
+      return await sendPdfDocument(res, `${reportCode}.pdf`, () => {
+        const doc = new PDFDocument({
+          size: 'LETTER',
+          layout: orientation,
+          margins: { top: 26, bottom: 28, left: 26, right: 26 },
+          bufferPages: true,
+          info: { Title: title, Author: inst.name, Creator: 'EduCore Vector PDF Engine' }
+        })
+
+        const margin = doc.page.margins.left
+        const usableW = doc.page.width - margin * 2
+        const bottomLimit = doc.page.height - doc.page.margins.bottom - 52
+
+        const renderHeader = () => drawInstitutionalHeader(doc, {
+          title: title.toUpperCase(),
+          subtitle,
+          rightTop: `Código: ${reportCode}`,
+          rightBottom: `Emitido: ${fmtNowVE()}`,
+          qrBuffer,
+          verificationCode: reportCode,
+          includeMppeLogo,
+          inst
+        })
+
+        let y = renderHeader()
+
+        // Metadata summary bar
+        if (metadata.length > 0) {
+          const boxH = 26
+          doc.roundedRect(margin, y, usableW, boxH, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+          const itemW = usableW / metadata.length
+          metadata.forEach((m, idx) => {
+            const mx = margin + idx * itemW
+            if (idx > 0) doc.moveTo(mx, y + 4).lineTo(mx, y + boxH - 4).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
+            doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
+              .text(String(m.label || '').toUpperCase(), mx + 6, y + 4, { width: itemW - 12, lineBreak: false, ellipsis: true })
+            doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8)
+              .text(String(m.value ?? '—'), mx + 6, y + 13, { width: itemW - 12, lineBreak: false, ellipsis: true })
+          })
+          y += boxH + 8
+        }
+
+        // Optional AI / Executive Summary or Custom Observations
+        if (aiSummary || observations) {
+          const noteText = [aiSummary, observations].filter(Boolean).join('\n')
+          doc.font('Helvetica').fontSize(7.8)
+          const textH = doc.heightOfString(noteText, { width: usableW - 16, lineGap: 1.5 })
+          const boxH = Math.min(90, textH + 20)
+          doc.roundedRect(margin, y, usableW, boxH, 3).fillAndStroke(PALETTE.accentSoft, PALETTE.border)
+          doc.fillColor(PALETTE.accent).font('Helvetica-Bold').fontSize(7.5)
+            .text('OBSERVACIONES / SÍNTESIS EJECUTIVA:', margin + 8, y + 5)
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.8)
+            .text(noteText, margin + 8, y + 15, { width: usableW - 16, height: boxH - 18, lineGap: 1.5, ellipsis: true })
+          y += boxH + 8
+        }
+
+        // Dynamic column widths
+        const colCount = Math.max(1, columns.length)
+        const weights = columns.map(c => {
+          const k = String(c.key || '').toLowerCase()
+          if (k.includes('name') || k.includes('student') || k.includes('topic') || k.includes('description') || k.includes('remark') || k.includes('email')) return 1.8
+          if (k.includes('code') || k.includes('id') || k.includes('age') || k.includes('percent') || k === 'num') return 0.75
+          return 1.1
+        })
+        const totalW = weights.reduce((a, b) => a + b, 0) || 1
+        const colWidths = weights.map(w => (w / totalW) * usableW)
+
+        const drawTableHeader = () => {
+          const h = 20
+          doc.rect(margin, y, usableW, h).fill(PALETTE.headerBg)
+          let cx = margin
+          columns.forEach((col, ci) => {
+            if (ci > 0) doc.moveTo(cx, y).lineTo(cx, y + h).lineWidth(0.4).strokeColor('#334155').stroke()
+            doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.2)
+              .text(String(col.label || col.key || '').toUpperCase(), cx + 4, y + 6, { width: colWidths[ci] - 8, ellipsis: true, lineBreak: false })
+            cx += colWidths[ci]
+          })
+          y += h
+        }
+
+        if (columns.length > 0) {
+          drawTableHeader()
+
+          if (rows.length === 0) {
+            doc.rect(margin, y, usableW, 28).fillAndStroke('#FFFFFF', PALETTE.border)
+            doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(8)
+              .text('No existen registros que coincidan con los filtros aplicados.', margin, y + 10, { width: usableW, align: 'center' })
+            y += 28
+          } else {
+            const rowH = 17
+            rows.forEach((row, rIdx) => {
+              if (y + rowH > bottomLimit) {
+                doc.addPage()
+                y = renderHeader()
+                drawTableHeader()
+              }
+              const bg = rIdx % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF'
+              doc.rect(margin, y, usableW, rowH).fillAndStroke(bg, PALETTE.border)
+              let cx = margin
+              columns.forEach((col, ci) => {
+                if (ci > 0) doc.moveTo(cx, y).lineTo(cx, y + rowH).lineWidth(0.35).strokeColor(PALETTE.border).stroke()
+                const val = row[col.key] !== undefined && row[col.key] !== null && String(row[col.key]).trim() !== ''
+                  ? String(row[col.key])
+                  : '—'
+                doc.fillColor(PALETTE.ink).font(col.isBold ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.2)
+                  .text(val, cx + 4, y + 5, { width: colWidths[ci] - 8, ellipsis: true, lineBreak: false })
+                cx += colWidths[ci]
+              })
+              y += rowH
+            })
+          }
+        }
+
+        // Signatures on final page
+        if (y > bottomLimit - 14) {
+          doc.addPage()
+          y = renderHeader()
+        }
+        drawFooterSignatures(doc, {
+          leftName: leftSignerName,
+          leftLabel: 'Control de Estudios y Evaluación',
+          rightName: rightSignerName,
+          rightLabel: 'Dirección General'
+        })
+
+        // Add page numbers & verification footer on EVERY page
+        const range = doc.bufferedPageRange()
+        for (let i = range.start; i < range.start + range.count; i++) {
+          doc.switchToPage(i)
+          doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
+            .text(
+              `Página ${i + 1} de ${range.count}  ·  Código QR: ${reportCode}  ·  ${inst.name} (DEA ${inst.dea} · RIF ${inst.rif})`,
+              margin,
+              doc.page.height - doc.page.margins.bottom - 4,
+              { width: usableW, align: 'center' }
+            )
+        }
+
+        return doc
+      })
+    } catch (err) {
+      console.error('[PDF /custom-report] Error:', err)
+      if (!res.headersSent) {
+        return res.status(err.code || 500).json({ error: err.message || 'Error generando el reporte PDF.' })
+      }
+    }
+  })
+
+  // 6. OFFICIAL BOLETA DE CALIFICACIONES PDF (3 Models: moderna | clasica | compacta + Scannable QR + Editable!)
+  app.post('/reports-pdf/boleta', async (req, res) => {
+    try {
+      const user = await authenticateExpressRequest(app, req)
+      if (!user) return res.status(401).json({ error: 'Sesión requerida para generar la boleta PDF.' })
+
+      const body = req.body || {}
+      const db = app.get('knexClient')
+      const inst = await getInstitutionMeta(db)
+
+      const model = ['moderna', 'clasica', 'compacta'].includes(body.model) ? body.model : 'moderna'
+      const studentName = String(body.student_name || 'Estudiante').trim()
+      const studentId = String(body.student_code || body.national_id || '—').trim()
+      const gradeLabel = String(body.grade_label || 'Educación Media General').trim()
+      const period = String(body.period || '1er Momento').trim()
+      const academicYear = String(body.academic_year || '2026-2027').trim()
+      const educationLevel = String(body.education_level || 'media').toLowerCase()
+      const finalAvg = body.final_average !== undefined && body.final_average !== null ? Number(body.final_average).toFixed(2) : '—'
+      const finalLetter = String(body.final_letter || 'A').trim()
+      const attendancePct = body.attendance_pct !== undefined && body.attendance_pct !== null ? `${body.attendance_pct}%` : '98%'
+      const teacherObs = String(body.teacher_observations || 'Desempeño académico satisfactorio acorde a los objetivos del momento.').trim()
+      const principalObs = String(body.principal_observations || '').trim()
+      const subjects = Array.isArray(body.subjects) ? body.subjects : []
+      const vCode = String(body.verification_code || makeVerificationCode('SL-BOL')).trim()
+      const verifyOrigin = String(body.verify_origin || DEFAULT_VERIFY_ORIGIN).replace(/\/+$/, '')
+      const includeQr = body.include_qr !== false
+      const includeMppeLogo = body.include_mppe_logo !== false
+      const leftSigner = String(body.coordinator_signer || inst.coordinator).trim()
+      const rightSigner = String(body.principal_signer || inst.principal).trim()
+
+      const qrBuffer = includeQr ? await generateQrPng(`${verifyOrigin}/verificar-boleta/${vCode}`) : null
+      const accent = model === 'clasica' ? '#0F172A' : model === 'compacta' ? '#334155' : PALETTE.accent
+
+      const slug = studentName.replace(/[^a-zA-Z0-9_-]+/g, '_')
+      return await sendPdfDocument(res, `Boleta_${slug}_${academicYear}.pdf`, () => {
+        const doc = new PDFDocument({
+          size: 'LETTER',
+          layout: 'portrait',
+          margins: { top: 28, bottom: 28, left: 28, right: 28 },
+          info: { Title: `Boletín de Calificaciones — ${studentName}`, Author: inst.name }
+        })
+
+        const margin = doc.page.margins.left
+        const usableW = doc.page.width - margin * 2
+
+        // Optional outer institutional frame for Clásica model
+        if (model === 'clasica') {
+          doc.rect(16, 16, doc.page.width - 32, doc.page.height - 32).lineWidth(1.2).strokeColor(PALETTE.headerBg).stroke()
+          doc.rect(19, 19, doc.page.width - 38, doc.page.height - 38).lineWidth(0.4).strokeColor(PALETTE.gold).stroke()
+        }
+
+        let y = drawInstitutionalHeader(doc, {
+          title: String(body.title || `BOLETÍN INFORMATIVO DE CALIFICACIONES — ${period.toUpperCase()}`),
+          subtitle: String(body.subtitle || `Año Escolar ${academicYear}  ·  Nivel: ${educationLevel === 'primaria' ? 'Educación Inicial / Primaria (C/P/I -> A–E)' : 'Educación Media General (Escala 1–20)'}`),
+          rightTop: `Año Escolar ${academicYear}`,
+          rightBottom: `Emitido: ${fmtNowVE()}`,
+          qrBuffer,
+          verificationCode: vCode,
+          includeMppeLogo,
+          inst,
+          accentColor: accent
+        })
+
+        // Student Identification Card
+        const cardH = model === 'compacta' ? 42 : 52
+        doc.roundedRect(margin, y, usableW, cardH, 4).fillAndStroke(model === 'moderna' ? PALETTE.accentSoft : PALETTE.subHeaderBg, PALETTE.border)
+        doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(6.5)
+          .text('ESTUDIANTE:', margin + 10, y + 7)
+          .text('CÉDULA / CÓDIGO:', margin + 275, y + 7)
+          .text('GRADO / SECCIÓN:', margin + 405, y + 7)
+        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(9.5)
+          .text(studentName.toUpperCase(), margin + 10, y + 16, { width: 255, ellipsis: true, lineBreak: false })
+        doc.fontSize(8.8)
+          .text(studentId, margin + 275, y + 16, { width: 120 })
+          .text(gradeLabel, margin + 405, y + 16, { width: usableW - 415 })
+
+        if (cardH >= 50) {
+          doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.5)
+            .text(`Período Evaluado: ${period}   ·   Asistencia: ${attendancePct}   ·   Promedio General: ${finalAvg} pts   ·   Literal MPPE: ${finalLetter}`, margin + 10, y + 34, { width: usableW - 20 })
+        }
+        y += cardH + 10
+
+        // Subjects Grades Table
+        const cols = [
+          { label: '#', w: 22, align: 'center' },
+          { label: 'ÁREA DE FORMACIÓN / ASIGNATURA', w: 218, align: 'left' },
+          { label: 'NOTA (1–20)', w: 64, align: 'center' },
+          { label: 'LITERAL', w: 54, align: 'center' },
+          { label: 'APRECIACIÓN / OBSERVACIÓN PEDAGÓGICA', w: usableW - 358, align: 'left' }
+        ]
+
+        doc.rect(margin, y, usableW, 21).fill(accent)
+        let cx = margin
+        for (const c of cols) {
+          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.4)
+            .text(c.label, cx + 4, y + 7, { width: c.w - 8, align: c.align })
+          cx += c.w
+        }
+        y += 21
+
+        const rowH = model === 'compacta' ? 18 : 22
+        const list = subjects.length ? subjects : [
+          { subject_name: 'Sin asignaturas registradas en esta boleta', score: '—', letter: '—', observations: '' }
+        ]
+
+        list.forEach((s, idx) => {
+          const bg = idx % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF'
+          doc.rect(margin, y, usableW, rowH).fillAndStroke(bg, PALETTE.border)
+          const vals = [
+            String(idx + 1),
+            String(s.subject_name || s.name || 'Asignatura'),
+            s.score !== undefined && s.score !== null ? String(s.score) : '—',
+            String(s.letter || s.mppe_literal || '—'),
+            String(s.observations || s.observation || 'Aprobado')
+          ]
+          let x = margin
+          cols.forEach((c, ci) => {
+            if (ci > 0) doc.moveTo(x, y).lineTo(x, y + rowH).lineWidth(0.35).strokeColor(PALETTE.border).stroke()
+            const bold = ci === 1 || ci === 2 || ci === 3
+            doc.fillColor(PALETTE.ink).font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(model === 'compacta' ? 7.5 : 8)
+              .text(vals[ci], x + 4, y + (rowH - 8) / 2, { width: c.w - 8, align: c.align, ellipsis: true, lineBreak: false })
+            x += c.w
+          })
+          y += rowH
+        })
+
+        // Summary KPI strip
+        y += 10
+        doc.roundedRect(margin, y, usableW, 34, 4).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+        const kpiW = usableW / 4
+        const kpis = [
+          ['PROMEDIO GENERAL', `${finalAvg} / 20`],
+          ['LITERAL MPPE', finalLetter],
+          ['ASISTENCIA', attendancePct],
+          ['ESTADO DE SOLVENCIA', 'VERIFICADO · EMITIDA']
+        ]
+        kpis.forEach(([lbl, val], i) => {
+          const kx = margin + i * kpiW
+          if (i > 0) doc.moveTo(kx, y + 6).lineTo(kx, y + 28).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
+          doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(6.4)
+            .text(lbl, kx + 4, y + 6, { width: kpiW - 8, align: 'center' })
+          doc.fillColor(accent).font('Helvetica-Bold').fontSize(9.5)
+            .text(val, kx + 4, y + 17, { width: kpiW - 8, align: 'center' })
+        })
+        y += 44
+
+        // Qualitative / Teacher Observations box
+        doc.roundedRect(margin, y, usableW, 74, 4).fillAndStroke('#FFFFFF', PALETTE.border)
+        doc.fillColor(accent).font('Helvetica-Bold').fontSize(8)
+          .text('APRECIACIÓN CUALITATIVA Y OBSERVACIONES DEL DOCENTE / PROFESOR GUÍA:', margin + 10, y + 8)
+        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8.4)
+          .text(teacherObs, margin + 10, y + 22, { width: usableW - 20, height: 46, lineGap: 2 })
+        y += 82
+
+        if (principalObs) {
+          doc.roundedRect(margin, y, usableW, 44, 4).fillAndStroke(PALETTE.zebraBg, PALETTE.border)
+          doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(7.5)
+            .text('OBSERVACIONES DE DIRECCIÓN / CONTROL DE ESTUDIOS:', margin + 10, y + 7)
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8)
+            .text(principalObs, margin + 10, y + 18, { width: usableW - 20, height: 22 })
+          y += 52
+        }
+
+        // MPPE Scale Reference Legend
+        doc.roundedRect(margin, y, usableW, 24, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+        doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.7)
+          .text(
+            'ESCALA OFICIAL MPPE:  A (19–20 · Superó expectativas)  |  B (16–18 · Alcanzó todas las competencias)  |  C (13–15 · Alcanzó la mayoría)  |  D (10–12 · Alcanzó algunas)  |  E (01–09 · No logró las mínimas)',
+            margin + 8, y + 8, { width: usableW - 16, align: 'center' }
+          )
+
+        drawFooterSignatures(doc, {
+          leftName: leftSigner,
+          leftLabel: 'Control de Estudios / Profesor Guía',
+          rightName: rightSigner,
+          rightLabel: 'Dirección General',
+          footerNote: `Verifique la autenticidad escaneando el código QR o en ${verifyOrigin}/verificar-boleta/${vCode}`
+        })
+
+        return doc
+      })
+    } catch (err) {
+      console.error('[PDF /boleta] Error:', err)
+      if (!res.headersSent) {
+        return res.status(err.code || 500).json({ error: err.message || 'Error generando la boleta PDF.' })
+      }
+    }
+  })
+
+  // 7. OFFICIAL CERTIFICATE / DIPLOMA DE HONOR VECTOR PDF (Landscape + Ornamental Borders + Logos + QR)
+  app.post('/reports-pdf/certificate', async (req, res) => {
+    try {
+      const user = await authenticateExpressRequest(app, req)
+      if (!user) return res.status(401).json({ error: 'Sesión requerida para generar el diploma PDF.' })
+
+      const body = req.body || {}
+      const db = app.get('knexClient')
+      const inst = await getInstitutionMeta(db)
+
+      const template = ['classic', 'modern_gold', 'academic'].includes(body.template) ? body.template : 'classic'
+      const recipient = String(body.student_name || body.recipient_name || 'Estudiante Distinguido').trim()
+      const title = String(body.title || 'DIPLOMA DE HONOR AL MÉRITO ACADÉMICO').trim()
+      const subtitle = String(body.subtitle || 'Otorga el presente reconocimiento a:').trim()
+      const merit = String(body.reason || body.merit || 'Por haber demostrado sobresaliente dedicación, excelencia académica y valores vicencianos durante el año escolar.').trim()
+      const gradeLabel = String(body.grade_label || '').trim()
+      const academicYear = String(body.academic_year || '2026-2027').trim()
+      const issueDate = String(body.issue_date || `Caracas, ${fmtNowVE().split(' ')[0]}`).trim()
+      const leftSigner = String(body.coordinator_signer || inst.coordinator).trim()
+      const rightSigner = String(body.principal_signer || inst.principal).trim()
+      const vCode = String(body.verification_code || makeVerificationCode('SL-DIP')).trim()
+      const verifyOrigin = String(body.verify_origin || DEFAULT_VERIFY_ORIGIN).replace(/\/+$/, '')
+      const includeQr = body.include_qr !== false
+      const includeMppeLogo = body.include_mppe_logo !== false
+
+      const qrBuffer = includeQr ? await generateQrPng(`${verifyOrigin}/verificar-boleta/${vCode}`) : null
+      const primaryColor = template === 'modern_gold' ? '#92400E' : template === 'academic' ? '#0F172A' : PALETTE.accent
+      const borderGold = '#B45309'
+
+      const slug = recipient.replace(/[^a-zA-Z0-9_-]+/g, '_')
+      return await sendPdfDocument(res, `Diploma_${slug}_${academicYear}.pdf`, () => {
+        const doc = new PDFDocument({
+          size: 'LETTER',
+          layout: 'landscape',
+          margins: { top: 36, bottom: 36, left: 44, right: 44 },
+          info: { Title: `${title} — ${recipient}`, Author: inst.name }
+        })
+
+        const W = doc.page.width
+        const H = doc.page.height
+
+        // Ornamental institutional frames
+        doc.rect(18, 18, W - 36, H - 36).lineWidth(3).strokeColor(primaryColor).stroke()
+        doc.rect(25, 25, W - 50, H - 50).lineWidth(1).strokeColor(borderGold).stroke()
+        doc.rect(29, 29, W - 58, H - 58).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
+
+        // Top emblems: Left Colegio, Center Republic/MPPE, Right MPPE logo
+        if (fs.existsSync(LOGO_COLEGIO)) {
+          try { doc.image(LOGO_COLEGIO, 48, 44, { fit: [64, 64] }) } catch (_) {}
+        }
+        if (includeMppeLogo && fs.existsSync(LOGO_MPPE)) {
+          try { doc.image(LOGO_MPPE, W - 122, 48, { fit: [72, 56] }) } catch (_) {}
+        }
+
+        doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(8.5)
+          .text('REPÚBLICA BOLIVARIANA DE VENEZUELA  ·  MINISTERIO DEL PODER POPULAR PARA LA EDUCACIÓN', 120, 48, { width: W - 240, align: 'center' })
+        doc.fillColor(primaryColor).font('Helvetica-Bold').fontSize(17)
+          .text(String(inst.name || 'U.E. COLEGIO "SANTA LUISA"').toUpperCase(), 120, 64, { width: W - 240, align: 'center' })
+        doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(8.5)
+          .text(`CÓDIGO DEA: ${inst.dea}  ·  RIF: ${inst.rif}  ·  AÑO ESCOLAR ${academicYear}`, 120, 86, { width: W - 240, align: 'center' })
+
+        // Gold divider
+        doc.moveTo(180, 114).lineTo(W - 180, 114).lineWidth(1.2).strokeColor(borderGold).stroke()
+
+        // Certificate Title
+        doc.fillColor(primaryColor).font('Helvetica-Bold').fontSize(24)
+          .text(title.toUpperCase(), 60, 132, { width: W - 120, align: 'center' })
+
+        doc.fillColor(PALETTE.muted).font('Helvetica-Oblique').fontSize(11.5)
+          .text(subtitle, 60, 174, { width: W - 120, align: 'center' })
+
+        // Recipient Name
+        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(28)
+          .text(recipient.toUpperCase(), 60, 202, { width: W - 120, align: 'center' })
+        doc.moveTo(190, 240).lineTo(W - 190, 240).lineWidth(0.8).strokeColor(PALETTE.borderStrong).stroke()
+
+        if (gradeLabel) {
+          doc.fillColor(borderGold).font('Helvetica-Bold').fontSize(10.5)
+            .text(gradeLabel.toUpperCase(), 60, 248, { width: W - 120, align: 'center' })
+        }
+
+        // Merit Body
+        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(12)
+          .text(merit, 95, gradeLabel ? 274 : 262, { width: W - 190, align: 'center', lineGap: 4 })
+
+        doc.fillColor(PALETTE.muted).font('Helvetica-Oblique').fontSize(10)
+          .text(issueDate, 60, 365, { width: W - 120, align: 'center' })
+
+        // Signatures + Center Scannable Verification QR Code
+        const sigY = H - 102
+        doc.moveTo(78, sigY).lineTo(278, sigY).lineWidth(0.9).strokeColor(PALETTE.ink).stroke()
+        doc.moveTo(W - 278, sigY).lineTo(W - 78, sigY).lineWidth(0.9).strokeColor(PALETTE.ink).stroke()
+
+        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(9)
+          .text(leftSigner, 78, sigY + 6, { width: 200, align: 'center' })
+          .text(rightSigner, W - 278, sigY + 6, { width: 200, align: 'center' })
+        doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.8)
+          .text('Coordinación de Control de Estudios', 78, sigY + 18, { width: 200, align: 'center' })
+          .text('Dirección General', W - 278, sigY + 18, { width: 200, align: 'center' })
+
+        if (qrBuffer) {
+          const qSize = 62
+          const qX = (W - qSize) / 2
+          const qY = H - 122
+          doc.roundedRect(qX - 4, qY - 4, qSize + 8, qSize + 18, 4).fillAndStroke('#FFFFFF', PALETTE.border)
+          try { doc.image(qrBuffer, qX, qY, { fit: [qSize, qSize] }) } catch (_) {}
+          doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(6)
+            .text(vCode, qX - 4, qY + qSize + 2, { width: qSize + 8, align: 'center' })
+        }
+
+        return doc
+      })
+    } catch (err) {
+      console.error('[PDF /certificate] Error:', err)
+      if (!res.headersSent) {
+        return res.status(err.code || 500).json({ error: err.message || 'Error generando el diploma PDF.' })
       }
     }
   })

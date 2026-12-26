@@ -4,9 +4,7 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
       <div>
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40">
-            <span class="text-xl"><ui-icon name="certificates" size="sm" /></span>
-          </div>
+          <ui-icon name="certificates" size="lg" class="text-slate-700 dark:text-slate-300" />
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-850 dark:text-white tracking-tight">
             Certificados y Diplomas de Honor
           </h1>
@@ -53,29 +51,43 @@
           <span><ui-icon name="settings" size="xs" class="mr-1 align-text-bottom" /> Personalizar</span>
         </button>
 
+        <!-- Vista Previa / Editar PDF Studio Button -->
+        <button
+          @click="openCertStudio()"
+          :disabled="!activeCert"
+          type="button"
+          data-testid="btn-preview-cert-pdf"
+          class="px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-45"
+          title="Editar texto, plantilla, firmantes y previsualizar diploma PDF vectorial con QR"
+        >
+          <ui-icon name="eye" size="sm" />
+          <span>Preview / Editar PDF</span>
+        </button>
+
         <!-- Imprimir Button -->
         <button 
           @click="triggerPrint()" 
+          :disabled="vectorDownloading !== null"
           type="button"
           data-testid="btn-trigger-print"
-          class="px-3.5 py-2.5 bg-slate-850 hover:bg-slate-950 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
-          title="Imprimir en Formato Horizontal Carta"
+          class="px-3.5 py-2.5 bg-slate-850 hover:bg-slate-950 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-45"
+          title="Imprimir Diploma PDF Vectorial en Formato Horizontal Carta"
         >
-          <span><ui-icon name="print" size="sm" /> {{ isBatchMode ? `Imprimir Lote (${batchCertificates.length})` : $t('printDiplomaBtn', 'Imprimir Diploma') }}</span>
+          <ui-icon :name="vectorDownloading === 'cert_print' ? 'loader' : 'print'" size="sm" :class="vectorDownloading === 'cert_print' ? 'animate-spin' : ''" />
+          <span>{{ isBatchMode ? `Imprimir Lote (${batchCertificates.length})` : 'Imprimir PDF' }}</span>
         </button>
 
         <!-- Descargar PDF Button -->
         <button 
           @click="downloadCertificatePdf()" 
-          :disabled="isExporting"
+          :disabled="vectorDownloading !== null || !activeCert"
           type="button"
           data-testid="btn-download-cert-pdf"
-          class="px-3.5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-          title="Descargar Diploma en archivo PDF"
+          class="px-3.5 py-2.5 bg-brand-primary hover:bg-brand-primary/90 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+          title="Descargar Diploma en archivo PDF Vectorial con Código QR"
         >
-          <span v-if="isExporting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-          <span v-else><ui-icon name="download" size="sm" /></span>
-          <span>{{ isExporting ? 'Generando...' : $t('downloadPdfBtn', 'Descargar PDF') }}</span>
+          <ui-icon :name="vectorDownloading === 'cert_dl' ? 'loader' : 'download'" size="sm" :class="vectorDownloading === 'cert_dl' ? 'animate-spin' : ''" />
+          <span>{{ vectorDownloading === 'cert_dl' ? 'Generando...' : 'Descargar PDF' }}</span>
         </button>
       </div>
     </div>
@@ -606,6 +618,12 @@
       </div>
     </Teleport>
 
+    <ui-pdf-studio-modal
+      :open="certStudioOpen"
+      :config="certStudioConfig"
+      @close="certStudioOpen = false"
+    />
+
   </div>
 </template>
 
@@ -614,7 +632,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useInstitution } from '~/composables/useInstitution'
-import { usePdfExport } from '~/composables/usePdfExport'
+import { useVectorPdf } from '~/composables/useVectorPdf'
 
 import ClassicTemplate from '~/components/certificates/templates/ClassicTemplate.vue'
 import ModernGoldTemplate from '~/components/certificates/templates/ModernGoldTemplate.vue'
@@ -624,7 +642,9 @@ import BatchPrintModal from '~/components/certificates/BatchPrintModal.vue'
 const api = useApi()
 const toast = useToast()
 const { institution: institutionData } = useInstitution()
-const { downloadPdf, isExporting } = usePdfExport()
+const { downloadingKey: vectorDownloading, postDownloadVectorPdf, postPrintVectorPdf } = useVectorPdf()
+const certStudioOpen = ref(false)
+const certStudioConfig = ref(null)
 
 // State
 const certificates = ref([])
@@ -724,18 +744,70 @@ const formatCertType = (type) => {
   }
 }
 
+const buildCertPdfPayload = () => {
+  const c = activeCert.value || {}
+  return {
+    template: selectedTemplateId.value || 'classic',
+    student_name: c.recipient_name || 'Estudiante Distinguido',
+    title: c.title || `DIPLOMA DE HONOR · ${formatCertType(c.certificate_type).toUpperCase()}`,
+    subtitle: 'Otorga el presente reconocimiento institucional a:',
+    grade_label: c.grade_level ? `${c.grade_level}${c.average_grade ? ` · Promedio ${c.average_grade} pts` : ''}` : '',
+    reason: c.description || 'Por su sobresaliente desempeño académico, constancia y apego a los valores vicencianos.',
+    academic_year: c.academic_year || '2026-2027',
+    issue_date: c.issue_date || `Caracas, ${new Date().toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+    principal_signer: c.issued_by || 'Dirección General',
+    coordinator_signer: 'Control de Estudios y Evaluación',
+    verification_code: c.verification_code || 'SL-DIP-2026-001',
+    verify_origin: import.meta.client ? window.location.origin : '',
+    include_qr: true,
+    include_mppe_logo: true
+  }
+}
+
+const openCertStudio = () => {
+  if (!activeCert.value) return
+  const payload = buildCertPdfPayload()
+  certStudioConfig.value = {
+    endpoint: '/reports-pdf/certificate',
+    method: 'POST',
+    modalTitle: `Diploma · ${payload.student_name}`,
+    fallbackFilename: `Diploma_${payload.student_name.replace(/\s+/g, '_')}.pdf`,
+    allowOrientation: false,
+    showSigners: true,
+    observationsLabel: 'Motivo / Mención Honorífica del Diploma',
+    modelOptions: [
+      { value: 'classic', label: 'Clásico Vicenciano (Azul & Oro)' },
+      { value: 'modern_gold', label: 'Dorado Ceremonial' },
+      { value: 'academic', label: 'Académico Sobrio' }
+    ],
+    initialDraft: {
+      title: payload.title,
+      subtitle: payload.subtitle,
+      observations: payload.reason,
+      model: payload.template,
+      coordinator_signer: payload.coordinator_signer,
+      principal_signer: payload.principal_signer,
+      include_qr: true,
+      include_mppe_logo: true
+    },
+    baseBody: payload
+  }
+  certStudioOpen.value = true
+}
+
 // Actions
-const triggerPrint = () => {
-  window.print()
+const triggerPrint = async () => {
+  if (isBatchMode.value) {
+    window.print()
+    return
+  }
+  await postPrintVectorPdf('/reports-pdf/certificate', buildCertPdfPayload(), 'cert_print')
 }
 
 const downloadCertificatePdf = async () => {
-  const recipient = (activeCert.value?.recipient_name || 'Diploma').replace(/\s+/g, '_')
-  const mention = (activeCert.value?.title || 'Honor').replace(/\s+/g, '_')
-  await downloadPdf('certificate-printable-canvas', `Diploma_${recipient}_${mention}_2026_2027`, {
-    orientation: 'landscape',
-    format: 'letter'
-  })
+  const payload = buildCertPdfPayload()
+  const recipient = (payload.student_name || 'Diploma').replace(/\s+/g, '_')
+  await postDownloadVectorPdf('/reports-pdf/certificate', payload, `Diploma_${recipient}_2026_2027.pdf`, 'cert_dl')
 }
 
 const exitBatchMode = () => {
