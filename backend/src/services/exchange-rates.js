@@ -18,6 +18,7 @@ class ExchangeRatesService extends KnexService {
   async find(params) {
     const db = this.getModel(params)
     const data = await db('school.exchange_rates')
+      .where({ is_deleted: false })
       .orderBy('effective_date', 'desc')
       .orderBy('id', 'desc')
       .limit(50)
@@ -30,6 +31,21 @@ class ExchangeRatesService extends KnexService {
       .insert({ ...data, created_by: params?.user?.id || null })
       .returning('*')
     return created
+  }
+
+  async remove(id, params) {
+    const db = this.getModel(params)
+    const [disabled] = await db('school.exchange_rates')
+      .where({ id: Number(id) })
+      .update({
+        is_deleted: true,
+        is_active: false,
+        deleted_at: db.fn.now(),
+        deleted_by: params?.user?.id || null,
+        updated_at: db.fn.now()
+      })
+      .returning('*')
+    return disabled || { id: Number(id), is_deleted: true, status: 'disabled' }
   }
 }
 

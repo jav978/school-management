@@ -226,10 +226,16 @@ class SupplyListsService extends KnexService {
 
     await db('school.supply_lists').where({ id }).update(updatePayload)
 
-    // Si se enviaron items en el patch, sincronizar
+    // Si se enviaron items en el patch, deshabilitar lógicamente los anteriores y registrar nuevos (cero borrado físico)
     if (Array.isArray(data.items)) {
-      // Borrar anteriores y reinsertar ordenados
-      await db('school.supply_items').where({ list_id: id }).delete()
+      await db('school.supply_items')
+        .where({ list_id: id, is_deleted: false })
+        .update({
+          is_deleted: true,
+          deleted_at: db.fn.now(),
+          deleted_by: params?.user?.id || null,
+          updated_at: db.fn.now()
+        })
 
       if (data.items.length > 0) {
         const itemsToInsert = data.items.map((it, idx) => ({
@@ -255,9 +261,12 @@ class SupplyListsService extends KnexService {
     const db = this.getModel(params)
     await db('school.supply_lists').where({ id }).update({
       is_deleted: true,
+      is_published: false,
+      deleted_at: db.fn.now(),
+      deleted_by: params?.user?.id || null,
       updated_at: db.fn.now()
     })
-    return { id, success: true, message: 'Lista eliminada lógicamente.' }
+    return { id, status: 'disabled', is_deleted: true, success: true, message: 'Lista deshabilitada y conservada para auditoría.' }
   }
 }
 

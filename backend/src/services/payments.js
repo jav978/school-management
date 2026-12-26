@@ -218,12 +218,18 @@ class PaymentsService extends KnexService {
     if (!existing) {
       throw new BadRequest(`Pago no encontrado con id ${id}`)
     }
-    await db('school.payments').where({ id }).update({
-      is_deleted: true,
-      deleted_at: new Date(),
-      updated_at: new Date()
-    })
-    return formatPaymentResponse(existing)
+    const [disabled] = await db('school.payments')
+      .where({ id })
+      .update({
+        is_deleted: true,
+        status: 'rechazado',
+        deleted_at: new Date(),
+        deleted_by: params?.user?.id || null,
+        updated_at: new Date(),
+        notes: [existing.notes, '[DESHABILITADO PARA AUDITORÍA]'].filter(Boolean).join(' ')
+      })
+      .returning('*')
+    return formatPaymentResponse(disabled || existing)
   }
 }
 

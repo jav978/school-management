@@ -188,10 +188,12 @@ class TeachersService extends KnexService {
       .where({ id })
       .update({
         is_deleted: true,
-        status: 'inactive',
-        deleted_at: new Date()
+        status: 'disabled',
+        deleted_at: new Date(),
+        deleted_by: params?.user?.id || null,
+        updated_at: new Date()
       })
-    return { id, is_deleted: true, status: 'inactive' }
+    return { id, is_deleted: true, status: 'disabled', message: 'Docente deshabilitado y conservado para auditoría.' }
   }
 }
 

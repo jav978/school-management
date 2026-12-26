@@ -74,6 +74,21 @@ class ClassSubjectsService extends KnexService {
 
     return { total: data.length, data }
   }
+
+  async remove(id, params) {
+    const db = this.getModel(params)
+    const [disabled] = await db('school.class_subjects')
+      .where({ id: Number(id) })
+      .update({
+        is_deleted: true,
+        is_active: false,
+        deleted_at: db.fn.now(),
+        deleted_by: params?.user?.id || null,
+        updated_at: db.fn.now()
+      })
+      .returning('*')
+    return disabled || { id: Number(id), is_deleted: true, status: 'disabled' }
+  }
 }
 
 class GradeScalesService {

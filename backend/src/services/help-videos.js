@@ -11,7 +11,7 @@ class HelpVideosService {
     const user = params?.user
     const isAdmin = user?.role === 'admin' || user?.role === 'coordinator'
 
-    let q = this.db('school.help_videos')
+    let q = this.db('school.help_videos').where('is_deleted', false)
     if (!isAdmin || query.active_only === 'true') {
       q = q.where('is_active', true)
     }
@@ -73,10 +73,19 @@ class HelpVideosService {
     return updated
   }
 
-  async remove(id) {
-    const [removed] = await this.db('school.help_videos').where({ id: Number(id) }).delete().returning('*')
-    if (!removed) throw new NotFound('Video de ayuda no encontrado')
-    return removed
+  async remove(id, params) {
+    const [disabled] = await this.db('school.help_videos')
+      .where({ id: Number(id), is_deleted: false })
+      .update({
+        is_deleted: true,
+        is_active: false,
+        deleted_at: this.db.fn.now(),
+        deleted_by: params?.user?.id || null,
+        updated_at: this.db.fn.now()
+      })
+      .returning('*')
+    if (!disabled) throw new NotFound('Video de ayuda no encontrado')
+    return { ...disabled, status: 'disabled', message: 'Video deshabilitado y conservado para auditoría.' }
   }
 }
 

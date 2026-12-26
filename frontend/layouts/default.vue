@@ -25,7 +25,39 @@
 
       <main class="flex-1 overflow-y-auto w-full px-4 py-5 sm:px-6 lg:px-8 pb-24 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
         <div class="max-w-[1600px] mx-auto w-full flex-1 print:max-w-none print:p-0 print:block">
-          <slot />
+          <!-- Resilient View Error Boundary: isolates runtime exceptions without collapsing navigation -->
+          <NuxtErrorBoundary @error="handleBoundaryError">
+            <slot />
+
+            <template #error="{ error, clearError }">
+              <div class="surface-card max-w-xl mx-auto my-12 p-6 sm:p-8 space-y-4">
+                <div class="flex items-start gap-3">
+                  <ui-icon name="alertTriangle" size="lg" class="text-slate-600 dark:text-slate-300 flex-shrink-0 mt-0.5" />
+                  <div class="space-y-1 min-w-0">
+                    <h2 class="text-lg font-semibold font-display text-slate-900 dark:text-slate-50">
+                      Esta vista encontró una incidencia temporal
+                    </h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">
+                      La plataforma continúa operativa y su sesión está protegida. Puede reintentar la carga de esta sección o navegar a otro módulo desde el menú lateral.
+                    </p>
+                    <p v-if="error?.message" class="text-xs font-mono text-slate-500 dark:text-slate-400 pt-1 break-words">
+                      Detalle técnico: {{ error.message }}
+                    </p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 pt-2">
+                  <button type="button" @click="clearError()" class="btn-primary text-sm">
+                    <ui-icon name="refresh" size="sm" />
+                    <span>Reintentar vista</span>
+                  </button>
+                  <button type="button" @click="recoverToDashboard(clearError)" class="btn-secondary text-sm">
+                    <ui-icon name="dashboard" size="sm" />
+                    <span>Ir al Panel Principal</span>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </NuxtErrorBoundary>
         </div>
 
         <!-- Global Institutional Footer -->
@@ -55,6 +87,15 @@
 <script setup>
 const isSidebarOpen = ref(false)
 const route = useRoute()
+
+const handleBoundaryError = (err) => {
+  console.warn('[SantaLuisa Boundary] Isolated view error:', err)
+}
+
+const recoverToDashboard = (clearError) => {
+  clearError()
+  navigateTo('/dashboard')
+}
 
 watch(() => route.path, () => {
   isSidebarOpen.value = false

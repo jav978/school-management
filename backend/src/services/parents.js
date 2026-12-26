@@ -400,8 +400,21 @@ class ParentsService extends KnexService {
 
   async remove(id, params) {
     const db = this.getModel(params)
-    const [removed] = await db('school.parents').where({ id }).update({ is_deleted: true, status: 'inactive', deleted_at: new Date() }).returning('*')
-    await db('school.student_parents').where({ parent_id: id }).update({ is_deleted: true, deleted_at: new Date() }).catch(() => null)
+    const actorId = params?.user?.id || null
+    const [removed] = await db('school.parents')
+      .where({ id })
+      .update({
+        is_deleted: true,
+        status: 'disabled',
+        deleted_at: new Date(),
+        deleted_by: actorId,
+        updated_at: new Date()
+      })
+      .returning('*')
+    await db('school.student_parents')
+      .where({ parent_id: id })
+      .update({ is_deleted: true, deleted_at: new Date(), deleted_by: actorId })
+      .catch(() => null)
     return removed
   }
 }

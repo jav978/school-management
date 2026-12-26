@@ -1,5 +1,5 @@
 const { KnexService } = require('@feathersjs/knex')
-const { BadRequest, NotFound } = require('@feathersjs/errors')
+const { BadRequest, Forbidden, NotFound } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 
 function _enrichInstitution(inst) {
@@ -153,6 +153,10 @@ class InstitutionsService extends KnexService {
     await db('school.institutions').where({ id }).update(patchData)
     const updated = await db('school.institutions').where({ id }).first()
     return _enrichInstitution(updated)
+  }
+
+  async remove(id) {
+    throw new Forbidden('La institución principal no puede ser eliminada; sus registros se conservan íntegros para auditoría.')
   }
 }
 

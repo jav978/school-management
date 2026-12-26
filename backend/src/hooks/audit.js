@@ -60,7 +60,7 @@ function recordAuditLog(tableName) {
         create: 'CREATE',
         patch: 'UPDATE',
         update: 'UPDATE',
-        remove: 'DELETE'
+        remove: 'DISABLE'
       }
       const action = actionMap[context.method] || context.method.toUpperCase()
       const record = Array.isArray(context.result) ? context.result[0] : context.result
@@ -72,6 +72,10 @@ function recordAuditLog(tableName) {
       const ipAddress = headers['x-forwarded-for']?.split(',')[0]?.trim() || context.params?.ip || null
       const userAgent = headers['user-agent'] || null
 
+      const actionLabel = action === 'DISABLE'
+        ? `DESHABILITADO (borrado lógico para auditoría) en ${tableName}${record?.id ? ` (#${record.id})` : ''}`
+        : `${action} en ${tableName}${record?.id ? ` (#${record.id})` : ''}`
+
       await db('school.audit_logs').insert({
         user_id: userId,
         action,
@@ -81,7 +85,7 @@ function recordAuditLog(tableName) {
         new_values: record ? JSON.stringify(redact(record)) : null,
         ip_address: ipAddress,
         user_agent: userAgent ? String(userAgent).slice(0, 250) : null,
-        notes: `${action} en ${tableName}${record?.id ? ` (#${record.id})` : ''}`,
+        notes: actionLabel,
         occurred_at: db.fn.now()
       })
 

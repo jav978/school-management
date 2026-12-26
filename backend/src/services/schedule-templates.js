@@ -1,7 +1,28 @@
 const { KnexService } = require('@feathersjs/knex')
 const { authenticateHook, restrictToAdmin, restrictToRoles } = require('../hooks/auth')
 
-class ScheduleTemplatesService extends KnexService {}
+class ScheduleTemplatesService extends KnexService {
+  async find(params) {
+    const query = { ...(params?.query || {}) }
+    if (query.is_deleted === undefined) query.is_deleted = false
+    return super.find({ ...params, query })
+  }
+
+  async remove(id, params) {
+    const db = this.getModel(params)
+    const [disabled] = await db('school.schedule_templates')
+      .where({ id: Number(id) })
+      .update({
+        is_deleted: true,
+        is_active: false,
+        deleted_at: db.fn.now(),
+        deleted_by: params?.user?.id || null,
+        updated_at: db.fn.now()
+      })
+      .returning('*')
+    return disabled || { id: Number(id), is_deleted: true, status: 'disabled' }
+  }
+}
 
 module.exports = function (app) {
   const options = {

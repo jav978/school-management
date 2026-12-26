@@ -90,6 +90,32 @@ require('./src/services/system-feedback')(app)
 // Backups & Legacy Data Migration System
 require('./src/services/backups')(app)
 require('./src/services/data-migration')(app)
+
+// Global High-Speed Read-Through Cache, Write-Through Invalidation & Error Sanitization
+const { cacheReadBefore, cacheReadAfter, cacheInvalidateAfter } = require('./src/hooks/cache')
+const { sanitizeServiceError } = require('./src/hooks/error-sanitizer')
+for (const [servicePath, svc] of Object.entries(app.services || {})) {
+  if (!svc || typeof svc.hooks !== 'function') continue
+  if (servicePath === 'authentication') continue
+  svc.hooks({
+    before: {
+      find: [cacheReadBefore],
+      get: [cacheReadBefore]
+    },
+    after: {
+      find: [cacheReadAfter],
+      get: [cacheReadAfter],
+      create: [cacheInvalidateAfter],
+      update: [cacheInvalidateAfter],
+      patch: [cacheInvalidateAfter],
+      remove: [cacheInvalidateAfter]
+    },
+    error: {
+      all: [sanitizeServiceError]
+    }
+  })
+}
+
 const { startScheduler, stopScheduler } = require('./src/services/backup-scheduler')
 if (!process.env.VERCEL && !process.env.AMPLIFY_APP_NAME && process.env.NODE_ENV !== 'test') {
   startScheduler(app)

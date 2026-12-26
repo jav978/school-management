@@ -23,7 +23,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          @click="loadStats"
+          @click="loadStats(true)"
           :disabled="loading"
           class="btn-secondary"
         >
@@ -830,17 +830,21 @@ const formatDate = (iso?: string) => {
   return d.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-const loadStats = async () => {
+const loadStats = async (forceRefresh = false) => {
   loading.value = true
   loadError.value = ''
   try {
-    stats.value = await api.get('dashboard-stats')
+    stats.value = await api.get(
+      'dashboard-stats',
+      forceRefresh ? { _nocache: '1' } : {},
+      forceRefresh ? { bypassCache: true } : {}
+    )
   } catch (err: any) {
-    loadError.value = err?.data?.message || err?.message || 'No se pudieron cargar las métricas del panel.'
+    loadError.value = err?.userMessage || err?.data?.message || err?.message || 'No se pudieron cargar las métricas del panel.'
   } finally {
     loading.value = false
   }
 }
 
-onMounted(loadStats)
+onMounted(() => loadStats(false))
 </script>

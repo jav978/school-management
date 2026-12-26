@@ -191,7 +191,13 @@ class StudentsService extends KnexService {
   }
 
   async remove(id, params) {
-    return super.patch(id, { is_deleted: true, deleted_at: new Date() }, params)
+    return super.patch(id, {
+      is_deleted: true,
+      status: 'disabled',
+      deleted_at: new Date(),
+      deleted_by: params?.user?.id || null,
+      updated_at: new Date()
+    }, params)
   }
 }
 

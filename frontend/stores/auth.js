@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { clearApiCache } from '~/composables/useApi'
 
 function isHttpsContext() {
   return process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
@@ -31,6 +32,7 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     _commitSession(response) {
+      clearApiCache()
       this.token = response.accessToken
       this.sessionId = response.session_id || null
       this.user = response.user
@@ -278,6 +280,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async logout() {
+      clearApiCache()
       try {
         const sessionCookie = useCookie('session_token')
         if (sessionCookie) sessionCookie.value = null

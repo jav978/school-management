@@ -290,8 +290,14 @@ class StaffService extends KnexService {
 
   async remove(id, params) {
     const db = this.getModel(params)
-    await db('school.staff').where({ id }).update({ is_deleted: true, updated_at: new Date() })
-    return { id, is_deleted: true }
+    await db('school.staff').where({ id }).update({
+      is_deleted: true,
+      status: 'disabled',
+      deleted_at: new Date(),
+      deleted_by: params?.user?.id || null,
+      updated_at: new Date()
+    })
+    return { id, is_deleted: true, status: 'disabled', message: 'Personal deshabilitado y conservado para auditoría.' }
   }
 }
 

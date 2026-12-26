@@ -1,5 +1,8 @@
+import { clearApiCache, extractApiErrorMessage } from '~/composables/useApi'
+
 export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig()
+  const authStore = useAuthStore()
 
   const getHeaders = (customHeaders: Record<string, string> = {}) => {
     const headers: Record<string, string> = {
@@ -8,7 +11,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
 
     const sessionCookie = useCookie('session_token')
-    let token = sessionCookie.value || null
+    let token = authStore.token || sessionCookie.value || null
     if (!token && import.meta.client) {
       token =
         sessionStorage.getItem('token') ||
@@ -22,10 +25,33 @@ export default defineNuxtPlugin((nuxtApp) => {
     return headers
   }
 
+  const safeRequest = async (url: string, serviceName: string, options: any) => {
+    const method = String(options.method || 'GET').toUpperCase()
+    try {
+      const res = await $fetch(url, { timeout: 15000, ...options })
+      if (method !== 'GET') clearApiCache(serviceName)
+      return res
+    } catch (error: any) {
+      const friendly = extractApiErrorMessage(error)
+      error.userMessage = friendly
+      if (!error.data || typeof error.data !== 'object') {
+        error.data = { message: friendly }
+      } else if (!error.data.message) {
+        error.data.message = friendly
+      }
+      if (Number(error?.statusCode || error?.status || 0) === 401) {
+        clearApiCache()
+        authStore.logout()
+        navigateTo('/auth/login')
+      }
+      throw error
+    }
+  }
+
   const apiService = (serviceName: string) => ({
     find: async (params: any = {}) => {
       const query = params?.query || {}
-      return await $fetch(`${config.public.apiBase}/${serviceName}`, {
+      return await safeRequest(`${config.public.apiBase}/${serviceName}`, serviceName, {
         method: 'GET',
         headers: getHeaders(params?.headers),
         params: query
@@ -33,35 +59,35 @@ export default defineNuxtPlugin((nuxtApp) => {
     },
     get: async (id: string | number, params: any = {}) => {
       const query = params?.query || {}
-      return await $fetch(`${config.public.apiBase}/${serviceName}/${id}`, {
+      return await safeRequest(`${config.public.apiBase}/${serviceName}/${id}`, serviceName, {
         method: 'GET',
         headers: getHeaders(params?.headers),
         params: query
       })
     },
     create: async (data: any, params: any = {}) => {
-      return await $fetch(`${config.public.apiBase}/${serviceName}`, {
+      return await safeRequest(`${config.public.apiBase}/${serviceName}`, serviceName, {
         method: 'POST',
         headers: getHeaders(params?.headers),
         body: data
       })
     },
     patch: async (id: string | number, data: any, params: any = {}) => {
-      return await $fetch(`${config.public.apiBase}/${serviceName}/${id}`, {
+      return await safeRequest(`${config.public.apiBase}/${serviceName}/${id}`, serviceName, {
         method: 'PATCH',
         headers: getHeaders(params?.headers),
         body: data
       })
     },
     update: async (id: string | number, data: any, params: any = {}) => {
-      return await $fetch(`${config.public.apiBase}/${serviceName}/${id}`, {
+      return await safeRequest(`${config.public.apiBase}/${serviceName}/${id}`, serviceName, {
         method: 'PUT',
         headers: getHeaders(params?.headers),
         body: data
       })
     },
     remove: async (id: string | number, params: any = {}) => {
-      return await $fetch(`${config.public.apiBase}/${serviceName}/${id}`, {
+      return await safeRequest(`${config.public.apiBase}/${serviceName}/${id}`, serviceName, {
         method: 'DELETE',
         headers: getHeaders(params?.headers)
       })
@@ -71,7 +97,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   return {
     provide: {
       api: {
-        service: apiService
+        service: apiService,
+        clearCache: clearApiCache
       }
     }
   }

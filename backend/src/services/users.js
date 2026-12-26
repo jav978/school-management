@@ -76,13 +76,15 @@ class UsersService extends KnexService {
       .update({
         is_deleted: true,
         is_active: false,
-        status: 'inactive',
-        deleted_at: db.fn.now()
+        status: 'disabled',
+        deleted_at: db.fn.now(),
+        deleted_by: params?.user?.id || null,
+        updated_at: db.fn.now()
       })
     await db('school.user_sessions')
       .where({ user_id: id, is_active: true })
       .update({ is_active: false, ended_at: db.fn.now() })
-    return { id: Number(id), is_deleted: true, status: 'inactive' }
+    return { id: Number(id), is_deleted: true, status: 'disabled', message: 'Usuario deshabilitado y conservado para auditoría.' }
   }
 }
 
