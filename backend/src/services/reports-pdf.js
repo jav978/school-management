@@ -9,22 +9,22 @@ const LOGO_MPPE = path.resolve(__dirname, '../../assets/logomppe.png')
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
 
 const MEDIA_SLOTS = [
-  { start: '07:00', end: '07:45', type: 'slot' },
-  { start: '07:45', end: '08:30', type: 'slot' },
-  { start: '08:30', end: '08:45', type: 'break', label: 'D E S A Y U N O' },
-  { start: '08:45', end: '09:30', type: 'slot' },
-  { start: '09:30', end: '10:15', type: 'slot' },
-  { start: '10:15', end: '11:00', type: 'slot' },
-  { start: '11:00', end: '11:10', type: 'break', label: 'R E C E S O' },
-  { start: '11:10', end: '11:55', type: 'slot' },
-  { start: '11:55', end: '12:40', type: 'slot' },
-  { start: '12:40', end: '13:25', type: 'slot' },
-  { start: '13:25', end: '13:45', type: 'break', label: 'R E C E S O' },
-  { start: '13:45', end: '14:30', type: 'slot' },
-  { start: '14:30', end: '15:15', type: 'slot' }
+  { num: 1, start: '07:00', end: '07:45', type: 'slot' },
+  { num: 2, start: '07:45', end: '08:30', type: 'slot' },
+  { start: '08:30', end: '08:45', type: 'break', label: 'D E S A Y U N O  (15 MIN)' },
+  { num: 3, start: '08:45', end: '09:30', type: 'slot' },
+  { num: 4, start: '09:30', end: '10:15', type: 'slot' },
+  { num: 5, start: '10:15', end: '11:00', type: 'slot' },
+  { start: '11:00', end: '11:10', type: 'break', label: 'R E C E S O  (10 MIN)' },
+  { num: 6, start: '11:10', end: '11:55', type: 'slot' },
+  { num: 7, start: '11:55', end: '12:40', type: 'slot' },
+  { num: 8, start: '12:40', end: '13:25', type: 'slot' },
+  { start: '13:25', end: '13:45', type: 'break', label: 'R E C R E O  /  A L M U E R Z O  ·  H O R A R I O  D E  L A  T A R D E  (20 MIN)' },
+  { num: 9, start: '13:45', end: '14:30', type: 'slot' },
+  { num: 10, start: '14:30', end: '15:15', type: 'slot' }
 ]
 
-const HOMEROOM_SLOTS = MEDIA_SLOTS.slice(0, 10) // 07:00 to 13:25 (38-40h standard Media General grade grid)
+const HOMEROOM_SLOTS = MEDIA_SLOTS // Full 10 blocks (07:00-15:15) including 13:25-13:45 Recreo/Almuerzo (40h = 38 Acad + 2 Ed. Fe)
 
 const PRIMARIA_SLOTS = [
   { start: '07:00', end: '07:10', type: 'break', label: 'ACTO ESPIRITUAL Y CÍVICO' },
@@ -196,20 +196,24 @@ function renderSchedulePdf({ res, filename, title, subtitle, metaRightTop, metaR
     // Table Rows
     for (const s of slots) {
       if (s.type === 'break') {
-        doc.rect(margin, y, usableW, breakH).fillAndStroke(PALETTE.breakBg, PALETTE.border)
+        const isLunch = String(s.label || '').includes('ALMUERZO')
+        const bBg = isLunch ? '#FEF3C7' : PALETTE.breakBg
+        const bText = isLunch ? '#92400E' : PALETTE.muted
+        doc.rect(margin, y, usableW, breakH).fillAndStroke(bBg, PALETTE.border)
         doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
           .text(`${s.start} – ${s.end}`, margin + 4, y + 4.5, { width: timeColW - 8, align: 'center' })
         doc.moveTo(margin + timeColW, y).lineTo(margin + timeColW, y + breakH).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
-        doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(7.5)
+        doc.fillColor(bText).font('Helvetica-Bold').fontSize(7.5)
           .text(s.label, margin + timeColW, y + 4.5, { width: usableW - timeColW, align: 'center' })
         y += breakH
         continue
       }
 
-      // Time cell
+      // Time cell (with block number N° when present)
       doc.rect(margin, y, timeColW, slotH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.8)
-        .text(`${s.start} – ${s.end}`, margin + 3, y + (slotH - 9) / 2, { width: timeColW - 6, align: 'center' })
+      const timeLabel = s.num ? `${s.num} · ${s.start}–${s.end}` : `${s.start} – ${s.end}`
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.4)
+        .text(timeLabel, margin + 3, y + (slotH - 9) / 2, { width: timeColW - 6, align: 'center' })
 
       // Day cells
       DAYS.forEach((day, idx) => {

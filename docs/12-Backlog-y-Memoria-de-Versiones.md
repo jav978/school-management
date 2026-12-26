@@ -9,7 +9,7 @@
 ## 1. Memoria de Versiones (Release History Verificada en Git)
 
 ### `v2.0.0` (25 de diciembre de 2026 — Release Actual)
-- **Horarios RBAC 3-Modelos + Carga Real 2026–2027:** Implementación de vistas aisladas para Educación Media General (`24h`), Inicial y Primaria (`10h`) y Horario de Grado exclusivo para Profesor Guía (`3er Año Sección U · 38 bloques = 36 académicas + 2 Edc. de la Fe`).
+- **Horarios RBAC 3-Modelos + Carga Real 2026–2027:** Implementación de vistas aisladas para Educación Media General (`24h`), Inicial y Primaria (`10h`) y Horario de Grado exclusivo para Profesor Guía (`3er Año Sección U · 40 bloques = 38 académicas + 2 Edc. de la Fe`, incluyendo recreo/almuerzo `13:25–13:45` y Química los miércoles de `13:45–15:15`).
 - **Detector de Colisiones Horarias (`schedules.js`):** Validación en tiempo real (`action: 'validate'` y `409 Conflict`) contra duplicados, cruces de docente entre Media y Primaria, cruces de aula y cruces de sección — respetando la rotación paralela reglamentaria `G1` (Computación) ↔ `G2` (Educación Física).
 - **Motor Nativo de PDFs Vectoriales (`PDFKit` · `reports-pdf.js`):** Generación 100% vectorial (sin capturas de pantalla) de Horarios Oficiales, Borradores en Blanco para lápiz (Media y Primaria), Sábana de Calificaciones `C1–C10` en 1 hoja, Plan de Evaluación por Momento y Propuesta Comercial SaaS.
 - **Suite Documental Completa (13 Documentos):** Actualización de PRD, TRD, UI/UX, App-Flow, Arquitectura BD, Plan de Implementación, Propuesta Comercial, Diccionario de Datos (73 tablas), Casos de Uso/Git, Manual de Usuario, Protocolo VPS/Subdominios + Amplify, Backlog/Changelog y Plan de Negocios SaaS.

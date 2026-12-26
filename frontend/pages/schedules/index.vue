@@ -192,7 +192,7 @@
         <div v-else class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
           <ui-icon name="shield" size="xs" class="text-slate-500" />
           <span v-if="activeView === 'homeroom' && homeroomClass">
-            Vista exclusiva de Profesor Guía: <strong>{{ homeroomClass.name }}</strong> ({{ summary.academic_hours }}h académicas + {{ summary.ed_fe_hours }}h Edc. de la Fe)
+            Profesor Orientador / Guía: <strong>{{ homeroomClass.name }}</strong> · {{ summary.academic_hours }}h Académicas + {{ summary.ed_fe_hours }}h Edc. de la Fe = <strong>{{ summary.view_total_hours }}h Totales</strong>
           </span>
           <span v-else>
             Vista privada del docente: <strong>{{ meta.teacher_name || authStore.user?.username }}</strong>
@@ -227,17 +227,20 @@
 
           <tbody>
             <template v-for="slot in activeSlots" :key="`${slot.start}-${slot.end}`">
-              <!-- Break / Recess Row -->
+              <!-- Break / Recess / Lunch Row -->
               <tr
                 v-if="slot.type === 'break'"
-                class="bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700"
+                :class="slot.isLunch
+                  ? 'bg-amber-50/80 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-900/60'
+                  : 'bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700'"
               >
-                <td class="py-2 px-3 text-center font-semibold text-slate-600 dark:text-slate-300 tabular-nums border-r border-slate-200 dark:border-slate-700">
+                <td class="py-2 px-3 text-center font-semibold text-slate-700 dark:text-slate-200 tabular-nums border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">
                   {{ slot.start }} – {{ slot.end }}
                 </td>
                 <td
                   colspan="5"
-                  class="py-2 px-4 text-center text-[11px] font-bold tracking-[0.22em] text-slate-500 dark:text-slate-400 uppercase"
+                  :class="slot.isLunch ? 'text-amber-900 dark:text-amber-200' : 'text-slate-500 dark:text-slate-400'"
+                  class="py-2 px-4 text-center text-[11px] font-bold tracking-[0.18em] uppercase"
                 >
                   {{ slot.label }}
                 </td>
@@ -249,7 +252,8 @@
                 class="border-b border-slate-200/80 dark:border-slate-800 hover:bg-slate-50/40 dark:hover:bg-slate-800/20"
               >
                 <td class="py-3 px-2.5 text-center font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-slate-900/60 tabular-nums border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">
-                  {{ slot.start }} – {{ slot.end }}
+                  <span v-if="slot.num" class="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-400">{{ slot.num }}</span>
+                  <span>{{ slot.start }} – {{ slot.end }}</span>
                 </td>
 
                 <td
@@ -563,22 +567,22 @@ definePageMeta({ middleware: 'auth' })
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
 
 const MEDIA_SLOTS = [
-  { start: '07:00', end: '07:45', type: 'slot' },
-  { start: '07:45', end: '08:30', type: 'slot' },
-  { start: '08:30', end: '08:45', type: 'break', label: 'Desayuno' },
-  { start: '08:45', end: '09:30', type: 'slot' },
-  { start: '09:30', end: '10:15', type: 'slot' },
-  { start: '10:15', end: '11:00', type: 'slot' },
-  { start: '11:00', end: '11:10', type: 'break', label: 'Receso' },
-  { start: '11:10', end: '11:55', type: 'slot' },
-  { start: '11:55', end: '12:40', type: 'slot' },
-  { start: '12:40', end: '13:25', type: 'slot' },
-  { start: '13:25', end: '13:45', type: 'break', label: 'Receso' },
-  { start: '13:45', end: '14:30', type: 'slot' },
-  { start: '14:30', end: '15:15', type: 'slot' }
+  { num: 1, start: '07:00', end: '07:45', type: 'slot' },
+  { num: 2, start: '07:45', end: '08:30', type: 'slot' },
+  { start: '08:30', end: '08:45', type: 'break', label: 'Desayuno (15 min)' },
+  { num: 3, start: '08:45', end: '09:30', type: 'slot' },
+  { num: 4, start: '09:30', end: '10:15', type: 'slot' },
+  { num: 5, start: '10:15', end: '11:00', type: 'slot' },
+  { start: '11:00', end: '11:10', type: 'break', label: 'Receso (10 min)' },
+  { num: 6, start: '11:10', end: '11:55', type: 'slot' },
+  { num: 7, start: '11:55', end: '12:40', type: 'slot' },
+  { num: 8, start: '12:40', end: '13:25', type: 'slot' },
+  { start: '13:25', end: '13:45', type: 'break', isLunch: true, label: 'Recreo / Almuerzo · Horario de la Tarde (20 min)' },
+  { num: 9, start: '13:45', end: '14:30', type: 'slot' },
+  { num: 10, start: '14:30', end: '15:15', type: 'slot' }
 ]
 
-const HOMEROOM_SLOTS = MEDIA_SLOTS.slice(0, 10)
+const HOMEROOM_SLOTS = MEDIA_SLOTS
 
 const PRIMARIA_SLOTS = [
   { start: '07:00', end: '07:10', type: 'break', label: 'Acto Espiritual y Cívico' },

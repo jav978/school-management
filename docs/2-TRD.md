@@ -87,6 +87,7 @@ Las migraciones idempotentes se almacenan en `backend/migrations/*.sql` (con wra
 2. `20261225000001_iam_telegram_2fa.sql`: Columnas 2FA Telegram, `auth_challenges`, `role_security_policies`.
 3. `20261225000002_rbac_dual_grading_mppe.sql`: Escala dual MPPE (`1–20` y `C/P/I -> A–E`), asignaciones docentes Media/Primaria.
 4. `20261225000003_teacher_workspace_linear_gradebook.sql`: Tablas `evaluation_plan_items`, `linear_gradebook_entries`, `linear_gradebook_summaries`, `student_distinctions`, `academic_attachments`, `specialist_report_cards`, `video_exams`, `video_exam_submissions`, `help_videos`.
-5. `20261225000004_schedules_rbac_collisions_real_load.sql`: Campos `education_level`, `group_code`, `block_type`, `display_label`, `class_id`, `academic_hours`, jefatura de 3er Año para Prof. José Vásquez y carga real 2026–2027 (24h Media, 10h Primaria, 38h 3er Año).
+5. `20261225000004_schedules_rbac_collisions_real_load.sql`: Campos `education_level`, `group_code`, `block_type`, `display_label`, `class_id`, `academic_hours`, jefatura de 3er Año para Prof. José Vásquez y carga real 2026–2027 (24h Media, 10h Primaria, 3er Año).
+6. `20261225000005_3er_ano_afternoon_quimica_recreo.sql`: Ajuste oficial de 3er Año a 40h (38 académicas + 2 Edc. de la Fe): Miércoles `10:15–11:55` Biología, `11:55–13:25` Orientación, `13:25–13:45` Recreo/Almuerzo (20 min) y `13:45–15:15` Química (manteniendo Química del Martes).
 
 Todas las migraciones utilizan `gen_random_uuid()` nativo de PostgreSQL 16 (sin dependencia externa del esquema `extensions`).

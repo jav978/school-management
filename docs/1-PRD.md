@@ -51,7 +51,7 @@ El producto elimina procesos manuales propensos a error (hojas de cálculo aisla
 - **Tres vistas estructuradas (bloques de 45 minutos):**
   1. **Horario Docente — Educación Media General** (ej. 24 horas académicas: 1er a 5to Año, rotaciones `G1`/`G2` con Educación Física, Orientación y horas administrativas).
   2. **Horario Docente — Inicial y Primaria** (ej. 10 horas académicas: Acto Espiritual y Cívico, Preescolar/1°/2°/3° = 1 bloque 45m, 4°/5°/6° = 2 bloques G1/G2 90m).
-  3. **Horario de Grado (Profesor Guía)** (ej. 3er Año Sección U: 38 bloques semanales = 36 académicas + 2 Edc. de la Fe, visible únicamente para el Profesor Guía asignado).
+  3. **Horario de Grado (Profesor Guía)** (ej. 3er Año Sección U: 40 bloques semanales = 38 académicas + 2 Edc. de la Fe, incluyendo recreo/almuerzo de tarde `13:25–13:45` y bloques de tarde `13:45–15:15`, visible únicamente para el Profesor Guía asignado).
 - **Flujo histórico digitalizado (Borrador a Lápiz):** Generación nativa en PDF de **Cuadrículas en Blanco** (Media y Primaria) para que el docente anote a lápiz su disponibilidad antes de transcribirla con Control de Estudios.
 - **Detector de Colisiones en Tiempo Real (`POST /schedules` `action: 'validate'` y `409 Conflict`):** Valida intervalos superpuestos (`startA < endB && startB < endA`) detectando:
   - `DUPLICATE_BLOCK` (registro duplicado exacto).
