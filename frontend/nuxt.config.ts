@@ -5,6 +5,11 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: process.env.NODE_ENV !== 'production' },
   vite: {
+    build: {
+      rollupOptions: {
+        maxParallelFileOps: 12
+      }
+    },
     resolve: {
       alias: {
         scule: fileURLToPath(import.meta.resolve('scule')),
