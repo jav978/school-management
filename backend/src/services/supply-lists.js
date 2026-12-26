@@ -1,6 +1,20 @@
 const { KnexService } = require('@feathersjs/knex')
-const { BadRequest } = require('@feathersjs/errors')
+const { BadRequest, Forbidden } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { getTeacherCapabilities } = require('../lib/teacher-scope')
+
+async function assertTeacherSupplyAccess(context) {
+  if (!context.params?.provider) return context
+  const user = context.params?.user
+  if (user?.role === 'teacher') {
+    const db = context.app.get('knexClient')
+    const caps = await getTeacherCapabilities(db, user)
+    if (!caps.can_access_supplies) {
+      throw new Forbidden('Útiles Escolares es exclusivo para Profesores Guía y docentes de aula/planta (no especialistas).')
+    }
+  }
+  return context
+}
 
 class SupplyListsService extends KnexService {
   async find(params) {
@@ -258,10 +272,13 @@ module.exports = function (app) {
 
   app.service('supply-lists').hooks({
     before: {
-      create: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      update: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      patch: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      remove: [authenticateHook, restrictToRoles('admin', 'coordinator', 'control_estudio')]
+      all: [authenticateHook, assertTeacherSupplyAccess],
+      find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
+      get: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
+      create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
+      update: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
+      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
+      remove: [restrictToRoles('admin', 'coordinator', 'control_estudio')]
     }
   })
 }

@@ -141,9 +141,11 @@
             class="input-field min-h-[40px] text-xs sm:text-sm py-2"
           >
             <option value="">Todos los roles</option>
-            <option value="admin">Administrador</option>
+            <option value="admin">Administrador (Superusuario)</option>
+            <option value="control_estudio">Control de Estudios</option>
+            <option value="coordinator">Coordinador Académico</option>
             <option value="teacher">Docente</option>
-            <option value="staff">Personal</option>
+            <option value="staff">Personal Administrativo</option>
             <option value="parent">Representante</option>
             <option value="student">Estudiante</option>
           </select>
@@ -403,10 +405,11 @@
                     Rol institucional
                   </label>
                   <select id="user-role" v-model="userForm.user_type" class="input-field min-h-[42px]">
-                    <option value="admin">Administrador</option>
+                    <option value="admin">Administrador (Superusuario)</option>
+                    <option value="control_estudio">Control de Estudios</option>
+                    <option value="coordinator">Coordinador Académico</option>
                     <option value="teacher">Docente</option>
-                    <option value="staff">Personal</option>
-                    <option value="academic_control">Control de Estudios</option>
+                    <option value="staff">Personal Administrativo</option>
                     <option value="parent">Representante</option>
                     <option value="student">Estudiante</option>
                   </select>
@@ -651,7 +654,7 @@ const userForm = ref({
   user_type: 'teacher',
   status: 'active',
   auth_provider: 'local',
-  two_factor_required: false,
+  two_factor_required: true,
   must_change_password: true
 })
 
@@ -722,13 +725,15 @@ const filteredUsers = computed(() => {
 
 const formatRole = (role: string) => {
   switch (role) {
-    case 'admin': return 'Administrador'
+    case 'admin': return 'Administrador (Superusuario)'
+    case 'control_estudio': return 'Control de Estudios'
+    case 'academic_control': return 'Control de Estudios'
+    case 'coordinator': return 'Coordinador Académico'
     case 'teacher': return 'Docente'
     case 'student': return 'Estudiante'
     case 'parent': return 'Representante'
-    case 'staff': return 'Personal'
+    case 'staff': return 'Personal Administrativo'
     case 'administrative': return 'Administrativo'
-    case 'academic_control': return 'Control de Estudios'
     default: return role || 'Usuario'
   }
 }
@@ -774,7 +779,7 @@ const openCreateModal = () => {
     user_type: 'teacher',
     status: 'active',
     auth_provider: 'local',
-    two_factor_required: false,
+    two_factor_required: true,
     must_change_password: true
   }
   isUserModalOpen.value = true

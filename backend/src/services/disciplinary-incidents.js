@@ -1,9 +1,24 @@
 const { KnexService } = require('@feathersjs/knex')
-const { NotFound } = require('@feathersjs/errors')
+const { Forbidden, NotFound } = require('@feathersjs/errors')
 const { z } = require('zod')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { validateZod } = require('../hooks/validation')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
+const { getTeacherCapabilities } = require('../lib/teacher-scope')
+
+async function assertTeacherBehaviorAccess(context) {
+  if (!context.params?.provider) return context
+  const user = context.params?.user
+  if (user?.role === 'teacher') {
+    const db = context.app.get('knexClient')
+    const caps = await getTeacherCapabilities(db, user)
+    if (!caps.can_access_behavior) {
+      throw new Forbidden('Convivencia Escolar e Incidencias es exclusivo para Profesores Guía y docentes de aula/planta.')
+    }
+    context.params._teacherCapabilities = caps
+  }
+  return context
+}
 
 const incidentSchema = z.object({
   scope: z.enum(['student', 'classroom']).optional().default('student'),
@@ -54,9 +69,23 @@ class DisciplinaryIncidentsService extends KnexService {
     if (query.status) q = q.where('di.status', query.status)
     if (query.incident_type) q = q.where('di.incident_type', query.incident_type)
 
-    // Parents and students can only view their own incidents
+    // Parents, students, and homeroom/classroom teachers see strictly scoped incidents
     const user = params?.user
-    if (user?.role === 'student') {
+    if (user?.role === 'teacher') {
+      const caps = params._teacherCapabilities || await getTeacherCapabilities(db, user)
+      const scopedClassIds = caps.homeroom_class?.id
+        ? [caps.homeroom_class.id]
+        : (caps.assigned_class_ids || [])
+      const scopedStudents = scopedClassIds.length > 0
+        ? await db('school.students').whereIn('current_class_id', scopedClassIds).andWhere('is_deleted', false).select('id')
+        : []
+      const scopedStudentIds = scopedStudents.map(s => s.id)
+      q = q.where(function () {
+        this.where('di.reported_by', user.id)
+        if (scopedClassIds.length) this.orWhereIn('di.class_id', scopedClassIds)
+        if (scopedStudentIds.length) this.orWhereIn('di.student_id', scopedStudentIds)
+      })
+    } else if (user?.role === 'student') {
       const st = await db('school.students').where({ user_id: user.id }).first()
       q = q.where('di.student_id', st ? st.id : -1)
     } else if (user?.role === 'parent') {
@@ -119,7 +148,7 @@ module.exports = function (app) {
 
   app.service('disciplinary-incidents').hooks({
     before: {
-      all: [authenticateHook],
+      all: [authenticateHook, assertTeacherBehaviorAccess],
       create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher'), validateZod(incidentSchema)],
       patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher'), validateZod(incidentSchema), capturePreviousState('disciplinary_incidents')],
       remove: [restrictToRoles('admin', 'coordinator'), capturePreviousState('disciplinary_incidents')]

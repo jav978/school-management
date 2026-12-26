@@ -53,10 +53,18 @@ const dockItems = computed(() => {
       { to: '/assignments', icon: 'assignments', label: 'Tareas' }
     ]
   }
+  if (role.value === 'teacher') {
+    return [
+      { to: '/dashboard', icon: 'dashboard', label: 'Inicio' },
+      { to: '/students', icon: 'students', label: 'Alumnos' },
+      { to: '/grades', icon: 'grades', label: 'Notas' },
+      { to: '/schedules', icon: 'schedules', label: 'Horario' }
+    ]
+  }
   return [
     { to: '/dashboard', icon: 'dashboard', label: 'Inicio' },
     { to: '/students', icon: 'students', label: 'Alumnos' },
-    { to: '/grades', icon: 'grades', label: 'Notas' },
+    { to: '/schedules', icon: 'schedules', label: 'Horarios' },
     { to: '/reports', icon: 'reports', label: 'Reportes' }
   ]
 })

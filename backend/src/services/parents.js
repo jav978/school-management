@@ -1,8 +1,8 @@
 const { KnexService } = require('@feathersjs/knex')
-const { BadRequest } = require('@feathersjs/errors')
+const { BadRequest, Forbidden } = require('@feathersjs/errors')
 const crypto = require('crypto')
-const bcrypt = require('bcryptjs')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { getTeacherCapabilities } = require('../lib/teacher-scope')
 
 const ALLOWED_PARENT_COLUMNS = new Set([
   'user_id', 'institution_id', 'first_name', 'middle_name', 'last_name',
@@ -19,8 +19,30 @@ class ParentsService extends KnexService {
   async find(params) {
     const db = this.getModel(params)
     const query = { ...params?.query }
+    const user = params?.user
 
     let knexQuery = db('school.parents').where('is_deleted', false)
+
+    if (user?.role === 'parent') {
+      knexQuery = knexQuery.andWhere(function () {
+        this.where('user_id', user.id)
+        if (user.email) this.orWhereRaw('LOWER(email_primary) = ?', [String(user.email).toLowerCase()])
+      })
+    } else if (user?.role === 'teacher') {
+      const caps = await getTeacherCapabilities(db, user)
+      const allowedClasses = caps.assigned_class_ids || []
+      if (allowedClasses.length === 0) {
+        return { total: 0, limit: 500, skip: 0, data: [] }
+      }
+      knexQuery = knexQuery.whereIn('id', function () {
+        this.select('sp.parent_id')
+          .from('school.student_parents as sp')
+          .join('school.students as st', 'st.id', 'sp.student_id')
+          .whereIn('st.current_class_id', allowedClasses)
+          .andWhere('st.is_deleted', false)
+          .andWhere('sp.is_deleted', false)
+      })
+    }
 
     if (query.status) {
       knexQuery = knexQuery.where('status', query.status)
@@ -87,7 +109,7 @@ class ParentsService extends KnexService {
 
     return {
       total: resultData.length,
-      limit: 100,
+      limit: 500,
       skip: 0,
       data: resultData
     }
@@ -182,37 +204,10 @@ class ParentsService extends KnexService {
       emergency_contact: emergencyContact
     }
 
-    let userId = data.user_id
+    // Admin-First IAM policy: do NOT auto-create school.users accounts when enrolling parents.
+    // The Administrator assigns login credentials & mandatory Telegram 2FA explicitly from /users.
+    const userId = data.user_id || null
     const email = data.email_primary ? data.email_primary.trim().toLowerCase() : null
-
-    if (email && !userId) {
-      const existingUser = await db('school.users').where({ email, is_deleted: false }).first().catch(() => null)
-      if (existingUser) {
-        userId = existingUser.id
-      } else {
-        const rawInitialPass = idNumber || nationalId || 'SantaLuisa2026*'
-        const cleanInitialPass = String(rawInitialPass).replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-        const initialPass = cleanInitialPass.length >= 4 ? cleanInitialPass : 'SantaLuisa2026*'
-        const hash = await bcrypt.hash(initialPass, 10)
-
-        const [newUser] = await db('school.users').insert({
-          institution_id: 1,
-          username: email,
-          email,
-          first_name: data.first_name.trim(),
-          last_name: data.last_name.trim(),
-          phone: data.phone_mobile || null,
-          password_hash: hash,
-          role: 'parent',
-          status: 'active',
-          is_active: true,
-          created_at: new Date(),
-          updated_at: new Date()
-        }).returning('*')
-
-        userId = newUser?.id
-      }
-    }
 
     const payload = {
       uuid: crypto.randomUUID(),
@@ -416,8 +411,8 @@ module.exports = function (app) {
     Model: app.get('knexClient'),
     name: 'school.parents',
     paginate: {
-      default: 50,
-      max: 100
+      default: 100,
+      max: 500
     }
   }
 

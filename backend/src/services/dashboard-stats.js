@@ -1,6 +1,6 @@
 const { authenticateHook } = require('../hooks/auth')
 const cache = require('../cache')
-const { resolveTeacherId, getTeacherClassSubjects } = require('../lib/teacher-scope')
+const { resolveTeacherId, getTeacherClassSubjects, getTeacherCapabilities } = require('../lib/teacher-scope')
 
 class DashboardStatsService {
   constructor(app) {
@@ -12,7 +12,7 @@ class DashboardStatsService {
     const user = params?.user
     const role = user?.role || 'student'
     const year = parseInt(params?.query?.year || String(new Date().getFullYear()), 10)
-    const cacheKey = `dashboard:stats:v2:${role}:${user?.id || 0}:${year}`
+    const cacheKey = `dashboard:stats:v3:${role}:${user?.id || 0}:${year}`
 
     const cached = await cache.getJson(cacheKey)
     if (cached) return cached
@@ -34,10 +34,13 @@ class DashboardStatsService {
     // 1. TEACHER-ONLY ACADEMIC DASHBOARD (ZERO finance, ZERO staff/HR data)
     // =========================================================================
     if (isTeacher) {
-      const teacherId = await resolveTeacherId(db, user)
+      const capabilities = await getTeacherCapabilities(db, user)
+      const teacherId = capabilities.teacher_id || await resolveTeacherId(db, user)
       const assignedClasses = await getTeacherClassSubjects(db, teacherId)
       const csIds = assignedClasses.map(c => c.id)
-      const classIds = [...new Set(assignedClasses.map(c => c.class_id))]
+      const classIds = capabilities.assigned_class_ids.length > 0
+        ? capabilities.assigned_class_ids
+        : [...new Set(assignedClasses.map(c => c.class_id))]
       const subjectIds = [...new Set(assignedClasses.map(c => c.subject_id))]
 
       const [
@@ -149,6 +152,7 @@ class DashboardStatsService {
         },
         teacher_summary: {
           teacher_id: teacherId,
+          capabilities,
           assigned_classes: assignedClasses.map(c => ({
             ...c,
             students_count: studentCountByClass[c.class_id] || 0,
@@ -347,18 +351,22 @@ class DashboardStatsService {
       ? Number((((attCounts.present + attCounts.excused) / attCounts.total) * 100).toFixed(1))
       : 100
 
+    const canSeeFinance = role === 'admin' || role === 'staff'
+    const canSeeHr = role === 'admin'
+    const canSeeAudit = role === 'admin'
+
     const payload = {
       generated_at: new Date().toISOString(),
       role,
       academic_context: {
         academic_year: currentYear ? { id: currentYear.id, name: currentYear.name, start_date: currentYear.start_date, end_date: currentYear.end_date } : null,
         term: currentTerm ? { id: currentTerm.id, name: currentTerm.name, term_type: currentTerm.term_type, start_date: currentTerm.start_date, end_date: currentTerm.end_date } : null,
-        exchange_rate: latestRate ? { rate: Number(latestRate.rate), effective_date: latestRate.effective_date, source: latestRate.source } : null
+        exchange_rate: canSeeFinance && latestRate ? { rate: Number(latestRate.rate), effective_date: latestRate.effective_date, source: latestRate.source } : null
       },
       kpis: {
         students_total: parseInt(studentsRow?.total || '0', 10),
         teachers_total: parseInt(teachersRow?.total || '0', 10),
-        staff_total: parseInt(staffRow?.total || '0', 10),
+        ...(canSeeHr ? { staff_total: parseInt(staffRow?.total || '0', 10) } : {}),
         parents_total: parseInt(parentsRow?.total || '0', 10),
         subjects_total: parseInt(subjectsRow?.total || '0', 10),
         rooms_total: parseInt(roomsRow?.total || '0', 10),
@@ -367,17 +375,19 @@ class DashboardStatsService {
         open_incidents: parseInt(incidentsRow?.total || '0', 10),
         attendance_rate: attendanceRate,
         average_grade: Number(Number(examResultsRow?.avg_marks || 0).toFixed(2)),
-        total_revenue_usd: Number(totalRevenueUsd.toFixed(2)),
-        pending_revenue_usd: Number(pendingAmountUsd.toFixed(2)),
-        verified_payments_count: verifiedCount,
-        pending_payments_count: pendingCount
+        ...(canSeeFinance ? {
+          total_revenue_usd: Number(totalRevenueUsd.toFixed(2)),
+          pending_revenue_usd: Number(pendingAmountUsd.toFixed(2)),
+          verified_payments_count: verifiedCount,
+          pending_payments_count: pendingCount
+        } : {})
       },
       demographics,
       attendance: attCounts,
-      monthly_finance: monthly,
+      monthly_finance: canSeeFinance ? monthly : [],
       announcements,
       upcoming_exams: upcomingExams,
-      recent_audit: ['admin', 'coordinator', 'control_estudio'].includes(role) ? recentAudit : [],
+      recent_audit: canSeeAudit ? recentAudit : [],
       personal: null
     }
 

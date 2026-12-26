@@ -312,11 +312,11 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'staff')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'staff')],
-      create: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      update: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator')],
+      find: [restrictToAdmin],
+      get: [restrictToAdmin],
+      create: [restrictToAdmin],
+      update: [restrictToAdmin],
+      patch: [restrictToAdmin],
       remove: [restrictToAdmin]
     }
   })

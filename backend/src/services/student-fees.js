@@ -112,16 +112,16 @@ module.exports = function (app) {
   app.service('student-fees').hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'parent', 'student'), scopeToOwnedStudents('student_id')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'parent', 'student'), scopeToOwnedStudents('student_id')],
+      find: [restrictToRoles('admin', 'staff', 'parent', 'student'), scopeToOwnedStudents('student_id')],
+      get: [restrictToRoles('admin', 'staff', 'parent', 'student'), scopeToOwnedStudents('student_id')],
       create: [
-        restrictToRoles('admin', 'coordinator'),
+        restrictToRoles('admin'),
         async (context) => {
           if (context.data?.action === 'generate_bulk') return context
           return validateZod(studentFeeSchema)(context)
         }
       ],
-      patch: [restrictToRoles('admin', 'coordinator'), validateZod(studentFeeSchema), capturePreviousState('student_fees')],
+      patch: [restrictToRoles('admin'), validateZod(studentFeeSchema), capturePreviousState('student_fees')],
       remove: [restrictToRoles('admin'), capturePreviousState('student_fees')]
     },
     after: {

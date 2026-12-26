@@ -168,10 +168,10 @@ module.exports = function (app) {
       all: [authenticateHook],
       find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
       get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
-      create: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
-      update: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher')],
-      remove: [restrictToRoles('admin', 'control_estudio')]
+      create: [restrictToRoles('admin', 'coordinator', 'teacher')],
+      update: [restrictToRoles('admin', 'coordinator', 'teacher')],
+      patch: [restrictToRoles('admin', 'coordinator', 'teacher')],
+      remove: [restrictToRoles('admin', 'coordinator', 'teacher')]
     }
   })
 }

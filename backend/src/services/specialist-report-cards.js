@@ -1,6 +1,20 @@
 const { BadRequest, Forbidden, NotFound } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
-const { resolveTeacherId, getTeacherClassSubjects } = require('../lib/teacher-scope')
+const { resolveTeacherId, getTeacherClassSubjects, getTeacherCapabilities } = require('../lib/teacher-scope')
+
+async function assertTeacherSpecialistBoletaAccess(context) {
+  if (!context.params?.provider) return context
+  const user = context.params?.user
+  if (user?.role === 'teacher') {
+    const db = context.app.get('knexClient')
+    const caps = await getTeacherCapabilities(db, user)
+    if (!caps.can_access_specialist_boletas) {
+      throw new Forbidden('Boletas de Especialistas solo está habilitado para docentes que imparten Educación Inicial o Primaria (Preescolar a 6to Grado).')
+    }
+    context.params._teacherCapabilities = caps
+  }
+  return context
+}
 
 class SpecialistReportCardsService {
   constructor(db) {
@@ -40,11 +54,18 @@ class SpecialistReportCardsService {
     if (user?.role === 'teacher') {
       const teacherId = await resolveTeacherId(this.db, user)
       const assigned = await getTeacherClassSubjects(this.db, teacherId)
-      const classIds = [...new Set(assigned.map(a => a.class_id).filter(Boolean))]
+      const basicClassIds = [...new Set(
+        assigned
+          .filter(a => ['inicial', 'primaria'].includes(a.education_level))
+          .map(a => a.class_id)
+          .filter(Boolean)
+      )]
       q = q.where(function () {
+        this.whereNull('g.education_level').orWhereIn('g.education_level', ['inicial', 'primaria'])
+      }).andWhere(function () {
         this.where('src.created_by', user.id)
         if (teacherId) this.orWhere('src.teacher_id', teacherId)
-        if (classIds.length) this.orWhereIn('src.class_id', classIds)
+        if (basicClassIds.length) this.orWhereIn('src.class_id', basicClassIds)
       })
     } else if (user?.role === 'student') {
       const st = await this.db('school.students').where({ user_id: user.id }).first()
@@ -178,7 +199,7 @@ module.exports = function (app) {
 
   app.service('specialist-report-cards').hooks({
     before: {
-      all: [authenticateHook],
+      all: [authenticateHook, assertTeacherSpecialistBoletaAccess],
       find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
       create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
       patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],

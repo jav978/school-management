@@ -1,8 +1,9 @@
 const { KnexService } = require('@feathersjs/knex')
-const { BadRequest } = require('@feathersjs/errors')
+const { BadRequest, Forbidden } = require('@feathersjs/errors')
 const { authenticateHook, restrictToAdmin, restrictToRoles } = require('../hooks/auth')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
 const { scopeToOwnedStudents, verifyOwnedStudentResult } = require('../hooks/ownership')
+const { getTeacherCapabilities } = require('../lib/teacher-scope')
 
 const VALID_BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown']
 
@@ -31,11 +32,45 @@ class StudentsService extends KnexService {
     if (query.is_deleted === undefined) {
       query.is_deleted = false
     }
+    if (query.$limit !== undefined) {
+      const parsedLimit = parseInt(query.$limit, 10)
+      if (!isNaN(parsedLimit) && parsedLimit > 0) query.$limit = Math.min(parsedLimit, 500)
+    }
+    if (query.$skip !== undefined) {
+      const parsedSkip = parseInt(query.$skip, 10)
+      if (!isNaN(parsedSkip) && parsedSkip >= 0) query.$skip = parsedSkip
+    }
+    const user = params?.user
+    if (user?.role === 'teacher') {
+      const db = this.getModel(params)
+      const caps = await getTeacherCapabilities(db, user)
+      const allowedClasses = caps.assigned_class_ids || []
+      if (allowedClasses.length === 0) {
+        return { total: 0, limit: 100, skip: 0, data: [] }
+      }
+      if (query.current_class_id !== undefined) {
+        const reqClass = Number(query.current_class_id)
+        if (!allowedClasses.includes(reqClass)) {
+          return { total: 0, limit: 100, skip: 0, data: [] }
+        }
+      } else {
+        query.current_class_id = { $in: allowedClasses }
+      }
+    }
     return super.find({ ...params, query })
   }
 
   async get(id, params) {
-    return super.get(id, params)
+    const student = await super.get(id, params)
+    const user = params?.user
+    if (user?.role === 'teacher' && student) {
+      const db = this.getModel(params)
+      const caps = await getTeacherCapabilities(db, user)
+      if (!caps.assigned_class_ids.includes(Number(student.current_class_id))) {
+        throw new Forbidden('Solo puede consultar estudiantes de sus secciones asignadas.')
+      }
+    }
+    return student
   }
 
   _sanitizeStudentData(data, isCreate = false) {
@@ -165,8 +200,8 @@ module.exports = function (app) {
     Model: app.get('knexClient'),
     name: 'school.students',
     paginate: {
-      default: 50,
-      max: 200
+      default: 100,
+      max: 500
     }
   }
 
@@ -181,7 +216,7 @@ module.exports = function (app) {
       get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('id')],
       create: [restrictToRoles('admin', 'control_estudio')],
       update: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')],
-      patch: [restrictToRoles('admin', 'control_estudio', 'teacher'), capturePreviousState('students')],
+      patch: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')],
       remove: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')]
     },
     after: {
@@ -196,7 +231,7 @@ module.exports = function (app) {
             if (!s || typeof s !== 'object') return s
             s.full_name = `${s.first_name || ''} ${s.last_name || ''}`.trim()
             if (!s.grade && s.notes) {
-              const match = s.notes.match(/([^|]+(?:grado|año))\s*-\s*Sección\s*([A-Za-z])/i)
+              const match = s.notes.match(/([^|]+(?:grado|año|inicial|preescolar))\s*-\s*Sección\s*([A-Za-z])/i)
               if (match) {
                 s.grade = match[1].trim()
                 s.section = match[2].trim().toUpperCase()

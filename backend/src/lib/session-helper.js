@@ -2,6 +2,7 @@ const crypto = require('crypto')
 const bcrypt = require('bcryptjs')
 const defaultDb = require('../database')
 const telegram = require('./telegram')
+const { getTeacherCapabilities } = require('./teacher-scope')
 
 function extractClientMeta(params = {}) {
   const headers = params.headers || {}
@@ -139,6 +140,42 @@ async function enrichUserWithProfile(user, dbInstance) {
         user.avatar_url = teacher.photo_url || user.avatar_url
         user.phone = teacher.phone_mobile || user.phone
         user.profile_id = teacher.id
+        user.teacher_type = teacher.teacher_type || 'specialist'
+      }
+      user.capabilities = await getTeacherCapabilities(db, user)
+    } else if (user.role === 'control_estudio') {
+      user.first_name = user.first_name || 'Control de Estudios'
+      user.last_name = user.last_name || 'Santa Luisa'
+      user.full_name = (prefs && prefs.full_name) || `${user.first_name} ${user.last_name}`.trim()
+      user.name = user.full_name
+      user.capabilities = {
+        can_manage_schedules: true,
+        can_manage_subjects: true,
+        can_manage_roster: true,
+        can_author_planning: false,
+        can_access_finance: false,
+        can_access_hr_staff: false,
+        can_access_iam_admin: false,
+        can_access_supplies: true,
+        can_access_behavior: true,
+        can_access_specialist_boletas: true
+      }
+    } else if (user.role === 'coordinator') {
+      user.first_name = user.first_name || 'Coordinación'
+      user.last_name = user.last_name || 'Académica'
+      user.full_name = (prefs && prefs.full_name) || `${user.first_name} ${user.last_name}`.trim()
+      user.name = user.full_name
+      user.capabilities = {
+        can_manage_schedules: false,
+        can_manage_subjects: false,
+        can_manage_roster: false,
+        can_author_planning: false,
+        can_access_finance: false,
+        can_access_hr_staff: false,
+        can_access_iam_admin: false,
+        can_access_supplies: true,
+        can_access_behavior: true,
+        can_access_specialist_boletas: true
       }
     } else if (user.role === 'staff') {
       const staff = await db('school.staff')
@@ -174,6 +211,19 @@ async function enrichUserWithProfile(user, dbInstance) {
       user.last_name = user.last_name || 'Santa Luisa'
       user.full_name = user.full_name || `${user.first_name} ${user.last_name}`.trim()
       user.name = user.full_name
+      user.capabilities = {
+        is_superadmin: true,
+        can_manage_schedules: true,
+        can_manage_subjects: true,
+        can_manage_roster: true,
+        can_author_planning: true,
+        can_access_finance: true,
+        can_access_hr_staff: true,
+        can_access_iam_admin: true,
+        can_access_supplies: true,
+        can_access_behavior: true,
+        can_access_specialist_boletas: true
+      }
     }
   } catch (err) {
     console.error('Error enriching user profile:', err.message)

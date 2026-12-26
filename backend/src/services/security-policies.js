@@ -3,7 +3,7 @@ const { authenticateHook, restrictToAdmin } = require('../hooks/auth')
 const telegram = require('../lib/telegram')
 const { writeSecurityAudit } = require('../lib/session-helper')
 
-const VALID_ROLES = new Set(['admin', 'teacher', 'staff', 'parent', 'student'])
+const VALID_ROLES = new Set(['admin', 'control_estudio', 'coordinator', 'teacher', 'staff', 'parent', 'student'])
 
 class SecurityPoliciesService {
   constructor(app) {
@@ -17,7 +17,7 @@ class SecurityPoliciesService {
   async find() {
     const policies = await this.db('school.role_security_policies')
       .select('*')
-      .orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'teacher' THEN 2 WHEN 'staff' THEN 3 WHEN 'parent' THEN 4 ELSE 5 END")
+      .orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'control_estudio' THEN 2 WHEN 'coordinator' THEN 3 WHEN 'teacher' THEN 4 WHEN 'staff' THEN 5 WHEN 'parent' THEN 6 ELSE 7 END")
 
     return {
       policies,

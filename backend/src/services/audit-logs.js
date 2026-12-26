@@ -1,4 +1,4 @@
-const { authenticateHook, restrictToRoles } = require('../hooks/auth')
+const { authenticateHook, restrictToAdmin } = require('../hooks/auth')
 
 class AuditLogsService {
   constructor(app) {
@@ -45,7 +45,7 @@ module.exports = function (app) {
   app.use('audit-logs', new AuditLogsService(app))
   app.service('audit-logs').hooks({
     before: {
-      all: [authenticateHook, restrictToRoles('admin', 'control_estudio', 'coordinator')]
+      all: [authenticateHook, restrictToAdmin]
     }
   })
 }

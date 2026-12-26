@@ -49,10 +49,10 @@ module.exports = function querySanitizer(req, res, next) {
   if (req.query && typeof req.query === 'object') {
     req.query = sanitizeObject(req.query)
 
-    // Normalizar paginación segura
+    // Normalizar paginación segura (soporta matrícula completa hasta 500 registros por página)
     if (req.query.$limit !== undefined) {
       const parsed = parseInt(req.query.$limit, 10)
-      req.query.$limit = isNaN(parsed) ? 10 : Math.min(Math.max(1, parsed), 100)
+      req.query.$limit = isNaN(parsed) ? 10 : Math.min(Math.max(1, parsed), 500)
     }
 
     if (req.query.$skip !== undefined) {

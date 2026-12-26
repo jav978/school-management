@@ -14,7 +14,7 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-3 w-full sm:w-auto">
+      <div v-if="canManageStudents" class="flex items-center gap-3 w-full sm:w-auto">
         <!-- Printable Enrollment Sheet Button -->
         <button 
           @click="navigateTo('/students/enrollment-form')" 
@@ -940,8 +940,10 @@
 <script setup>
 import { ref, computed, reactive, onMounted } from 'vue'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const toast = useToast()
+const authStore = useAuthStore()
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase || 'http://localhost:3031'
 
@@ -964,9 +966,10 @@ const drawerTabs = [
 ]
 
 const availableGrades = [
-  '1er grado', '2do grado', '3er grado', 
-  '4to grado', '5to grado', '6to grado',
-  '1er año', '2do año', '3er año', '4to año', '5to año'
+  'Educación Inicial',
+  '1er Grado', '2do Grado', '3er Grado',
+  '4to Grado', '5to Grado', '6to Grado',
+  '1er Año', '2do Año', '3er Año', '4to Año', '5to Año'
 ]
 
 const form = ref({
@@ -1012,6 +1015,7 @@ const resetErrors = () => {
 
 // Students State (Loaded strictly from Backend)
 const students = ref([])
+const canManageStudents = computed(() => ['admin', 'control_estudio'].includes(authStore.userRole || authStore.user?.role || ''))
 
 // Metrics computed from live DB state
 const totalStudents = computed(() => students.value.length)
@@ -1048,9 +1052,9 @@ const mapStudent = (s) => {
 
   // Parse grade/section from notes if not set
   let grade = s.grade
-  let section = s.section || 'A'
+  let section = s.section || 'U'
   if (!grade && s.notes) {
-    const match = s.notes.match(/([^|]+(?:grado|año))\s*-\s*Sección\s*([A-Za-z])/i)
+    const match = s.notes.match(/([^|]+(?:grado|año|inicial|preescolar))\s*-\s*Sección\s*([A-Za-z])/i)
     if (match) {
       grade = match[1].trim()
       section = match[2].trim().toUpperCase()
@@ -1074,7 +1078,7 @@ const fetchStudents = async () => {
   isLoading.value = true
   try {
     const headers = getAuthHeaders()
-    const res = await $fetch(`${apiBase}/students?$limit=100`, { headers })
+    const res = await $fetch(`${apiBase}/students?$limit=500`, { headers })
     if (res && res.data) {
       students.value = res.data.map(mapStudent)
     } else if (Array.isArray(res)) {

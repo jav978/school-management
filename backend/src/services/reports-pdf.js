@@ -889,8 +889,8 @@ module.exports = function (app) {
     try {
       const user = await authenticateExpressRequest(app, req)
       if (!user) return res.status(401).json({ error: 'Sesión requerida.' })
-      if (!['admin', 'control_estudio', 'coordinator'].includes(user.role)) {
-        return res.status(403).json({ error: 'Solo Dirección, Administración o Control de Estudios puede descargar la Propuesta Comercial SaaS.' })
+      if (user.role !== 'admin') {
+        return res.status(403).json({ error: 'Solo Dirección / Superusuario puede descargar la Propuesta Comercial SaaS.' })
       }
 
       const db = app.get('knexClient')
@@ -1030,9 +1030,12 @@ module.exports = function (app) {
 
       const body = req.body || {}
       const moduleKey = String(body.module_key || 'general').toLowerCase()
-      // Enforce strict teacher zero-leak on finance/HR modules
+      // Enforce strict zero-leak on finance/HR modules
       if (user.role === 'teacher' && ['finance', 'payments', 'teachers', 'staff', 'users'].includes(moduleKey)) {
         return res.status(403).json({ error: 'No autorizado para exportar reportes financieros o de nómina.' })
+      }
+      if (['control_estudio', 'coordinator'].includes(user.role) && ['finance', 'payments', 'staff', 'users'].includes(moduleKey)) {
+        return res.status(403).json({ error: 'Los reportes financieros, de nómina y seguridad son exclusivos de la Dirección / Administración.' })
       }
 
       const db = app.get('knexClient')

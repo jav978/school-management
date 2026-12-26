@@ -31,7 +31,7 @@
           <span>Actualizar</span>
         </button>
         <NuxtLink
-          v-if="isAdminOrStaff"
+          v-if="canEnrollStudents"
           to="/students/enrollment-form"
           class="btn-primary"
         >
@@ -72,6 +72,48 @@
     <!-- 1. TEACHER DEDICATED ACADEMIC DASHBOARD (ZERO finance, ZERO HR)     -->
     <!-- =================================================================== -->
     <template v-else-if="stats && isTeacher">
+      <!-- Teacher Scope & Capability Strip -->
+      <section class="surface-card px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold">
+            <ui-icon name="teachers" size="xs" />
+            <span>{{ teacherScopeSummary }}</span>
+          </span>
+          <span
+            v-if="teacherCaps.homeroom_class"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 font-medium"
+          >
+            <ui-icon name="shield" size="xs" />
+            <span>Profesor Guía · {{ teacherCaps.homeroom_class.name }}</span>
+          </span>
+          <span
+            v-if="teacherCaps.teaches_basic_or_inicial"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium"
+          >
+            <span>Básica / Inicial (Boletas Especialistas)</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <NuxtLink to="/schedules" class="btn-secondary py-1.5 px-3 text-xs">
+            <ui-icon name="schedules" size="xs" />
+            <span>Mi horario</span>
+          </NuxtLink>
+          <NuxtLink v-if="teacherCaps.can_access_supplies" to="/supplies" class="btn-secondary py-1.5 px-3 text-xs">
+            <ui-icon name="supplies" size="xs" />
+            <span>Útiles</span>
+          </NuxtLink>
+          <NuxtLink v-if="teacherCaps.can_access_behavior" to="/behavior" class="btn-secondary py-1.5 px-3 text-xs">
+            <ui-icon name="behavior" size="xs" />
+            <span>Convivencia</span>
+          </NuxtLink>
+          <NuxtLink v-if="teacherCaps.can_access_specialist_boletas" to="/specialist-boletas" class="btn-secondary py-1.5 px-3 text-xs">
+            <ui-icon name="paperclip" size="xs" />
+            <span>Boletas Esp.</span>
+          </NuxtLink>
+        </div>
+      </section>
+
       <section aria-label="Indicadores docentes" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <NuxtLink to="/subjects" class="surface-card glass-card-hover p-5 block">
           <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
@@ -360,14 +402,19 @@
 
         <NuxtLink to="/teachers" class="surface-card glass-card-hover p-5 block">
           <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span class="text-sm font-medium">Docentes y personal</span>
+            <span class="text-sm font-medium">{{ canSeeFinance ? 'Docentes y personal' : 'Planta docente y materias' }}</span>
             <ui-icon name="teachers" size="md" />
           </div>
           <p class="mt-2.5 text-3xl font-semibold font-display text-slate-900 dark:text-slate-50 tabular-nums">
-            {{ stats.kpis.teachers_total + stats.kpis.staff_total }}
+            {{ canSeeFinance ? (stats.kpis.teachers_total + (stats.kpis.staff_total || 0)) : stats.kpis.teachers_total }}
           </p>
           <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {{ stats.kpis.teachers_total }} docentes · {{ stats.kpis.staff_total }} administrativos · {{ stats.kpis.subjects_total }} materias
+            <template v-if="canSeeFinance">
+              {{ stats.kpis.teachers_total }} docentes · {{ stats.kpis.staff_total || 0 }} administrativos · {{ stats.kpis.subjects_total }} materias
+            </template>
+            <template v-else>
+              {{ stats.kpis.subjects_total }} materias activas · {{ stats.kpis.rooms_total }} aulas
+            </template>
           </p>
         </NuxtLink>
 
@@ -384,7 +431,7 @@
           </p>
         </NuxtLink>
 
-        <NuxtLink to="/finance" class="surface-card glass-card-hover p-5 block">
+        <NuxtLink v-if="canSeeFinance" to="/finance" class="surface-card glass-card-hover p-5 block">
           <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
             <span class="text-sm font-medium">Recaudación verificada</span>
             <ui-icon name="finance" size="md" />
@@ -396,10 +443,23 @@
             {{ stats.kpis.verified_payments_count }} pagos confirmados · ${{ formatMoney(stats.kpis.pending_revenue_usd) }} pendientes
           </p>
         </NuxtLink>
+
+        <NuxtLink v-else to="/schedules" class="surface-card glass-card-hover p-5 block">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-sm font-medium">Control de Horarios</span>
+            <ui-icon name="schedules" size="md" />
+          </div>
+          <p class="mt-2.5 text-3xl font-semibold font-display text-slate-900 dark:text-slate-50 tabular-nums">
+            {{ stats.kpis.classes_total }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            Secciones configuradas · {{ stats.kpis.subjects_total }} cátedras oficiales
+          </p>
+        </NuxtLink>
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-8 flex flex-col gap-3">
+        <div v-if="canSeeFinance" class="lg:col-span-8 flex flex-col gap-3">
           <ui-chart
             title="Flujo mensual de recaudación (USD)"
             subtitle="Montos reales registrados en PostgreSQL por mes de pago"
@@ -417,6 +477,65 @@
             </NuxtLink>
           </div>
         </div>
+
+        <section v-else class="lg:col-span-8 surface-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
+                Accesos operativos de Control de Estudios
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Gestión de matrícula activa (419 estudiantes), horarios sin colisiones, materias y emisión oficial PDF
+              </p>
+            </div>
+            <NuxtLink to="/reports" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+              <span>Reportes PDF</span>
+              <ui-icon name="arrowRight" size="xs" />
+            </NuxtLink>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <NuxtLink to="/schedules" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+              <div class="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold text-sm">
+                <ui-icon name="schedules" size="sm" />
+                <span>Asignación de Horarios</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Carga de bloques 45 min, validación de colisiones y rotación G1/G2
+              </p>
+            </NuxtLink>
+
+            <NuxtLink to="/subjects" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+              <div class="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold text-sm">
+                <ui-icon name="subjects" size="sm" />
+                <span>Materias y Cátedras</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Asignación de asignaturas por grado, sección y docente especialista
+              </p>
+            </NuxtLink>
+
+            <NuxtLink to="/students" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+              <div class="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold text-sm">
+                <ui-icon name="students" size="sm" />
+                <span>Nómina Activa 2026–2027</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Consulta, actualización de expedientes y directorio de representantes
+              </p>
+            </NuxtLink>
+
+            <NuxtLink to="/boletas" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+              <div class="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold text-sm">
+                <ui-icon name="boletas" size="sm" />
+                <span>Boletas y Certificados QR</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Emisión oficial con membrete MPPE y código QR verificable
+              </p>
+            </NuxtLink>
+          </div>
+        </section>
 
         <section class="lg:col-span-4 surface-card p-5 space-y-5">
           <div>
@@ -648,12 +767,26 @@ const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || '')
 const isTeacher = computed(() => currentRole.value === 'teacher')
 const isAdminOrStaff = computed(() => ['admin', 'coordinator', 'control_estudio', 'staff'].includes(currentRole.value))
+const canSeeFinance = computed(() => ['admin', 'staff'].includes(currentRole.value))
+const canEnrollStudents = computed(() => ['admin', 'control_estudio'].includes(currentRole.value))
 const isStudentOrParent = computed(() => ['student', 'parent'].includes(currentRole.value))
+const teacherCaps = computed<Record<string, any>>(() => stats.value?.teacher_summary?.capabilities || authStore.user?.capabilities || {})
+const teacherScopeSummary = computed(() => {
+  const c = teacherCaps.value
+  if (c.is_homeroom_teacher && c.teaches_basic_or_inicial && c.teaches_media) return 'Docente Especialista (Básica y Media) + Profesor Guía'
+  if (c.is_classroom_teacher) return 'Docente de Aula / Planta'
+  if (c.is_homeroom_teacher) return 'Docente + Profesor Guía'
+  if (c.teaches_basic_or_inicial && c.teaches_media) return 'Docente Especialista (Básica y Media)'
+  if (c.teaches_basic_or_inicial) return 'Docente Especialista (Inicial / Primaria)'
+  return 'Docente de Educación Media General'
+})
 
 const pageTitle = computed(() => {
   if (currentRole.value === 'parent') return 'Portal de Representantes'
   if (currentRole.value === 'student') return 'Portal Estudiantil'
   if (currentRole.value === 'teacher') return 'Panel Docente'
+  if (currentRole.value === 'control_estudio') return 'Panel de Control de Estudios'
+  if (currentRole.value === 'coordinator') return 'Panel de Coordinación Académica'
   return 'Panel Institucional'
 })
 

@@ -1134,7 +1134,7 @@ const promptResetPassword = async (parent, event) => {
 const fetchParents = async () => {
   isLoading.value = true
   try {
-    const res = await api.get('parents?$limit=100')
+    const res = await api.get('parents?$limit=500')
     parents.value = res.data || res || []
   } catch (error) {
     console.warn('Error fetching parents:', error)
@@ -1146,7 +1146,7 @@ const fetchParents = async () => {
 
 const fetchStudents = async () => {
   try {
-    const res = await api.get('students?$limit=100')
+    const res = await api.get('students?$limit=500')
     studentsList.value = res.data || res || []
   } catch (e) {
     console.error('Error fetching students:', e)

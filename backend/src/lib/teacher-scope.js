@@ -89,9 +89,97 @@ function suggestMppeLiteralFromQualitative(code) {
   return 'C'
 }
 
+async function getTeacherCapabilities(dbInstance, user) {
+  const db = dbInstance || defaultDb
+  const empty = {
+    teacher_id: null,
+    teacher_type: 'specialist',
+    is_homeroom_teacher: false,
+    homeroom_class: null,
+    is_classroom_teacher: false,
+    teaches_basic_or_inicial: false,
+    teaches_media: false,
+    can_access_supplies: false,
+    can_access_behavior: false,
+    can_access_specialist_boletas: false,
+    assigned_class_ids: [],
+    assigned_grade_levels: []
+  }
+
+  if (!user || user.role !== 'teacher' || !db) return empty
+
+  const teacherId = await resolveTeacherId(db, user)
+  if (!teacherId) return empty
+
+  const [teacherRow, homeroomClass, assignedCs, scheduleRows] = await Promise.all([
+    db('school.teachers').where({ id: teacherId, is_deleted: false }).first(),
+    db('school.classes as c')
+      .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
+      .where({ 'c.homeroom_teacher_id': teacherId, 'c.is_deleted': false })
+      .select('c.id', 'c.name', 'c.section', 'c.grade_id', 'g.name as grade_name', 'g.education_level')
+      .first(),
+    getTeacherClassSubjects(db, teacherId),
+    db('school.schedules as s')
+      .leftJoin('school.classes as c', 'c.id', 's.class_id')
+      .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
+      .where({ 's.teacher_id': teacherId, 's.is_deleted': false })
+      .select('s.class_id', 's.education_level', 'g.education_level as grade_education_level')
+  ])
+
+  const teacherType = String(teacherRow?.teacher_type || 'specialist').toLowerCase()
+  const isHomeroomTeacher = Boolean(homeroomClass)
+  const isHomeroomBasic = Boolean(homeroomClass && ['inicial', 'primaria'].includes(homeroomClass.education_level))
+  const isClassroomTeacher = teacherType === 'classroom' || isHomeroomBasic
+
+  const classIdSet = new Set()
+  const levelSet = new Set()
+
+  if (homeroomClass?.id) classIdSet.add(Number(homeroomClass.id))
+  if (homeroomClass?.education_level) levelSet.add(homeroomClass.education_level)
+
+  for (const cs of assignedCs) {
+    if (cs.class_id) classIdSet.add(Number(cs.class_id))
+    if (cs.education_level) levelSet.add(cs.education_level)
+  }
+
+  for (const sr of scheduleRows) {
+    if (sr.class_id) classIdSet.add(Number(sr.class_id))
+    const lvl = sr.grade_education_level || sr.education_level
+    if (lvl) levelSet.add(lvl)
+  }
+
+  const assignedGradeLevels = Array.from(levelSet)
+  const teachesBasicOrInicial = assignedGradeLevels.includes('inicial') || assignedGradeLevels.includes('primaria')
+  const teachesMedia = assignedGradeLevels.includes('media_general')
+
+  // Granular institutional rules:
+  // 1) Útiles Escolares -> ONLY Profesor Guía (homeroom) & Profesor de Aula/Planta (classroom), NEVER pure specialists
+  // 2) Convivencia Escolar -> Profesor Guía & Profesor de Aula/Planta (scoped to their students)
+  // 3) Boletas de Especialistas -> ONLY teachers who impart classes in Inicial/Primaria (Preescolar–6to Grado)
+  const canAccessSupplies = isHomeroomTeacher || isClassroomTeacher
+  const canAccessBehavior = isHomeroomTeacher || isClassroomTeacher
+  const canAccessSpecialistBoletas = teachesBasicOrInicial
+
+  return {
+    teacher_id: teacherId,
+    teacher_type: teacherType,
+    is_homeroom_teacher: isHomeroomTeacher,
+    homeroom_class: homeroomClass || null,
+    is_classroom_teacher: isClassroomTeacher,
+    teaches_basic_or_inicial: teachesBasicOrInicial,
+    teaches_media: teachesMedia,
+    can_access_supplies: canAccessSupplies,
+    can_access_behavior: canAccessBehavior,
+    can_access_specialist_boletas: canAccessSpecialistBoletas,
+    assigned_class_ids: Array.from(classIdSet),
+    assigned_grade_levels: assignedGradeLevels
+  }
+}
+
 module.exports = {
   resolveTeacherId,
   getTeacherClassSubjects,
+  getTeacherCapabilities,
   computeQuantitativeMppeLetter,
   normalizeQualitativeCode,
   qualitativeCodeToPoints,

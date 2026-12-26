@@ -10,7 +10,7 @@ const {
   writeSecurityAudit
 } = require('../lib/session-helper')
 
-const VALID_ROLES = new Set(['admin', 'teacher', 'student', 'parent', 'staff'])
+const VALID_ROLES = new Set(['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent', 'staff'])
 const VALID_STATUSES = new Set(['active', 'inactive', 'suspended', 'pending', 'graduated'])
 const VALID_PROVIDERS = new Set(['local', 'google', 'both'])
 
@@ -144,7 +144,9 @@ const sanitizeUserData = (context) => {
     const roleLower = String(rawRole).toLowerCase().trim()
     if (VALID_ROLES.has(roleLower)) {
       data.role = roleLower
-    } else if (roleLower === 'administrative' || roleLower === 'academic_control' || roleLower === 'control_estudio') {
+    } else if (roleLower === 'academic_control') {
+      data.role = 'control_estudio'
+    } else if (roleLower === 'administrative') {
       data.role = 'staff'
       data.preferences = { ...(data.preferences || {}), sub_role: roleLower }
     } else {
@@ -193,6 +195,10 @@ const sanitizeUserData = (context) => {
     }
     if (data.must_change_password === undefined) {
       data.must_change_password = true
+    }
+    if (data.two_factor_required === undefined && data.role !== 'admin') {
+      data.two_factor_required = true
+      data.two_factor_method = data.two_factor_method || 'telegram'
     }
   }
 
