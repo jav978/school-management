@@ -2,50 +2,339 @@
 @import "@nuxt/ui";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Hanken Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* U.E. Colegio "Santa Luisa" — Institutional Academic Palette */
-  --color-brand-primary: #1e3a8a;
-  --color-brand-primary-hover: #1d4ed8;
-  --color-brand-secondary: #0284c7;
-  --color-brand-gold: #d97706;
+  /* Dynamic Brand Tokens mapped to active Theme Preset */
+  --color-brand-primary: var(--primary, #ff4500);
+  --color-brand-primary-hover: var(--primary-hover, #e63e00);
+  --color-brand-secondary: var(--bg-alt, #181818);
+  --color-brand-gold: var(--warning, #f59e0b);
   --color-brand-gold-light: #f59e0b;
-  --color-brand-accent: #d97706;
-  --color-brand-emerald: #059669;
-  --color-brand-red: #dc2626;
-  --color-brand-gray: #e2e8f0;
-  --color-brand-dark: #0f172a;
-  --color-brand-night: #0b1120;
-  --color-brand-surface: #111827;
-  --color-brand-purple: #1e3a8a;
+  --color-brand-accent: var(--primary, #ff4500);
+  --color-brand-emerald: var(--success, #22c55e);
+  --color-brand-red: var(--danger, #ef4444);
+  --color-brand-gray: var(--border-color, #2d2d2d);
+  --color-brand-dark: var(--bg-alt, #181818);
+  --color-brand-night: var(--bg-main, #131313);
+  --color-brand-surface: var(--bg-surface, #1c1b1b);
+  --color-brand-purple: var(--primary, #ff4500);
 }
 
+/* ============================================================================
+   SISTEMA DE DISEÑO MULTI-TEMA (3 PALETAS × MODO OSCURO & MODO CLARO)
+   Compatible con LightningCSS, Tailwind v4 y 3 Capas de Fondo/Máscara
+   ============================================================================ */
+
+/* Base typography tokens */
 :root {
-  color-scheme: light dark;
-  --surface-canvas: #f8fafc;
-  --surface-panel: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --border-hairline: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-primary: #1e3a8a;
-  --accent-gold: #b45309;
+  --font-main: "Inter", system-ui, -apple-system, sans-serif;
+  --font-heading: "Hanken Grotesk", var(--font-main);
+  --font-mono: "JetBrains Mono", monospace;
 }
 
+/* ----------------------------------------------------------------------------
+   PRESET 1: CARBÓN NARANJA (Ember — Tema Técnico Base de la Propuesta MD)
+   ---------------------------------------------------------------------------- */
+:root,
 html.dark,
-[data-theme="dark"] {
+html[data-theme="dark"],
+html[data-preset="ember"].dark,
+html[data-preset="ember"][data-theme="dark"] {
+  --lightningcss-light: ;
+  --lightningcss-dark: initial;
   color-scheme: dark;
-  --surface-canvas: #0b1120;
-  --surface-panel: #111827;
-  --surface-subtle: #1e293b;
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
+
+  --bg-main: #131313;
+  --bg-alt: #181818;
+  --bg-surface: #1c1b1b;
+  --bg-surface-hover: #252424;
+  --bg-surface-light: #2a2a2a;
+  --bg-elevated: #1e1e1e;
+  --bg-input: #1a1a1a;
+
+  --primary: #ff4500;
+  --primary-hover: #e63e00;
+  --primary-glow: #ff450040;
+  --primary-soft: #ff45001f;
+
+  --text-main: #e5e2e1;
+  --text-muted: #9ca3af;
+  --text-heading: #ffffff;
+  --text-inverse: #131313;
+
+  --border-color: #2d2d2d;
+  --border-hover: #404040;
+
+  --success: #22c55e;
+  --success-glow: #22c55e4d;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --info: #ff4500;
+
+  --bg-grid-line: rgba(255, 255, 255, 0.035);
+  --bg-dot-color: rgba(255, 255, 255, 0.06);
+  --bg-arc-opacity: 0.18;
+  --grid-size: 36px;
+
+  /* Semantic aliases for full app compatibility */
+  --surface-canvas: var(--bg-main);
+  --surface-panel: var(--bg-surface);
+  --surface-subtle: var(--bg-alt);
+  --border-hairline: var(--border-color);
+  --text-primary: var(--text-main);
+  --text-secondary: var(--text-muted);
+  --accent-primary: var(--primary);
+  --accent-gold: var(--warning);
+  --brand-primary: var(--primary);
+  --card-shadow: none;
+}
+
+html.light,
+html[data-theme="light"],
+html[data-preset="ember"].light,
+html[data-preset="ember"][data-theme="light"] {
+  --lightningcss-light: initial;
+  --lightningcss-dark: ;
+  color-scheme: light;
+
+  --bg-main: #f6f5f4;
+  --bg-alt: #efeeec;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f2f1ef;
+  --bg-surface-light: #e8e6e3;
+  --bg-elevated: #ffffff;
+  --bg-input: #ffffff;
+
+  --primary: #ff4500;
+  --primary-hover: #d93a00;
+  --primary-glow: #ff450030;
+  --primary-soft: #ff450014;
+
+  --text-main: #262524;
+  --text-muted: #6b7280;
+  --text-heading: #131313;
+  --text-inverse: #ffffff;
+
+  --border-color: #e2e0dd;
+  --border-hover: #c9c5c0;
+
+  --success: #16a34a;
+  --success-glow: #16a34a33;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --info: #e63e00;
+
+  --bg-grid-line: rgba(19, 19, 19, 0.05);
+  --bg-dot-color: rgba(19, 19, 19, 0.08);
+  --bg-arc-opacity: 0.14;
+  --grid-size: 36px;
+
+  --surface-canvas: var(--bg-main);
+  --surface-panel: var(--bg-surface);
+  --surface-subtle: var(--bg-alt);
+  --border-hairline: var(--border-color);
+  --text-primary: var(--text-main);
+  --text-secondary: var(--text-muted);
+  --accent-primary: var(--primary);
+  --accent-gold: var(--warning);
+  --brand-primary: var(--primary);
+  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+/* ----------------------------------------------------------------------------
+   PRESET 2: ACADÉMICO CLÁSICO (Academic — Azul Institucional Santa Luisa)
+   ---------------------------------------------------------------------------- */
+html[data-preset="academic"].dark,
+html[data-preset="academic"][data-theme="dark"] {
+  --bg-main: #0b1120;
+  --bg-alt: #0f172a;
+  --bg-surface: #111827;
+  --bg-surface-hover: #1e293b;
+  --bg-surface-light: #1e293b;
+  --bg-elevated: #172033;
+  --bg-input: #0f172a;
+
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --primary-glow: #3b82f640;
+  --primary-soft: #3b82f61f;
+
+  --text-main: #e2e8f0;
   --text-muted: #94a3b8;
-  --accent-primary: #3b82f6;
-  --accent-gold: #f59e0b;
+  --text-heading: #f8fafc;
+  --text-inverse: #0b1120;
+
+  --border-color: #1e293b;
+  --border-hover: #334155;
+
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --info: #60a5fa;
+
+  --bg-grid-line: rgba(148, 163, 184, 0.05);
+  --bg-dot-color: rgba(148, 163, 184, 0.08);
+  --bg-arc-opacity: 0.2;
+}
+
+html[data-preset="academic"].light,
+html[data-preset="academic"][data-theme="light"] {
+  --bg-main: #f8fafc;
+  --bg-alt: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f1f5f9;
+  --bg-surface-light: #e2e8f0;
+  --bg-elevated: #ffffff;
+  --bg-input: #ffffff;
+
+  --primary: #1e3a8a;
+  --primary-hover: #1d4ed8;
+  --primary-glow: #1e3a8a30;
+  --primary-soft: #1e3a8a14;
+
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --text-heading: #0f172a;
+  --text-inverse: #ffffff;
+
+  --border-color: #e2e8f0;
+  --border-hover: #cbd5e1;
+
+  --success: #059669;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --info: #1d4ed8;
+
+  --bg-grid-line: rgba(30, 58, 138, 0.045);
+  --bg-dot-color: rgba(30, 58, 138, 0.075);
+  --bg-arc-opacity: 0.14;
+}
+
+/* ----------------------------------------------------------------------------
+   PRESET 3: OBSIDIANA ESMERALDA (Obsidian — Alta Dirección Ejecutiva)
+   ---------------------------------------------------------------------------- */
+html[data-preset="obsidian"].dark,
+html[data-preset="obsidian"][data-theme="dark"] {
+  --bg-main: #090d0b;
+  --bg-alt: #0e1411;
+  --bg-surface: #121a16;
+  --bg-surface-hover: #19241f;
+  --bg-surface-light: #1f2d26;
+  --bg-elevated: #16201b;
+  --bg-input: #0f1613;
+
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --primary-glow: #10b9813d;
+  --primary-soft: #10b9811c;
+
+  --text-main: #e4ece7;
+  --text-muted: #8fa398;
+  --text-heading: #f8fbf9;
+  --text-inverse: #090d0b;
+
+  --border-color: #223029;
+  --border-hover: #33483d;
+
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #d4af37;
+  --info: #34d399;
+
+  --bg-grid-line: rgba(16, 185, 129, 0.045);
+  --bg-dot-color: rgba(228, 236, 231, 0.065);
+  --bg-arc-opacity: 0.2;
+}
+
+html[data-preset="obsidian"].light,
+html[data-preset="obsidian"][data-theme="light"] {
+  --bg-main: #f4f7f5;
+  --bg-alt: #ebf1ed;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #eef4f0;
+  --bg-surface-light: #e2ebe5;
+  --bg-elevated: #ffffff;
+  --bg-input: #ffffff;
+
+  --primary: #047857;
+  --primary-hover: #065f46;
+  --primary-glow: #0478572e;
+  --primary-soft: #04785714;
+
+  --text-main: #18231d;
+  --text-muted: #5b6e64;
+  --text-heading: #0c1410;
+  --text-inverse: #ffffff;
+
+  --border-color: #dce5df;
+  --border-hover: #bfd0c5;
+
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #b45309;
+  --info: #047857;
+
+  --bg-grid-line: rgba(4, 120, 87, 0.045);
+  --bg-dot-color: rgba(24, 35, 29, 0.075);
+  --bg-arc-opacity: 0.14;
+}
+
+/* Dense technical grid variant (data-bg="technical_dots") */
+html[data-bg="technical_dots"].dark {
+  --grid-size: 18px;
+  --bg-grid-line: rgba(255, 255, 255, 0.025);
+  --bg-dot-color: rgba(255, 255, 255, 0.045);
+}
+
+html[data-bg="technical_dots"].light {
+  --grid-size: 18px;
+  --bg-grid-line: rgba(19, 19, 19, 0.04);
+  --bg-dot-color: rgba(19, 19, 19, 0.065);
+}
+
+/* ============================================================================
+   CAPAS DE FONDO GEOMÉTRICO (Cuadrícula, Puntos y Arcos SVG — 3 Modos)
+   ============================================================================ */
+.app-canvas {
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--bg-main);
+  isolation: isolate;
+}
+
+.app-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(var(--bg-dot-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+  transition: opacity 200ms ease;
+}
+
+.app-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 48%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 48%, #000 35%, transparent 100%);
+}
+
+.app-geometry {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.app-content {
+  position: relative;
+  z-index: 1;
 }
 
 @layer base {
@@ -57,36 +346,38 @@ html.dark,
   }
 
   body {
-    @apply antialiased font-sans;
-    background-color: var(--surface-canvas);
-    color: var(--text-primary);
+    @apply antialiased;
+    font-family: var(--font-main);
+    background-color: var(--bg-main);
+    color: var(--text-main);
     max-width: 100%;
     overflow-x: clip;
-    transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1), color 180ms cubic-bezier(0.2, 0, 0, 1);
   }
 
-  /* Browser surface theming */
   ::selection {
-    background-color: rgba(30, 58, 138, 0.18);
-    color: inherit;
-  }
-
-  html.dark ::selection {
-    background-color: rgba(59, 130, 246, 0.32);
-    color: #f8fafc;
+    background-color: var(--primary-soft);
+    color: var(--text-heading);
   }
 
   input, textarea, select {
-    caret-color: var(--accent-primary);
+    caret-color: var(--primary);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-primary);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display font-semibold tracking-tight text-slate-900 dark:text-slate-50;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-heading);
+  }
+
+  code, pre, kbd, .font-mono {
+    font-family: var(--font-mono);
   }
 
   table {
@@ -94,51 +385,121 @@ html.dark,
   }
 }
 
+/* Harmonize legacy hardcoded dark panels inside Ember & Obsidian presets so NOTHING clashes */
+html[data-preset="ember"].dark .dark\:bg-\[\#111827\],
+html[data-preset="obsidian"].dark .dark\:bg-\[\#111827\],
+html[data-preset="ember"].dark .dark\:bg-slate-900,
+html[data-preset="obsidian"].dark .dark\:bg-slate-900 {
+  background-color: var(--bg-surface) !important;
+}
+
+html[data-preset="ember"].dark .dark\:bg-\[\#0B1120\],
+html[data-preset="obsidian"].dark .dark\:bg-\[\#0B1120\],
+html[data-preset="ember"].dark .dark\:bg-slate-950,
+html[data-preset="obsidian"].dark .dark\:bg-slate-950 {
+  background-color: var(--bg-main) !important;
+}
+
+html[data-preset="ember"].dark .dark\:border-slate-800,
+html[data-preset="obsidian"].dark .dark\:border-slate-800,
+html[data-preset="ember"].dark .dark\:border-slate-700,
+html[data-preset="obsidian"].dark .dark\:border-slate-700 {
+  border-color: var(--border-color) !important;
+}
+
+html[data-preset="ember"].dark .dark\:bg-slate-800,
+html[data-preset="obsidian"].dark .dark\:bg-slate-800 {
+  background-color: var(--bg-surface-hover) !important;
+}
+
+html[data-preset="ember"].dark .dark\:hover\:bg-slate-800:hover,
+html[data-preset="obsidian"].dark .dark\:hover\:bg-slate-800:hover {
+  background-color: var(--bg-surface-hover) !important;
+}
+
 @layer components {
-  /* Clean architectural panel (replaces legacy .glass-card without decorative blur) */
+  /* Architectural surface panels with exclusive light-mode elevation */
   .glass-card,
-  .surface-card {
-    background-color: var(--surface-panel);
-    border: 1px solid var(--border-hairline);
+  .surface-card,
+  .card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 12px;
-    transition: border-color 150ms ease, background-color 150ms ease;
-  }
-
-  .glass-card-hover:hover {
-    border-color: rgba(30, 58, 138, 0.28);
-  }
-
-  html.dark .glass-card-hover:hover {
-    border-color: rgba(59, 130, 246, 0.35);
-  }
-
-  /* Unified Buttons (Dynamic White-Label Primary Color) */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 text-white px-4 py-2.5 rounded-lg font-medium text-sm active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
-    background-color: var(--brand-primary, #1e3a8a);
-  }
-  .btn-primary:hover:not(:disabled) {
-    filter: brightness(1.1);
-  }
-
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-
-  .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-lg font-medium text-sm active:scale-[0.98] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+    box-shadow: var(--card-shadow);
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
   }
 
   .card {
-    background-color: var(--surface-panel);
-    border: 1px solid var(--border-hairline);
-    border-radius: 12px;
     padding: 1.25rem;
+  }
+
+  .glass-card-hover:hover,
+  .surface-card-hover:hover {
+    border-color: var(--border-hover);
+  }
+
+  /* Primary cards / Login / Modals with top brand accent hairline */
+  .accent-card,
+  .modal-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-top: 2px solid var(--primary);
+    box-shadow: var(--card-shadow);
+  }
+
+  /* Primary & Secondary Buttons */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 text-white px-4 py-2.5 rounded-lg font-medium text-sm active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--primary);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+    box-shadow: 0 4px 14px var(--primary-glow);
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm active:scale-[0.98] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-hover);
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 text-white px-4 py-2.5 rounded-lg font-medium text-sm active:scale-[0.98] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--danger);
+  }
+  .btn-danger:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+
+  /* Accessible accent link (uses --info in light mode for crisp readability) */
+  .link-accent {
+    color: var(--info);
+    transition: opacity 150ms ease, color 150ms ease;
+  }
+  .link-accent:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
   }
 
   /* Unified Form Inputs */
   .input-field {
-    @apply w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-900/20 dark:focus:ring-blue-500/25 focus:border-blue-900 dark:focus:border-blue-500 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply w-full px-3.5 py-2.5 rounded-lg text-sm focus:outline-none transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+  }
+  .input-field::placeholder {
+    color: var(--text-muted);
+    opacity: 0.78;
+  }
+  .input-field:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
   }
 
   .tabular-nums {
@@ -155,16 +516,12 @@ html.dark,
 
   /* Consistent Table Surfaces */
   table thead tr {
-    background-color: var(--surface-subtle);
-    border-bottom: 1px solid var(--border-hairline);
+    background-color: var(--bg-alt);
+    border-bottom: 1px solid var(--border-color);
   }
 
   table tbody tr:hover {
-    background-color: rgba(15, 23, 42, 0.025);
-  }
-
-  html.dark table tbody tr:hover {
-    background-color: rgba(255, 255, 255, 0.03);
+    background-color: var(--bg-surface-hover);
   }
 
   .touch-tap-target {
@@ -182,10 +539,11 @@ html.dark,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-300/80 dark:bg-slate-700 rounded-full;
+  background-color: var(--border-hover);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-slate-400 dark:bg-slate-600;
+  background-color: var(--text-muted);
 }
 
 /* Reduced motion accessibility compliance */
@@ -219,6 +577,12 @@ html.dark,
 
 /* High-Fidelity Official MPPE Print Styles */
 @media print {
+  .app-bg-layer,
+  .app-grid,
+  .app-geometry {
+    display: none !important;
+  }
+
   *, *::before, *::after {
     box-shadow: none !important;
     text-shadow: none !important;

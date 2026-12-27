@@ -1,36 +1,43 @@
 <template>
-  <div class="min-h-[100dvh] w-full max-w-full bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col font-sans relative overflow-x-clip">
+  <div class="app-canvas min-h-[100dvh] w-full max-w-full bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col font-sans relative overflow-x-clip">
+    <!-- Decorative Geometric Canvas Layer (adapts to selected theme & mask) -->
+    <ui-app-canvas-bg />
+
     <!-- Top Progress Loader Bar (Visible while authenticating or navigating) -->
     <div
       v-if="loading"
-      class="fixed top-0 inset-x-0 z-50 h-1 bg-slate-200 dark:bg-slate-800 overflow-hidden"
+      class="fixed top-0 inset-x-0 z-50 h-1 bg-[var(--bg-alt)] overflow-hidden"
       role="progressbar"
       aria-label="Iniciando sesión"
       aria-busy="true"
     >
       <div
-        class="h-full w-1/2 animate-login-bar rounded-r-full"
-        :style="{ backgroundColor: brandPrimary }"
+        class="h-full w-1/2 animate-login-bar rounded-r-full bg-[var(--primary)]"
       />
     </div>
 
     <!-- Main Split Responsive Container -->
-    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[100dvh] w-full max-w-full">
-      <!-- Left Institutional Identity Column (Desktop — 100% White-Label Dynamic) -->
+    <div class="app-content flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[100dvh] w-full max-w-full">
+      <!-- Left Institutional Identity Column (Desktop — synced with active Theme Preset) -->
       <aside
-        class="hidden lg:flex lg:col-span-6 xl:col-span-7 text-slate-100 relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-slate-800"
-        :style="{ backgroundColor: brandSecondary }"
+        class="hidden lg:flex lg:col-span-6 xl:col-span-7 text-slate-100 relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-[var(--border-color)]"
+        :style="{ backgroundColor: leftHeroBg }"
       >
-        <!-- Subtle Architectural Grid Lines -->
+        <!-- Subtle Architectural Grid Lines + Corner Arc -->
         <div
-          class="absolute inset-0 opacity-[0.07] pointer-events-none"
-          style="background-image: linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px); background-size: 48px 48px;"
+          class="absolute inset-0 opacity-[0.06] pointer-events-none"
+          style="background-image: linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px); background-size: 36px 36px;"
           aria-hidden="true"
         />
-        <!-- Dynamic Brand Accent Hairline -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <circle cx="40" cy="110" r="280" fill="none" stroke="var(--primary)" stroke-width="1" stroke-dasharray="4 6" opacity="0.22" />
+          <circle cx="770" cy="840" r="240" fill="none" stroke="var(--primary)" stroke-width="1" opacity="0.22" />
+          <circle cx="180" cy="740" r="2.2" fill="var(--primary)" opacity="0.45" />
+          <circle cx="620" cy="210" r="2" fill="var(--primary)" opacity="0.38" />
+        </svg>
+        <!-- Dynamic Primary Accent Hairline -->
         <div
-          class="absolute top-0 inset-x-0 h-1"
-          :style="{ backgroundColor: brandAccent }"
+          class="absolute top-0 inset-x-0 h-[2px] bg-[var(--primary)]"
           aria-hidden="true"
         />
 
@@ -51,7 +58,7 @@
 
         <!-- Core Value Statement -->
         <div class="relative z-10 max-w-xl space-y-6 my-auto py-8">
-          <p class="text-xs font-medium" :style="{ color: brandAccent }">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
             {{ institution.hero_badge || 'Plataforma Académica y Administrativa' }}
           </p>
 
@@ -88,39 +95,29 @@
       </aside>
 
       <!-- Right Focused Sign-In Column (Mobile-First Zero-Overflow) -->
-      <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-4 sm:p-8 lg:p-10 bg-slate-50 dark:bg-[#0B1120] min-w-0 w-full">
-        <!-- Top Bar (Mobile Brand + Theme Toggle) -->
+      <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-4 sm:p-8 lg:p-10 bg-transparent min-w-0 w-full">
+        <!-- Top Bar (Mobile Brand + Multi-Theme & Mask Selector) -->
         <header class="w-full max-w-md mx-auto flex items-center justify-between gap-2.5 min-w-0">
           <div class="flex items-center gap-2.5 lg:invisible min-w-0 flex-1">
-            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white dark:bg-slate-800 p-1.5 border border-slate-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[var(--bg-surface)] p-1.5 border border-[var(--border-color)] flex items-center justify-center flex-shrink-0">
               <img :src="brandLogo" :alt="`Logo ${brandName}`" class="w-full h-full object-contain" />
             </div>
             <div class="min-w-0 flex-1">
-              <span class="block font-display font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
+              <span class="block font-display font-semibold text-sm text-[var(--text-heading)] truncate">
                 {{ brandName }}
               </span>
-              <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">
+              <span class="block text-xs text-[var(--text-muted)] truncate">
                 {{ institution.system_subtitle || 'Gestión Escolar' }}
               </span>
             </div>
           </div>
 
-          <button
-            type="button"
-            @click="toggleTheme"
-            data-testid="login-theme-toggle"
-            class="flex-shrink-0 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 cursor-pointer bg-white dark:bg-[#111827] transition-colors text-xs font-medium"
-            :title="themeToggleLabel"
-            :aria-label="themeToggleLabel"
-          >
-            <ui-icon :name="isDarkActive ? 'sun' : 'moon'" size="sm" />
-            <span class="hidden sm:inline">{{ isDarkActive ? 'Claro' : 'Oscuro' }}</span>
-          </button>
+          <ui-theme-switcher :show-label="true" />
         </header>
 
-        <!-- Sign-In Card with Integrated Institutional Loader Overlay -->
+        <!-- Sign-In Card with Top Primary Accent Hairline & Soft Light Elevation -->
         <main class="w-full max-w-md mx-auto my-auto py-4 sm:py-8 min-w-0">
-          <div class="relative bg-white dark:bg-[#111827] rounded-xl p-5 sm:p-8 border border-slate-200 dark:border-slate-800 overflow-hidden w-full">
+          <div class="accent-card relative rounded-xl p-5 sm:p-8 overflow-hidden w-full">
             <!-- Smooth Institutional Loader Overlay during Sign-In -->
             <Transition
               enter-active-class="transition-opacity duration-200 ease-out"
@@ -135,27 +132,26 @@
                 role="status"
                 aria-live="polite"
                 data-testid="login-loader-overlay"
-                class="absolute inset-0 z-20 bg-white/95 dark:bg-[#111827]/95 flex flex-col items-center justify-center p-6 text-center"
+                class="absolute inset-0 z-20 bg-[var(--bg-surface)]/95 flex flex-col items-center justify-center p-6 text-center"
               >
                 <div class="relative w-16 h-16 flex items-center justify-center mb-4">
-                  <span class="absolute inset-0 rounded-full border-2 border-slate-200 dark:border-slate-700" aria-hidden="true" />
+                  <span class="absolute inset-0 rounded-full border-2 border-[var(--border-color)]" aria-hidden="true" />
                   <span
-                    class="absolute inset-0 rounded-full border-2 border-t-transparent animate-spin"
-                    :style="{ borderColor: brandPrimary, borderTopColor: 'transparent' }"
+                    class="absolute inset-0 rounded-full border-2 border-[var(--primary)] border-t-transparent animate-spin"
                     aria-hidden="true"
                   />
                   <img :src="brandLogo" alt="" aria-hidden="true" class="w-9 h-9 object-contain" />
                 </div>
-                <p class="text-sm font-semibold font-display text-slate-900 dark:text-slate-50">
+                <p class="text-sm font-semibold font-display text-[var(--text-heading)]">
                   {{ loadingMessage }}
                 </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <p class="text-xs text-[var(--text-muted)] mt-1">
                   {{ loadingSubmessage }}
                 </p>
-                <div class="w-44 max-w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mt-4">
+                <div class="w-44 max-w-full h-1.5 bg-[var(--bg-alt)] rounded-full overflow-hidden mt-4">
                   <div
-                    class="h-full w-full rounded-full origin-left transition-transform duration-300 ease-out"
-                    :style="{ transform: `scaleX(${loadingProgress / 100})`, backgroundColor: brandPrimary }"
+                    class="h-full w-full rounded-full origin-left transition-transform duration-300 ease-out bg-[var(--primary)]"
+                    :style="{ transform: `scaleX(${loadingProgress / 100})` }"
                   />
                 </div>
               </div>
@@ -164,10 +160,10 @@
             <!-- Card Header -->
             <div class="flex flex-col items-center text-center mb-5 sm:mb-6">
               <img :src="brandLogo" :alt="`Logo ${brandName}`" class="w-11 h-11 sm:w-12 sm:h-12 object-contain mb-3" />
-              <h1 class="text-xl sm:text-2xl font-semibold font-display text-slate-900 dark:text-slate-50 tracking-tight">
+              <h1 class="text-xl sm:text-2xl font-semibold font-display text-[var(--text-heading)] tracking-tight">
                 Iniciar sesión
               </h1>
-              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+              <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1 leading-snug">
                 Ingresa con el correo electrónico autorizado por la Dirección
               </p>
             </div>
@@ -197,7 +193,7 @@
                   </label>
                   <NuxtLink
                     to="/auth/forgot-password"
-                    class="inline-flex items-center min-h-[36px] px-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline"
+                    class="link-accent inline-flex items-center min-h-[36px] px-1 text-xs font-medium"
                   >
                     ¿Olvidaste tu clave?
                   </NuxtLink>
@@ -286,6 +282,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useInstitution } from '~/composables/useInstitution'
+import { useThemeSystem } from '~/composables/useThemeSystem'
 import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
 definePageMeta({
@@ -294,7 +291,7 @@ definePageMeta({
 
 const authStore = useAuthStore()
 const { institution, fetchInstitution } = useInstitution()
-const colorMode = useColorMode()
+const { preset } = useThemeSystem()
 const route = useRoute()
 
 const email = ref('')
@@ -305,50 +302,21 @@ const loading = ref(false)
 const loadingMessage = ref('Verificando credenciales')
 const loadingSubmessage = ref('Conectando con el servidor institucional')
 const loadingProgress = ref(28)
-const isDarkActive = ref(false)
+
+const leftHeroBg = computed(() => {
+  if (preset.value === 'ember') return '#181818'
+  if (preset.value === 'obsidian') return '#0e1411'
+  return institution.value?.secondary_color || '#0F1E46'
+})
 
 const brandName = computed(() => institution.value?.name || 'Plataforma de Gestión Escolar')
 const brandCity = computed(() => institution.value?.city_label || 'Caracas, Venezuela')
 const brandLogo = computed(() => resolvePhotoUrl(institution.value?.logo_url) || '/logocolegio.png')
-const brandPrimary = computed(() => institution.value?.primary_color || '#1E3A8A')
-const brandSecondary = computed(() => institution.value?.secondary_color || '#0F1E46')
-const brandAccent = computed(() => institution.value?.accent_color || '#D97706')
 const footerText = computed(() => institution.value?.footer_text || `© ${new Date().getFullYear()} ${brandName.value} — ${brandCity.value}`)
 const heroHighlights = computed(() => institution.value?.hero_highlights || [])
 const emailPlaceholder = computed(() => institution.value?.email || 'usuario@institucion.edu.ve')
 
-const themeToggleLabel = computed(() =>
-  isDarkActive.value ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
-)
-
-const syncDomThemeState = () => {
-  if (typeof document === 'undefined') return
-  const html = document.documentElement
-  const domIsDark =
-    html.classList.contains('dark') ||
-    html.getAttribute('data-theme') === 'dark' ||
-    colorMode.value === 'dark'
-  isDarkActive.value = domIsDark
-}
-
-const applyThemeToDom = (next: 'light' | 'dark') => {
-  if (typeof document === 'undefined') return
-  const isDark = next === 'dark'
-  document.documentElement.classList.toggle('dark', isDark)
-  document.documentElement.classList.toggle('light', !isDark)
-  document.documentElement.setAttribute('data-theme', next)
-  document.documentElement.style.colorScheme = next
-  isDarkActive.value = isDark
-}
-
-const toggleTheme = () => {
-  const next: 'light' | 'dark' = isDarkActive.value ? 'light' : 'dark'
-  colorMode.preference = next
-  applyThemeToDom(next)
-}
-
 onMounted(() => {
-  syncDomThemeState()
   fetchInstitution()
 })
 

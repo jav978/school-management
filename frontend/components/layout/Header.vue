@@ -1,5 +1,5 @@
 <template>
-  <header class="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-sm sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800">
+  <header class="bg-[var(--bg-surface)]/92 backdrop-blur-sm sticky top-0 z-30 border-b border-[var(--border-color)]">
     <div class="max-w-[1600px] mx-auto w-full h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
       <!-- Left: Mobile menu toggle & logo -->
       <div class="flex items-center gap-2.5 lg:hidden">
@@ -159,16 +159,8 @@
           </div>
         </div>
 
-        <!-- Theme Switcher -->
-        <button
-          type="button"
-          @click="toggleTheme"
-          class="hidden sm:flex w-9 h-9 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer items-center justify-center"
-          :title="colorMode.value === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-          :aria-label="colorMode.value === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-        >
-          <ui-icon :name="colorMode.value === 'dark' ? 'sun' : 'moon'" size="sm" />
-        </button>
+        <!-- Multi-Theme & Background Mask Switcher (3 Palettes × Dark/Light × 3 Masks) -->
+        <ui-theme-switcher />
 
         <!-- System Feedback -->
         <button
@@ -197,7 +189,7 @@
             <span
               v-if="unreadMessagesCount > 0"
               data-testid="header-mail-badge"
-              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-blue-900 dark:bg-blue-500 text-white font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
+              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[var(--primary)] text-white font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
             >
               {{ unreadMessagesCount }}
             </span>

@@ -51,7 +51,7 @@ export default defineNuxtConfig({
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'description', content: 'Plataforma académica y administrativa multi-institución: matrícula, planificación, calificaciones, horarios, cobranzas y boletas PDF con verificación QR.' },
-        { name: 'theme-color', content: '#1E3A8A' },
+        { name: 'theme-color', content: '#131313' },
         { property: 'og:type', content: 'website' },
         { property: 'og:title', content: 'Plataforma de Gestión Escolar — CRM Educativo' },
         { property: 'og:description', content: 'Gestión académica, administrativa y verificación pública de documentos escolares en tiempo real.' }
@@ -60,7 +60,12 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/png', href: '/logocolegio.png' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap' }
+        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap' }
+      ],
+      script: [
+        {
+          innerHTML: `(function(){try{var m=localStorage.getItem('school-theme');if(m!=='light'&&m!=='dark')m='dark';var p=localStorage.getItem('school-theme-preset');if(p!=='ember'&&p!=='academic'&&p!=='obsidian')p='ember';var b=localStorage.getItem('school-theme-bg');if(b!=='clean'&&b!=='grid_arcs'&&b!=='technical_dots')b='grid_arcs';var d=document.documentElement;d.classList.toggle('dark',m==='dark');d.classList.toggle('light',m==='light');d.setAttribute('data-theme',m);d.setAttribute('data-preset',p);d.setAttribute('data-bg',b);d.style.colorScheme=m;}catch(e){}})();`
+        }
       ]
     }
   },

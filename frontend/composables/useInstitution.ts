@@ -73,19 +73,12 @@ function hexToRgbTriplet(hex: string, fallback = '30 58 138') {
 export function applyInstitutionThemeToDom(inst: Partial<InstitutionData>) {
   if (!import.meta.client || typeof document === 'undefined' || !inst) return
   const root = document.documentElement
-  const primary = inst.primary_color || inst.settings?.primary_color || '#1E3A8A'
-  const secondary = inst.secondary_color || inst.settings?.secondary_color || '#0F1E46'
-  const accent = inst.accent_color || inst.settings?.accent_color || '#D97706'
+  const secondary = inst.secondary_color || inst.settings?.secondary_color || '#181818'
+  const accent = inst.accent_color || inst.settings?.accent_color || '#FF4500'
 
-  root.style.setProperty('--brand-primary', primary)
+  // Keep institutional secondary/accent tokens available without clobbering the user's active Theme Preset (--primary)
   root.style.setProperty('--brand-secondary', secondary)
   root.style.setProperty('--brand-accent', accent)
-  root.style.setProperty('--color-brand-primary', primary)
-  root.style.setProperty('--color-brand-purple', primary)
-  root.style.setProperty('--color-brand-gold', accent)
-  root.style.setProperty('--accent-primary', primary)
-  root.style.setProperty('--accent-gold', accent)
-  root.style.setProperty('--brand-primary-rgb', hexToRgbTriplet(primary))
 
   // Dynamically update favicon if institution uploaded a custom logo/favicon
   const iconHref = inst.favicon_url || inst.logo_url

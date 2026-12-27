@@ -1,6 +1,7 @@
 <template>
-  <div class="min-h-[100dvh] w-full bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
-    <main class="w-full max-w-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8">
+  <div class="app-canvas min-h-[100dvh] w-full bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
+    <ui-app-canvas-bg />
+    <main class="app-content accent-card w-full max-w-lg rounded-xl p-6 sm:p-8">
       <!-- Header -->
       <div class="flex flex-col items-center text-center mb-6">
         <img

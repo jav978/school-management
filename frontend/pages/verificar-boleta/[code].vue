@@ -1,5 +1,6 @@
 <template>
-  <div class="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col justify-between">
+  <div class="app-canvas min-h-screen bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col justify-between">
+    <ui-app-canvas-bg />
     <!-- Top Bar -->
     <header class="border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">

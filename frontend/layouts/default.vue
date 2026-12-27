@@ -1,10 +1,13 @@
 <template>
-  <div class="h-screen w-screen overflow-hidden print:h-auto print:w-auto print:overflow-visible print:bg-white bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex font-sans">
+  <div class="app-canvas h-screen w-screen overflow-hidden print:h-auto print:w-auto print:overflow-visible print:bg-white bg-[var(--bg-main)] text-[var(--text-main)] flex font-sans">
+    <!-- Decorative Geometric Background Layer (3 selectable modes, Dark & Light adaptive) -->
+    <ui-app-canvas-bg />
+
     <!-- Sidebar: Fixed on desktop, slide-over drawer on mobile -->
     <div
       :class="[
         isSidebarOpen ? 'translate-x-0' : '-translate-x-full',
-        'fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] lg:static lg:translate-x-0 transition-transform duration-200 ease-out h-full flex-shrink-0 print:hidden'
+        'fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] lg:static lg:z-10 lg:translate-x-0 transition-transform duration-200 ease-out h-full flex-shrink-0 print:hidden'
       ]"
     >
       <layout-sidebar @close="isSidebarOpen = false" />
@@ -20,7 +23,7 @@
     />
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:block">
+    <div class="app-content flex-1 flex flex-col min-w-0 h-full overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:block">
       <layout-header class="print:hidden" @toggle-sidebar="isSidebarOpen = !isSidebarOpen" />
 
       <main class="flex-1 overflow-y-auto overflow-x-clip w-full max-w-full min-w-0 px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 pb-24 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
@@ -61,7 +64,7 @@
         </div>
 
         <!-- Global White-Label Institutional Footer -->
-        <footer class="mt-10 pt-5 pb-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 print:hidden flex-shrink-0">
+        <footer class="mt-10 pt-5 pb-2 border-t border-[var(--border-color)] text-xs text-[var(--text-muted)] print:hidden flex-shrink-0">
           <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <p class="truncate max-w-full">
               {{ institution.footer_text || `© ${new Date().getFullYear()} ${institution.name || 'Institución Educativa'}` }}

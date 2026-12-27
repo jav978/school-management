@@ -21,33 +21,33 @@
         <div
           :class="[
             sizeClasses[size] || sizeClasses.md,
-            'modal-panel bg-white dark:bg-[#111827] w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl relative z-10 max-h-[90vh] flex flex-col overflow-hidden'
+            'modal-panel w-full rounded-xl shadow-xl relative z-10 max-h-[90vh] flex flex-col overflow-hidden'
           ]"
         >
           <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
-            <h3 :id="titleId" class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-[var(--border-color)] flex-shrink-0">
+            <h3 :id="titleId" class="text-base font-semibold font-display text-[var(--text-heading)]">
               {{ title }}
             </h3>
             <button
               type="button"
               aria-label="Cerrar"
               @click="$emit('close')"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
             >
               <ui-icon name="x" size="sm" />
             </button>
           </div>
 
           <!-- Scrollable Body -->
-          <div class="px-6 py-5 overflow-y-auto text-sm text-slate-600 dark:text-slate-300 space-y-4">
+          <div class="px-6 py-5 overflow-y-auto text-sm text-[var(--text-main)] space-y-4">
             <slot />
           </div>
 
           <!-- Footer Actions -->
           <div
             v-if="$slots.footer"
-            class="px-6 py-3.5 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5 flex-shrink-0"
+            class="px-6 py-3.5 bg-[var(--bg-alt)] border-t border-[var(--border-color)] flex items-center justify-end gap-2.5 flex-shrink-0"
           >
             <slot name="footer" />
           </div>

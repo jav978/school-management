@@ -1,13 +1,13 @@
 <template>
   <aside
-    class="h-full w-full bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between"
+    class="h-full w-full bg-[var(--bg-surface)] text-[var(--text-main)] border-r border-[var(--border-color)] flex flex-col justify-between"
     aria-label="Navegación principal"
   >
     <div class="flex-1 flex flex-col min-h-0">
       <!-- Institutional Brand Header -->
-      <div class="px-4 h-16 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 flex-shrink-0">
+      <div class="px-4 h-16 border-b border-[var(--border-color)] flex items-center justify-between gap-2 flex-shrink-0">
         <NuxtLink to="/dashboard" class="flex items-center gap-3 min-w-0 flex-1 rounded-lg focus-visible:outline-none">
-          <div class="w-9 h-9 rounded-lg bg-slate-50 dark:bg-slate-800 p-1 flex items-center justify-center flex-shrink-0 border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="w-9 h-9 rounded-lg bg-[var(--bg-alt)] p-1 flex items-center justify-center flex-shrink-0 border border-[var(--border-color)] overflow-hidden">
             <img
               :src="resolvePhotoUrl(institution.logo_url) || '/logocolegio.png'"
               :alt="institution.name || 'Logo U.E. Santa Luisa'"
@@ -55,8 +55,8 @@
             v-for="item in section.items"
             :key="item.path"
             :to="item.path"
-            class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white transition-colors duration-150"
-            active-class="bg-blue-900/10 dark:bg-blue-500/15 !text-blue-900 dark:!text-blue-300 font-semibold"
+            class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-heading)] transition-colors duration-150"
+            active-class="!bg-[var(--primary-soft)] !text-[var(--info)] font-semibold"
           >
             <ui-icon :name="item.icon" size="md" class="opacity-80 flex-shrink-0" />
             <span class="truncate">{{ t(item.key, item.fallback) }}</span>
@@ -66,7 +66,7 @@
     </div>
 
     <!-- Clean Institutional Footer -->
-    <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 flex-shrink-0">
+    <div class="px-4 py-3 border-t border-[var(--border-color)] flex items-center justify-between text-xs text-[var(--text-muted)] flex-shrink-0">
       <span>MPPE · 2026–2027</span>
       <span class="tabular-nums font-medium">v2.2</span>
     </div>
