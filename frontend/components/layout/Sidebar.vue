@@ -190,6 +190,7 @@ const navSections: NavSection[] = [
         teacherCapability: 'can_access_specialist_boletas'
       },
       { path: '/certificates', key: 'certificates', fallback: 'Diplomas y Constancias', icon: 'certificates', roles: ['admin', 'control_estudio'] },
+      { path: '/certificaciones-emg', key: 'certificacionesEmg', fallback: 'Certif. Notas EMG (31059)', icon: 'fileText', roles: ['admin', 'control_estudio'] },
       { path: '/idcards', key: 'idcards', fallback: 'Carnets Escolares', icon: 'idcards', roles: ['admin', 'control_estudio'] },
       {
         path: '/supplies',
@@ -218,7 +219,7 @@ const navSections: NavSection[] = [
     items: [
       { path: '/users', key: 'users', fallback: 'Usuarios y 2FA', icon: 'users', roles: ['admin'] },
       { path: '/audit-logs', key: 'auditLogs', fallback: 'Auditoría', icon: 'audit', roles: ['admin'] },
-      { path: '/backups', key: 'backups', fallback: 'Respaldos', icon: 'backups', roles: ['admin'] },
+      { path: '/backups', key: 'backups', fallback: 'Respaldos y Datos', icon: 'backups', roles: ['admin', 'control_estudio'] },
       { path: '/settings', key: 'settings', fallback: 'Configuración', icon: 'settings', roles: ['admin'] },
       { path: '/documentation', key: 'documentation', fallback: 'Documentación', icon: 'documentation', roles: ['admin', 'control_estudio', 'coordinator'] }
     ]

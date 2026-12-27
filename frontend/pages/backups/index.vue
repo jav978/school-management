@@ -23,11 +23,11 @@
       <!-- Quick Action Buttons -->
       <div class="flex items-center gap-2.5 w-full sm:w-auto">
         <button 
-          v-if="activeTab === 'backups'"
+          v-if="activeTab === 'backups' && isAdmin"
           @click="handleCreateBackup" 
           :disabled="isCreatingBackup"
           type="button"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold py-2.5 px-5 rounded-2xl text-xs sm:text-sm shadow-md shadow-indigo-500/20 active:scale-[0.98] transition-all duration-200 disabled:opacity-50 cursor-pointer"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-2.5 px-5 rounded-xl text-xs sm:text-sm transition-colors disabled:opacity-50 cursor-pointer"
         >
           <svg v-if="!isCreatingBackup" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -40,7 +40,7 @@
         </button>
 
         <button 
-          v-if="activeTab === 'backups'"
+          v-if="activeTab === 'backups' && isAdmin"
           @click="showConfigCard = !showConfigCard"
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-700 dark:bg-white/10 dark:hover:bg-white/15 dark:text-slate-200 border border-slate-200 dark:border-white/10 rounded-2xl transition-all cursor-pointer shadow-xs"
@@ -159,6 +159,19 @@
       </button>
 
       <button 
+        @click="activeTab = 'exchange'"
+        type="button"
+        data-testid="tab-data-exchange"
+        :class="activeTab === 'exchange' 
+          ? 'border-blue-900 text-blue-900 dark:border-blue-400 dark:text-blue-400 font-semibold' 
+          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-medium'"
+        class="flex items-center gap-2 px-4 py-3 border-b-2 text-sm transition-colors cursor-pointer whitespace-nowrap"
+      >
+        <ui-icon name="download" size="sm" />
+        <span>Exportar / Importar (SQL · Excel · CSV)</span>
+      </button>
+
+      <button 
         @click="activeTab = 'sql-migration'"
         type="button"
         :class="activeTab === 'sql-migration' 
@@ -184,6 +197,11 @@
         <ui-icon name="fileText" size="sm" />
         <span>Migración Excel / CSV (5–20 Años)</span>
       </button>
+    </div>
+
+    <!-- TAB: EXPORTAR / IMPORTAR SQL, EXCEL Y CSV -->
+    <div v-if="activeTab === 'exchange'">
+      <backups-data-exchange-panel @imported="fetchAllData" />
     </div>
 
     <!-- ========================================================================= -->
@@ -992,8 +1010,10 @@ const authStore = useAuthStore()
 const api = useApi()
 const toast = useToast()
 
-// Tab state
-const activeTab = ref('backups')
+const isAdmin = computed(() => authStore.user?.role === 'admin')
+
+// Tab state (control_estudio lands directly on SQL/Excel/CSV exchange)
+const activeTab = ref(authStore.user?.role === 'admin' ? 'backups' : 'exchange')
 
 // Backups state
 const backups = ref([])

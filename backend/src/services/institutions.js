@@ -28,6 +28,9 @@ function _enrichInstitution(inst) {
   const officialSealUrl = settings.official_seal_url || null
   const federationLogoUrl = settings.federation_logo_url || null
   const federationName = settings.federation_name || ''
+  const municipality = settings.municipality || 'LIBERTADOR'
+  const cdceeName = settings.cdcee_name || 'LOS CARMENES'
+  const directorIdCard = settings.director_id_card || '7008993'
   const primaryColor = safeHex(settings.primary_color, '#1E3A8A')
   const secondaryColor = safeHex(settings.secondary_color, '#0F1E46')
   const accentColor = safeHex(settings.accent_color, '#D97706')
@@ -61,6 +64,9 @@ function _enrichInstitution(inst) {
     official_seal_url: officialSealUrl,
     federation_logo_url: federationLogoUrl,
     federation_name: federationName,
+    municipality,
+    cdcee_name: cdceeName,
+    director_id_card: directorIdCard,
     primary_color: primaryColor,
     secondary_color: secondaryColor,
     accent_color: accentColor,
@@ -83,6 +89,9 @@ function _enrichInstitution(inst) {
       official_seal_url: officialSealUrl,
       federation_logo_url: federationLogoUrl,
       federation_name: federationName,
+      municipality,
+      cdcee_name: cdceeName,
+      director_id_card: directorIdCard,
       primary_color: primaryColor,
       secondary_color: secondaryColor,
       accent_color: accentColor,
@@ -200,6 +209,15 @@ class InstitutionsService extends KnexService {
     }
     if (data.federation_name !== undefined) {
       mergedSettings.federation_name = String(data.federation_name || '').trim().slice(0, 140)
+    }
+    if (data.municipality !== undefined) {
+      mergedSettings.municipality = String(data.municipality || '').trim().toUpperCase().slice(0, 100)
+    }
+    if (data.cdcee_name !== undefined) {
+      mergedSettings.cdcee_name = String(data.cdcee_name || '').trim().toUpperCase().slice(0, 140)
+    }
+    if (data.director_id_card !== undefined) {
+      mergedSettings.director_id_card = String(data.director_id_card || '').trim().slice(0, 40)
     }
     if (data.signatures !== undefined) {
       mergedSettings.signatures = Array.isArray(data.signatures) ? data.signatures : mergedSettings.signatures

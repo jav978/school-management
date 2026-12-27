@@ -331,10 +331,14 @@ class PedagogicalPlansService {
     const maleCount = students.filter(s => normalizeGender(s.gender) === 'M').length
     const femaleCount = students.filter(s => normalizeGender(s.gender) === 'F').length
 
+    const isPrimaryOrInitial = cs.grading_mode === 'qualitative' || ['inicial', 'primaria'].includes(String(cs.education_level || '').toLowerCase())
     const defaultPlan = {
       id: null,
       class_subject_id: classSubjectId,
       moment,
+      plan_mode: isPrimaryOrInitial ? 'proyecto_aprendizaje' : 'media_general',
+      proyecto_numero: '1',
+      lema_institucional: 'La escuela que queremos comienza contigo: cada gesto, cada idea, cada paso cuenta',
       area_formacion: isOrientation ? 'ORIENTACIÓN Y CONVIVENCIA' : isComputing ? 'COMPUTACIÓN' : String(cs.subject_name || '').toUpperCase(),
       tema_indispensable: isOrientation
         ? 'CIUDADANÍA, PAZ, IDENTIDAD Y DERECHOS HUMANOS EN LA SOCIEDAD CONTEMPORÁNEA'
@@ -345,6 +349,15 @@ class PedagogicalPlansService {
       tema_proyecto: isOrientation
         ? 'SOMOS DEFENSORES DE VIDA: CONSTRUYENDO ESPACIOS DE PAZ Y CONVIVENCIA ESCOLAR'
         : 'SOMOS DEFENSORES DE VIDA',
+      proposito: '',
+      metas_json: [],
+      objetivo_peic: '',
+      recursos_json: [],
+      ejes_json: [],
+      competencias_json: [],
+      indicadores_json: [],
+      tecnicas_json: [],
+      instrumentos_list_json: [],
       schedule_label: schedInfo.label || '',
       use_subgroups: isComputing,
       subgroup_split_index: isComputing && students.length > 0 ? Math.ceil(students.length / 2) : null,
@@ -356,9 +369,17 @@ class PedagogicalPlansService {
     const plan = planRow
       ? {
           ...planRow,
+          plan_mode: planRow.plan_mode || (isPrimaryOrInitial ? 'proyecto_aprendizaje' : 'media_general'),
           schedule_label: planRow.schedule_label || schedInfo.label || '',
           general_scale_json: parseJson(planRow.general_scale_json, defaultPlan.general_scale_json),
-          traits_json: parseJson(planRow.traits_json, defaultPlan.traits_json)
+          traits_json: parseJson(planRow.traits_json, defaultPlan.traits_json),
+          metas_json: parseJson(planRow.metas_json, []),
+          recursos_json: parseJson(planRow.recursos_json, []),
+          ejes_json: parseJson(planRow.ejes_json, []),
+          competencias_json: parseJson(planRow.competencias_json, []),
+          indicadores_json: parseJson(planRow.indicadores_json, []),
+          tecnicas_json: parseJson(planRow.tecnicas_json, []),
+          instrumentos_list_json: parseJson(planRow.instrumentos_list_json, [])
         }
       : defaultPlan
 
@@ -468,10 +489,15 @@ class PedagogicalPlansService {
       class_subject_id: classSubjectId,
       academic_year_id: currentYear?.id || null,
       moment,
+      plan_mode: ['proyecto_aprendizaje', 'media_general'].includes(data.plan_mode) ? data.plan_mode : (cs.grading_mode === 'qualitative' ? 'proyecto_aprendizaje' : 'media_general'),
+      proyecto_numero: String(data.proyecto_numero || '1').trim().slice(0, 20),
+      lema_institucional: String(data.lema_institucional || '').trim() || null,
       area_formacion: String(data.area_formacion || cs.subject_name || '').trim().slice(0, 160),
       tema_indispensable: String(data.tema_indispensable || '').trim() || null,
       tema_generador: String(data.tema_generador || '').trim() || null,
       tema_proyecto: String(data.tema_proyecto || '').trim() || null,
+      proposito: String(data.proposito || '').trim() || null,
+      objetivo_peic: String(data.objetivo_peic || '').trim() || null,
       schedule_label: String(data.schedule_label || '').trim().slice(0, 160) || null,
       use_subgroups: Boolean(data.use_subgroups),
       subgroup_split_index: data.subgroup_split_index ? Number(data.subgroup_split_index) : null,
@@ -479,6 +505,13 @@ class PedagogicalPlansService {
       traits_json: JSON.stringify(traitsJson),
       updated_at: this.db.fn.now()
     }
+    if (Array.isArray(data.metas_json)) planPayload.metas_json = JSON.stringify(data.metas_json)
+    if (Array.isArray(data.recursos_json)) planPayload.recursos_json = JSON.stringify(data.recursos_json)
+    if (Array.isArray(data.ejes_json)) planPayload.ejes_json = JSON.stringify(data.ejes_json)
+    if (Array.isArray(data.competencias_json)) planPayload.competencias_json = JSON.stringify(data.competencias_json)
+    if (Array.isArray(data.indicadores_json)) planPayload.indicadores_json = JSON.stringify(data.indicadores_json)
+    if (Array.isArray(data.tecnicas_json)) planPayload.tecnicas_json = JSON.stringify(data.tecnicas_json)
+    if (Array.isArray(data.instrumentos_list_json)) planPayload.instrumentos_list_json = JSON.stringify(data.instrumentos_list_json)
     if (generalScale) planPayload.general_scale_json = JSON.stringify(generalScale)
 
     let planRow
@@ -744,6 +777,89 @@ async function buildPedagogicalDossierPdf({
         .text(`Verif. ${verificationCode} · Pág. ${pageCount}`, m + usableW - 140, fy, { width: 140, align: 'right', lineBreak: false })
     }
 
+    const isPrimaryPA = plan.plan_mode === 'proyecto_aprendizaje' || meta.grading_mode === 'qualitative'
+
+    // ========================================================================
+    // BLOQUE 1A (INICIAL / PRIMARIA): PORTADA PROYECTO DE APRENDIZAJE (PA) + COMPETENCIAS
+    // ========================================================================
+    if (includeCurricular && isPrimaryPA) {
+      addFormattedPage('landscape', { top: 22, bottom: 26, left: 28, right: 28 })
+      const m = doc.page.margins.left
+      const usableW = doc.page.width - m * 2
+      let y = drawTripleHeader({
+        compact: false,
+        sectionTitle: `PROYECTO DE APRENDIZAJE (PA) — NRO. ${plan.proyecto_numero || '1'}`,
+        subtitle: plan.lema_institucional ? `"${plan.lema_institucional}"` : ''
+      })
+
+      const drawPaRow = (label, value, rowH = 22) => {
+        doc.rect(m, y, 165, rowH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+        doc.rect(m + 165, y, usableW - 165, rowH).strokeColor(PALETTE.border).lineWidth(0.55).stroke()
+        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text(label, m + 7, y + 6, { width: 151 })
+        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.5).text(String(value || '—'), m + 172, y + 6, { width: usableW - 180 })
+        y += rowH
+      }
+
+      drawPaRow('Docente / Área:', `${meta.teacher_name || 'Docente'}   |   Área: ${areaTitle}   |   Horario: ${plan.schedule_label || '—'}`, 20)
+      drawPaRow('Grado / Sección / Lapso:', `${gradeTitle}   |   Duración: ${weeks.length || 13} Semanas   |   ${momentLabel} (${yearLabel})`, 20)
+      drawPaRow('Título del Proyecto:', plan.tema_proyecto || '—', 22)
+      drawPaRow('Propósito:', plan.proposito || '—', 24)
+
+      const metas = Array.isArray(plan.metas_json) ? plan.metas_json : []
+      const metasTxt = metas.length ? metas.map(mt => `• ${mt}`).join('\n') : '—'
+      const metasH = Math.min(185, Math.max(46, doc.font('Helvetica').fontSize(7.2).heightOfString(metasTxt, { width: usableW - 180, lineGap: 1.4 }) + 12))
+      doc.rect(m, y, 165, metasH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+      doc.rect(m + 165, y, usableW - 165, metasH).strokeColor(PALETTE.border).lineWidth(0.55).stroke()
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text('Metas de Aprendizaje:\n(El estudiante será capaz de)', m + 7, y + 7, { width: 151 })
+      doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.1).text(metasTxt, m + 172, y + 6, { width: usableW - 180, lineGap: 1.4 })
+      y += metasH
+
+      drawPaRow('Objetivo del PEIC:', plan.objetivo_peic || '—', 28)
+      const ejesStr = (Array.isArray(plan.ejes_json) ? plan.ejes_json : []).join(' · ')
+      const recStr = (Array.isArray(plan.recursos_json) ? plan.recursos_json : []).join(', ')
+      if (ejesStr || recStr) {
+        drawPaRow('Ejes y Recursos:', `Ejes: ${ejesStr || '—'}   |   Recursos: ${recStr || '—'}`, 26)
+      }
+      drawPageFooter()
+
+      // Page 2 of PA: Matriz Competencias, Indicadores, Técnicas e Instrumentos (C / P / I)
+      const comps = Array.isArray(plan.competencias_json) ? plan.competencias_json : []
+      const inds = Array.isArray(plan.indicadores_json) ? plan.indicadores_json : []
+      const tecs = Array.isArray(plan.tecnicas_json) ? plan.tecnicas_json : []
+      const instrs = Array.isArray(plan.instrumentos_list_json) ? plan.instrumentos_list_json : []
+      if (comps.length || inds.length) {
+        addFormattedPage('landscape', { top: 22, bottom: 26, left: 28, right: 28 })
+        let y2 = drawTripleHeader({
+          compact: true,
+          sectionTitle: 'MATRIZ DE COMPETENCIAS, INDICADORES, TÉCNICAS E INSTRUMENTOS (ESCALA CUALITATIVA C / P / I)'
+        })
+        const mCols = [
+          { label: 'COMPETENCIAS', w: 220, items: comps },
+          { label: 'INDICADORES DE LOGRO', w: 246, items: inds },
+          { label: 'TÉCNICAS', w: 135, items: tecs },
+          { label: 'INSTRUMENTOS', w: usableW - (220 + 246 + 135), items: instrs }
+        ]
+        doc.rect(m, y2, usableW, 20).fill(PALETTE.headerBg)
+        let mx = m
+        for (const mc of mCols) {
+          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.2).text(mc.label, mx + 5, y2 + 6, { width: mc.w - 10, align: 'center' })
+          mx += mc.w
+        }
+        y2 += 20
+        const bodyH = Math.min(360, doc.page.height - y2 - 50)
+        mx = m
+        for (const mc of mCols) {
+          doc.rect(mx, y2, mc.w, bodyH).strokeColor(PALETTE.border).lineWidth(0.55).stroke()
+          const txt = mc.items.length ? mc.items.map(it => `• ${it}`).join('\n\n') : '—'
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.4).text(txt, mx + 7, y2 + 8, { width: mc.w - 14, lineGap: 1.5 })
+          mx += mc.w
+        }
+        doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(7.2)
+          .text('ESCALA CUALITATIVA OFICIAL MPPE (INICIAL Y PRIMARIA):   C = CONSOLIDADO   ·   P = EN PROCESO   ·   I = INICIADO', m, y2 + bodyH + 10, { width: usableW, align: 'center' })
+        drawPageFooter()
+      }
+    }
+
     // ========================================================================
     // BLOQUE 1: CUADRO DE PLANIFICACIÓN CURRICULAR Y CRONOGRAMA (HORIZONTAL)
     // ========================================================================
@@ -857,9 +973,9 @@ async function buildPedagogicalDossierPdf({
     }
 
     // ========================================================================
-    // BLOQUE 2: ESCALA DE ESTIMACIÓN GENERAL + RASGOS PERSONALES (1 HOJA EXACTA)
+    // BLOQUE 2: ESCALA DE ESTIMACIÓN GENERAL + RASGOS PERSONALES (SOLO MEDIA GENERAL)
     // ========================================================================
-    if (includeGeneralScale) {
+    if (includeGeneralScale && !isPrimaryPA) {
       addFormattedPage('portrait', { top: 26, bottom: 28, left: 32, right: 32 })
       const m = doc.page.margins.left
       const usableW = doc.page.width - m * 2
@@ -1343,7 +1459,14 @@ async function buildPedagogicalDossierPdf({
         y += rowH
       }
 
-      drawSoberTotalsBar(y + 6, m, usableW, plan.use_subgroups ? `G1: #1–#${splitIdx} · G2: #${splitIdx + 1}–#${students.length}` : '')
+      drawSoberTotalsBar(
+        y + 6,
+        m,
+        usableW,
+        isPrimaryPA
+          ? `ESCALA: I = Iniciado · P = En Proceso · C = Consolidado${plan.use_subgroups ? `  |  G1: #1–#${splitIdx}` : ''}`
+          : (plan.use_subgroups ? `G1: #1–#${splitIdx} · G2: #${splitIdx + 1}–#${students.length}` : '')
+      )
       drawPageFooter()
     }
 

@@ -2,6 +2,7 @@ const fs = require('fs')
 const path = require('path')
 const zlib = require('zlib')
 const bcrypt = require('bcryptjs')
+const XLSX = require('xlsx')
 
 const os = require('os')
 const BACKUPS_DIR = (process.env.VERCEL || process.env.AMPLIFY_APP_NAME)
@@ -454,10 +455,10 @@ async function verifyAdminAuth(req, app) {
 module.exports = function (app) {
   ensureBackupDir()
 
-  // 1. GET /backups or /api/backups - List backups and stats
+  // 1. GET /backups or /api/backups - List backups and stats (read-only for admin & control_estudio)
   app.get(['/backups', '/api/backups'], async (req, res) => {
     try {
-      await verifyAdminAuth(req, app)
+      await verifyBackupOperator(req, ['admin', 'control_estudio'])
       const data = await listBackups()
       const config = getConfig()
       return res.json({ ...data, config })
@@ -480,10 +481,10 @@ module.exports = function (app) {
     }
   })
 
-  // 3. GET /backups/config or /api/backups/config - Get scheduler config
+  // 3. GET /backups/config or /api/backups/config - Get scheduler config (read-only for admin & control_estudio)
   app.get(['/backups/config', '/api/backups/config'], async (req, res) => {
     try {
-      await verifyAdminAuth(req, app)
+      await verifyBackupOperator(req, ['admin', 'control_estudio'])
       return res.json(getConfig())
     } catch (err) {
       return res.status(err.statusCode || 500).json({ error: err.message })
@@ -559,6 +560,330 @@ module.exports = function (app) {
       const result = await deleteBackup(req.params.filename)
       return res.json(result)
     } catch (err) {
+      return res.status(err.statusCode || 500).json({ error: err.message })
+    }
+  })
+
+  // =========================================================================
+  // 8. EXPORT & IMPORT ENGINE: SQL (.sql) · EXCEL (.xlsx) · CSV (.csv)
+  // =========================================================================
+  const EXPORTABLE_TABLES = [
+    'students', 'parents', 'teachers', 'subjects', 'classes', 'class_subjects',
+    'schedules', 'evaluation_plan_items', 'evaluation_instruments', 'pedagogical_plans',
+    'pedagogical_plan_weeks', 'linear_gradebook_entries', 'linear_gradebook_summaries',
+    'emg_grade_certifications', 'attendance', 'payments', 'certificates'
+  ]
+
+  async function verifyBackupOperator(req, allowedRoles = ['admin', 'control_estudio']) {
+    const token = req.query.token || (req.headers['authorization']?.startsWith('Bearer ') ? req.headers['authorization'].split(' ')[1] : null)
+    if (!token) {
+      const e = new Error('Token de autorización requerido.')
+      e.statusCode = 401
+      throw e
+    }
+    const payload = await app.service('authentication').verifyAccessToken(token)
+    const db = app.get('knexClient')
+    const user = await db('school.users').where({ id: payload.sub, is_active: true }).first()
+    if (!user || !allowedRoles.includes(user.role)) {
+      const e = new Error('No autorizado para esta operación de datos.')
+      e.statusCode = 403
+      throw e
+    }
+    return user
+  }
+
+  function sqlEscapeLiteral(val) {
+    if (val === null || val === undefined) return 'NULL'
+    if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE'
+    if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'NULL'
+    if (val instanceof Date) return `'${val.toISOString().replace(/'/g, "''")}'`
+    if (typeof val === 'object') return `'${JSON.stringify(val).replace(/'/g, "''")}'::jsonb`
+    return `'${String(val).replace(/'/g, "''")}'`
+  }
+
+  // 8a. Export SQL (.sql)
+  app.get(['/backups/export/sql', '/api/backups/export/sql'], async (req, res) => {
+    try {
+      await verifyBackupOperator(req, ['admin', 'control_estudio'])
+      const db = app.get('knexClient')
+      const requested = req.query.table ? [String(req.query.table)] : EXPORTABLE_TABLES
+      const tables = requested.filter(t => EXPORTABLE_TABLES.includes(t))
+      if (!tables.length) return res.status(400).json({ error: 'Tabla no válida para exportación SQL.' })
+
+      const lines = [
+        `-- Respaldo SQL Generado por Plataforma Escolar`,
+        `-- Fecha: ${new Date().toISOString()}`,
+        `-- Tablas: ${tables.join(', ')}`,
+        ``
+      ]
+
+      for (const tbl of tables) {
+        const exists = await db.raw(`SELECT to_regclass(?) as reg`, [`school.${tbl}`])
+        if (!exists.rows?.[0]?.reg) continue
+        const rows = await db(`school.${tbl}`).select('*')
+        lines.push(`-- === school.${tbl} (${rows.length} registros) ===`)
+        for (const r of rows) {
+          const cols = Object.keys(r)
+          const vals = cols.map(c => sqlEscapeLiteral(r[c]))
+          lines.push(`INSERT INTO school.${tbl} (${cols.map(c => `"${c}"`).join(', ')}) VALUES (${vals.join(', ')}) ON CONFLICT DO NOTHING;`)
+        }
+        lines.push('')
+      }
+
+      const stamp = new Date().toISOString().slice(0, 10)
+      const filename = req.query.table ? `export_${tables[0]}_${stamp}.sql` : `respaldo_escolar_${stamp}.sql`
+      res.setHeader('Content-Type', 'application/sql; charset=utf-8')
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
+      return res.send(lines.join('\n'))
+    } catch (err) {
+      return res.status(err.statusCode || 500).json({ error: err.message })
+    }
+  })
+
+  // 8b. Export Excel (.xlsx) — single table or multi-sheet workbook
+  app.get(['/backups/export/excel', '/api/backups/export/excel'], async (req, res) => {
+    try {
+      await verifyBackupOperator(req, ['admin', 'control_estudio'])
+      const db = app.get('knexClient')
+      const requested = req.query.table ? [String(req.query.table)] : ['students', 'parents', 'teachers', 'subjects', 'emg_grade_certifications', 'evaluation_plan_items', 'payments']
+      const tables = requested.filter(t => EXPORTABLE_TABLES.includes(t))
+      if (!tables.length) return res.status(400).json({ error: 'Tabla no válida para exportación Excel.' })
+
+      const wb = XLSX.utils.book_new()
+      for (const tbl of tables) {
+        const exists = await db.raw(`SELECT to_regclass(?) as reg`, [`school.${tbl}`])
+        if (!exists.rows?.[0]?.reg) continue
+        const rows = await db(`school.${tbl}`).select('*').limit(5000)
+        const flat = rows.map(r => {
+          const out = {}
+          for (const [k, v] of Object.entries(r)) {
+            out[k] = v instanceof Date ? v.toISOString() : (v && typeof v === 'object' ? JSON.stringify(v) : v)
+          }
+          return out
+        })
+        const ws = XLSX.utils.json_to_sheet(flat.length ? flat : [{ info: 'Sin registros' }])
+        XLSX.utils.book_append_sheet(wb, ws, tbl.slice(0, 31))
+      }
+
+      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })
+      const stamp = new Date().toISOString().slice(0, 10)
+      const filename = req.query.table ? `export_${tables[0]}_${stamp}.xlsx` : `respaldo_escolar_${stamp}.xlsx`
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
+      return res.send(buf)
+    } catch (err) {
+      return res.status(err.statusCode || 500).json({ error: err.message })
+    }
+  })
+
+  // 8c. Export CSV (.csv UTF-8 BOM)
+  app.get(['/backups/export/csv', '/api/backups/export/csv'], async (req, res) => {
+    try {
+      await verifyBackupOperator(req, ['admin', 'control_estudio'])
+      const db = app.get('knexClient')
+      const tbl = String(req.query.table || 'students')
+      if (!EXPORTABLE_TABLES.includes(tbl)) return res.status(400).json({ error: 'Tabla no permitida para CSV.' })
+
+      const rows = await db(`school.${tbl}`).select('*').limit(10000)
+      const flat = rows.map(r => {
+        const out = {}
+        for (const [k, v] of Object.entries(r)) {
+          out[k] = v instanceof Date ? v.toISOString() : (v && typeof v === 'object' ? JSON.stringify(v) : v)
+        }
+        return out
+      })
+      const ws = XLSX.utils.json_to_sheet(flat.length ? flat : [{ info: 'Sin registros' }])
+      const csv = '\uFEFF' + XLSX.utils.sheet_to_csv(ws)
+      const stamp = new Date().toISOString().slice(0, 10)
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+      res.setHeader('Content-Disposition', `attachment; filename="export_${tbl}_${stamp}.csv"`)
+      return res.send(csv)
+    } catch (err) {
+      return res.status(err.statusCode || 500).json({ error: err.message })
+    }
+  })
+
+  // 8d. Analyze & Complement Import from External Excel / CSV (Non-destructive merge!)
+  app.post(['/backups/import-external', '/api/backups/import-external'], async (req, res) => {
+    try {
+      const user = await verifyBackupOperator(req, ['admin', 'control_estudio'])
+      const db = app.get('knexClient')
+      const { content_base64, filename, target_table = 'students', dry_run = true } = req.body || {}
+      if (!content_base64) return res.status(400).json({ error: 'Debe subir un archivo Excel (.xlsx) o CSV.' })
+      if (!['students', 'parents', 'teachers'].includes(target_table)) {
+        return res.status(400).json({ error: 'Tabla destino no soportada para ingesta complementaria (use students, parents o teachers).' })
+      }
+
+      const rawB64 = String(content_base64).includes('base64,') ? String(content_base64).split('base64,')[1] : String(content_base64)
+      const wb = XLSX.read(Buffer.from(rawB64, 'base64'), { type: 'buffer' })
+      const ws = wb.Sheets[wb.SheetNames[0]]
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' })
+      if (!rows.length) return res.status(400).json({ error: 'El archivo no contiene filas de datos.' })
+
+      const pick = (obj, patterns) => {
+        for (const [k, v] of Object.entries(obj)) {
+          const ck = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          if (patterns.some(p => p.test(ck)) && String(v).trim() !== '') return String(v).trim()
+        }
+        return ''
+      }
+
+      let matched = 0
+      let newCount = 0
+      let complementedFields = 0
+      const preview = []
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i]
+        const ci = pick(r, [/cedula|national_id|dni|ci/])
+        const firstName = pick(r, [/first_name|nombres?$/])
+        const lastName = pick(r, [/last_name|apellidos?$/])
+        const phone = pick(r, [/phone|telefono|celular|movil/])
+        const email = pick(r, [/email|correo/])
+        const address = pick(r, [/address|direccion/])
+        const dob = pick(r, [/birth|nacimiento/])
+        const gender = pick(r, [/gender|sexo/])
+        if (!firstName && !lastName && !ci) continue
+
+        let existing = null
+        if (ci) {
+          existing = await db(`school.${target_table}`).where({ is_deleted: false }).whereILike('national_id', `%${ci.replace(/[^0-9]/g, '')}%`).first()
+        }
+        if (!existing && firstName && lastName) {
+          existing = await db(`school.${target_table}`).where({ is_deleted: false }).whereILike('last_name', `%${lastName}%`).whereILike('first_name', `%${firstName}%`).first()
+        }
+
+        if (existing) {
+          matched++
+          const patch = {}
+          if (!existing.phone && phone) patch.phone = phone
+          if (!existing.email && email) patch.email = email
+          if (!existing.address && address && 'address' in existing) patch.address = address
+          if (!existing.date_of_birth && dob && /^\d{4}-\d{2}-\d{2}/.test(dob)) patch.date_of_birth = dob.slice(0, 10)
+          if (!existing.gender && gender && 'gender' in existing) patch.gender = gender
+          const changedKeys = Object.keys(patch)
+          complementedFields += changedKeys.length
+
+          if (!dry_run && changedKeys.length > 0) {
+            patch.updated_at = new Date()
+            await db(`school.${target_table}`).where({ id: existing.id }).update(patch)
+          }
+          if (preview.length < 15) {
+            preview.push({ action: changedKeys.length ? 'complementar' : 'sin_cambios', name: `${existing.last_name} ${existing.first_name}`, ci: existing.national_id || ci, fields: changedKeys })
+          }
+        } else {
+          newCount++
+          if (!dry_run && target_table === 'students' && firstName && lastName) {
+            const countRow = await db('school.students').count('id as c').first()
+            const seq = Number(countRow?.c || 0) + 1
+            await db('school.students').insert({
+              student_id: `EXT-${new Date().getFullYear()}-${String(seq).padStart(4, '0')}`,
+              national_id: ci || null,
+              first_name: firstName,
+              last_name: lastName,
+              phone: phone || null,
+              email: email || null,
+              gender: gender || null,
+              date_of_birth: dob && /^\d{4}-\d{2}-\d{2}/.test(dob) ? dob.slice(0, 10) : null,
+              status: 'active',
+              is_deleted: false,
+              notes: `Importado desde ${filename || 'archivo externo'} por ${user.username}`
+            })
+          }
+          if (preview.length < 15) {
+            preview.push({ action: 'nuevo', name: `${lastName} ${firstName}`.trim(), ci: ci || '—', fields: ['registro_nuevo'] })
+          }
+        }
+      }
+
+      return res.json({
+        success: true,
+        dry_run: Boolean(dry_run),
+        target_table,
+        total_rows_read: rows.length,
+        matched_existing: matched,
+        new_records: newCount,
+        complemented_fields: complementedFields,
+        preview
+      })
+    } catch (err) {
+      console.error('[Backups] import-external error:', err)
+      return res.status(err.statusCode || 500).json({ error: err.message })
+    }
+  })
+
+  // 8e. Safe SQL Import — STRICT ADMIN ONLY + Auto Pre-Import Snapshot + Anti-Destructive Guard!
+  app.post(['/backups/import-sql', '/api/backups/import-sql'], async (req, res) => {
+    try {
+      const user = await verifyBackupOperator(req, ['admin'])
+      const db = app.get('knexClient')
+      const { sql_text, content_base64, dry_run = true } = req.body || {}
+      let rawSql = String(sql_text || '')
+      if (!rawSql && content_base64) {
+        const b64 = String(content_base64).includes('base64,') ? String(content_base64).split('base64,')[1] : String(content_base64)
+        rawSql = Buffer.from(b64, 'base64').toString('utf8')
+      }
+      if (!rawSql.trim()) return res.status(400).json({ error: 'Debe proporcionar un archivo .sql válido.' })
+
+      // Strip SQL line comments and split statements safely
+      const cleaned = rawSql
+        .split(/\r?\n/)
+        .filter(line => !line.trim().startsWith('--'))
+        .join('\n')
+      const statements = cleaned
+        .split(/;\s*(?:\r?\n|$)/)
+        .map(s => s.trim())
+        .filter(Boolean)
+
+      if (!statements.length) return res.status(400).json({ error: 'No se detectaron sentencias SQL ejecutables.' })
+      if (statements.length > 5000) return res.status(400).json({ error: 'Máximo 5000 sentencias por lote de importación SQL.' })
+
+      const FORBIDDEN_SQL = /\b(DROP|TRUNCATE|DELETE|ALTER|CREATE|GRANT|REVOKE|COPY|EXECUTE|PERFORM|PG_SLEEP|LO_IMPORT)\b|\\!/i
+      const ALLOWED_PREFIX = /^(INSERT\s+INTO\s+school\.|UPDATE\s+school\.)/i
+
+      for (let i = 0; i < statements.length; i++) {
+        const st = statements[i]
+        if (FORBIDDEN_SQL.test(st)) {
+          return res.status(400).json({
+            error: `Sentencia #${i + 1} bloqueada por política de seguridad: no se permiten comandos destructivos (DROP, TRUNCATE, DELETE, ALTER, CREATE, GRANT, COPY).`
+          })
+        }
+        if (!ALLOWED_PREFIX.test(st)) {
+          return res.status(400).json({
+            error: `Sentencia #${i + 1} rechazada: solo se permiten INSERT INTO school.* o UPDATE school.*.`
+          })
+        }
+      }
+
+      if (dry_run) {
+        return res.json({
+          success: true,
+          dry_run: true,
+          statements_validated: statements.length,
+          message: `Análisis aprobado: ${statements.length} sentencia(s) INSERT/UPDATE seguras sobre el esquema school.* listas para ejecutar con snapshot previo.`
+        })
+      }
+
+      // Mandatory automatic pre-import safety snapshot!
+      const preSnapshot = await createBackup(db, 'pre_sql_import_snapshot', user, `Snapshot automático previo a importación SQL (${statements.length} sentencias)`)
+
+      let executed = 0
+      await db.transaction(async (trx) => {
+        for (const st of statements) {
+          await trx.raw(st)
+          executed++
+        }
+      })
+
+      return res.json({
+        success: true,
+        dry_run: false,
+        executed_statements: executed,
+        safety_snapshot: preSnapshot?.filename || null,
+        message: `Importación SQL completada exitosamente (${executed} sentencias). Snapshot de respaldo creado.`
+      })
+    } catch (err) {
+      console.error('[Backups] import-sql error:', err)
       return res.status(err.statusCode || 500).json({ error: err.message })
     }
   })

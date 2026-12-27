@@ -46,12 +46,12 @@
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-            1. Encabezado Curricular Oficial (MPPE)
+            1. {{ isPrimaryPA ? 'Encabezado de Proyecto de Aprendizaje (Inicial / Primaria · C/P/I)' : 'Encabezado Curricular Oficial (MPPE · Media General)' }}
           </h3>
           <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-            <span>Nómina: <strong class="text-slate-900 dark:text-white">{{ studentStats.total }}</strong> ({{ studentStats.male }} M · {{ studentStats.female }} F)</span>
-            <span>·</span>
-            <span>Instrumentos vinculados: <strong class="text-slate-900 dark:text-white">{{ instruments.length }}</strong></span>
+            <span>Nómina real: <strong class="text-slate-900 dark:text-white">{{ studentStats.total }}</strong> ({{ studentStats.male }} M · {{ studentStats.female }} F)</span>
+            <span v-if="!isPrimaryPA">·</span>
+            <span v-if="!isPrimaryPA">Instrumentos vinculados: <strong class="text-slate-900 dark:text-white">{{ instruments.length }}</strong></span>
           </div>
         </div>
 
@@ -64,25 +64,47 @@
             <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Horario de la Cátedra</label>
             <input v-model="plan.schedule_label" type="text" placeholder="Ej. Lunes 10:15 AM a 1:25 PM" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
           </div>
-          <div>
+          <div v-if="!isPrimaryPA">
             <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Esquema de Rasgos Personales (10% · 2 pts)</label>
             <select v-model="plan.traits_scheme" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
               <option value="4x0.5">4 Rasgos × 0.50 pts (2.0 pts)</option>
               <option value="8x0.25">8 Rasgos MPPE × 0.25 pts (2.0 pts)</option>
             </select>
           </div>
-          <div class="md:col-span-2 lg:col-span-3">
-            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tema Indispensable</label>
-            <input v-model="plan.tema_indispensable" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
+          <div v-else>
+            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Proyecto Nro.</label>
+            <input v-model="plan.proyecto_numero" type="text" placeholder="1" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
           </div>
-          <div class="md:col-span-2 lg:col-span-3">
-            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tema Generador</label>
-            <input v-model="plan.tema_generador" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
-          </div>
-          <div class="md:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tema del Proyecto (PEIC / PA)</label>
-            <input v-model="plan.tema_proyecto" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
-          </div>
+
+          <template v-if="isPrimaryPA">
+            <div class="md:col-span-2 lg:col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Título del Proyecto de Aprendizaje (PA)</label>
+              <input v-model="plan.tema_proyecto" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
+            </div>
+            <div class="md:col-span-2 lg:col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Propósito del Proyecto</label>
+              <input v-model="plan.proposito" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Objetivo del PEIC</label>
+              <input v-model="plan.objetivo_peic" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="md:col-span-2 lg:col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tema Indispensable</label>
+              <input v-model="plan.tema_indispensable" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
+            </div>
+            <div class="md:col-span-2 lg:col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tema Generador</label>
+              <input v-model="plan.tema_generador" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tema del Proyecto (PEIC / PA)</label>
+              <input v-model="plan.tema_proyecto" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" />
+            </div>
+          </template>
           <div class="flex flex-col justify-end">
             <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer">
               <input v-model="plan.use_subgroups" type="checkbox" class="rounded border-slate-300 dark:border-slate-600" />
@@ -407,6 +429,8 @@ const pdfOpts = reactive({
   include_federation: true
 })
 
+const isPrimaryPA = computed(() => plan.value?.plan_mode === 'proyecto_aprendizaje')
+
 const summativePoints = computed(() =>
   Number(weeks.value.filter(w => w.week_type === 'sumativa').reduce((s, w) => s + Number(w.max_points || 0), 0).toFixed(2))
 )
@@ -495,10 +519,22 @@ const saveDossier = async () => {
     const res: any = await api.post('pedagogical-plans', {
       class_subject_id: Number(props.classSubjectId),
       moment: props.moment,
+      plan_mode: plan.value.plan_mode,
+      proyecto_numero: plan.value.proyecto_numero,
+      lema_institucional: plan.value.lema_institucional,
       area_formacion: plan.value.area_formacion,
       tema_indispensable: plan.value.tema_indispensable,
       tema_generador: plan.value.tema_generador,
       tema_proyecto: plan.value.tema_proyecto,
+      proposito: plan.value.proposito,
+      objetivo_peic: plan.value.objetivo_peic,
+      metas_json: plan.value.metas_json,
+      recursos_json: plan.value.recursos_json,
+      ejes_json: plan.value.ejes_json,
+      competencias_json: plan.value.competencias_json,
+      indicadores_json: plan.value.indicadores_json,
+      tecnicas_json: plan.value.tecnicas_json,
+      instrumentos_list_json: plan.value.instrumentos_list_json,
       schedule_label: plan.value.schedule_label,
       use_subgroups: Boolean(plan.value.use_subgroups),
       subgroup_split_index: plan.value.subgroup_split_index || null,
