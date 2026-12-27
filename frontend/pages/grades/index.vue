@@ -268,6 +268,20 @@
             </div>
           </div>
 
+          <!-- Quick Guide Strip: Unambiguous 0–20 Scale + NP / NA Rules -->
+          <div
+            v-if="!isQualitative"
+            class="px-4 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-[var(--bg-alt)]/60 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--text-muted)]"
+          >
+            <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--text-heading)]">
+              <ui-icon name="info" size="xs" class="text-[var(--primary)]" />
+              <span>Escala única 0–20 en todas las evaluaciones</span>
+            </span>
+            <span>El sistema calcula automáticamente el aporte porcentual (ej. <strong class="font-mono">16</strong> en 30% = <strong class="font-mono">4.80/6p</strong>).</span>
+            <span><strong class="text-rose-600 dark:text-rose-400 font-mono">NP</strong> = No entregó (0 pts + registro automático en Observaciones)</span>
+            <span><strong class="text-amber-600 dark:text-amber-400 font-mono">NA</strong> = Pendiente Circular 006696</span>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full border-collapse text-xs">
               <thead>
@@ -367,19 +381,31 @@
                   </th>
 
                   <!-- Acum -->
-                  <th class="py-2.5 px-2 text-center font-bold bg-slate-100/80 dark:bg-slate-800/70 text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-700 min-w-[66px]">
-                    Acum
+                  <th
+                    class="py-2.5 px-2 text-center font-bold bg-slate-100/80 dark:bg-slate-800/70 text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-700 min-w-[70px]"
+                    title="Suma automática de los puntos ponderados de cada evaluación (máx. 20 pts)"
+                  >
+                    Acum (20p)
                   </th>
 
                   <!-- Registro Especial -->
-                  <th class="py-2.5 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[62px]" title="Puntos adicionales acumulados (apreciación)">
-                    +P Acum
+                  <th
+                    class="py-2.5 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[66px]"
+                    title="Puntos de apreciación docente opcionales (entre -5 y +5 pts, tope final 20)"
+                  >
+                    Aprec. (+)
                   </th>
-                  <th class="py-2.5 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[56px]" title="Ajuste de pase">
-                    ->P
+                  <th
+                    class="py-2.5 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[70px]"
+                    title="Ajuste opcional por superación pedagógica (Circular 006696) o Consejo Docente"
+                  >
+                    Ajuste 6696
                   </th>
-                  <th class="py-2.5 px-2.5 text-center font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 min-w-[82px]">
-                    Final Cohorte
+                  <th
+                    class="py-2.5 px-2.5 text-center font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 min-w-[82px]"
+                    title="Nota definitiva del momento redondeada según normativa MPPE (01–20)"
+                  >
+                    Definitiva
                   </th>
                 </tr>
               </thead>
@@ -406,29 +432,38 @@
                     {{ row.full_name }}
                   </td>
 
-                  <!-- Dynamic Planned Evaluation Editable Cells -->
+                  <!-- Dynamic Planned Evaluation Editable Cells (Always 0–20 with live weighted pts preview) -->
                   <td
                     v-for="col in plannedColumns"
                     :key="col.slot_index"
-                    class="p-0.5 border-r border-slate-200/80 dark:border-slate-800"
+                    class="p-0.5 border-r border-slate-200/80 dark:border-slate-800 align-middle"
                     :class="col.eval_status === 'no_aplicada' ? 'bg-slate-50/90 dark:bg-slate-800/40' : ''"
                   >
-                    <input
-                      :value="row.cells[col.slot_index]"
-                      @input="onCellInput(row, col.slot_index, ($event.target as HTMLInputElement).value)"
-                      @keydown.enter.prevent="focusNextRow(rIdx, col.slot_index)"
-                      :data-cell="`${rIdx}-${col.slot_index}`"
-                      type="text"
-                      maxlength="5"
-                      :disabled="col.eval_status === 'no_aplicada'"
-                      :placeholder="col.eval_status === 'no_aplicada' ? 'N/A' : (!isQualitative && col.max_points > 0 ? `0–${col.max_points}` : '·')"
-                      :title="isCellOverMax(row.cells[col.slot_index], col) ? `El valor ingresado supera el tope de ${col.max_points} pts de esta evaluación (se escalará proporcionalmente).` : ''"
-                      class="w-full h-8 text-center text-xs font-semibold bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-1 focus:ring-brand-primary rounded disabled:opacity-40 disabled:cursor-not-allowed"
-                      :class="[
-                        cellStyleClass(row.cells[col.slot_index], col),
-                        isCellOverMax(row.cells[col.slot_index], col) ? 'ring-1 ring-amber-400 bg-amber-50/40 dark:bg-amber-950/20' : ''
-                      ]"
-                    />
+                    <div class="flex flex-col items-center">
+                      <input
+                        :value="row.cells[col.slot_index]"
+                        @input="onCellInput(row, col.slot_index, ($event.target as HTMLInputElement).value)"
+                        @keydown.enter.prevent="focusNextRow(rIdx, col.slot_index)"
+                        :data-cell="`${rIdx}-${col.slot_index}`"
+                        type="text"
+                        maxlength="5"
+                        :disabled="col.eval_status === 'no_aplicada'"
+                        :placeholder="col.eval_status === 'no_aplicada' ? 'N/A' : (isQualitative ? 'C/P/I' : '0–20')"
+                        :title="cellTooltip(row.cells[col.slot_index], col)"
+                        class="w-full h-7 text-center text-xs font-semibold bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-1 focus:ring-brand-primary rounded disabled:opacity-40 disabled:cursor-not-allowed"
+                        :class="[
+                          cellStyleClass(row.cells[col.slot_index], col),
+                          isCellInvalid(row.cells[col.slot_index]) ? 'ring-1 ring-rose-500 bg-rose-50/50 dark:bg-rose-950/30' : ''
+                        ]"
+                      />
+                      <span
+                        v-if="!isQualitative && cellWeightedHint(row.cells[col.slot_index], col)"
+                        class="text-[9.5px] font-mono leading-tight pb-0.5 tabular-nums select-none"
+                        :class="cellHintClass(row.cells[col.slot_index])"
+                      >
+                        {{ cellWeightedHint(row.cells[col.slot_index], col) }}
+                      </span>
+                    </div>
                   </td>
 
                   <!-- Acum (Calculated) -->
@@ -1075,8 +1110,7 @@ const evalModalRemainingPts = computed(() => {
 
 const bulkPlaceholder = computed(() => {
   if (isQualitative.value) return 'C, P, I...'
-  const col = plannedColumns.value.find((c: any) => c.slot_index === bulkSlot.value)
-  return col?.max_points > 0 ? `0–${col.max_points}` : 'Ej: 18'
+  return '0–20 / NP'
 })
 
 const hasDirtyChanges = computed(() =>
@@ -1093,15 +1127,57 @@ watch(plannedColumns, (cols) => {
 
 const momentLabel = (m: number) => (m === 1 ? '1er Momento' : m === 2 ? '2do Momento' : '3er Momento')
 
-const isCellOverMax = (val: string, col: any) => {
-  if (isQualitative.value || !col?.max_points || Number(col.max_points) <= 0) return false
+const isCellInvalid = (val: string) => {
   const v = String(val || '').trim().toUpperCase()
-  if (!v || v === 'NP' || v === 'NA') return false
+  if (!v) return false
+  if (isQualitative.value) return !['C', 'P', 'I', 'NE', 'NA'].includes(v)
+  if (v === 'NP' || v === 'NA') return false
   const num = Number(v.replace(',', '.'))
-  return !Number.isNaN(num) && num > Number(col.max_points)
+  return Number.isNaN(num) || num < 0 || num > 20
 }
 
-const cellStyleClass = (val: string, col?: any) => {
+const cellWeightedHint = (val: string, col: any) => {
+  const v = String(val || '').trim().toUpperCase()
+  if (!v) return ''
+  if (v === 'NP') return '0.00p · Sin entrega'
+  if (v === 'NA') return 'Pend. 6696'
+  const num = Number(v.replace(',', '.'))
+  if (Number.isNaN(num) || num < 0 || num > 20) return 'Solo 0–20'
+  const pct = Number(col?.weight_percent || 0)
+  const maxP = Number(col?.max_points || (pct > 0 ? Number(((pct * 20) / 100).toFixed(2)) : 0))
+  if (pct > 0) {
+    const contrib = Number((num * (pct / 100)).toFixed(2))
+    return `= ${contrib.toFixed(2)}/${maxP}p`
+  }
+  if (maxP > 0) {
+    const contrib = Number(((num / 20) * maxP).toFixed(2))
+    return `= ${contrib.toFixed(2)}/${maxP}p`
+  }
+  return ''
+}
+
+const cellHintClass = (val: string) => {
+  const v = String(val || '').trim().toUpperCase()
+  if (v === 'NP') return 'text-rose-600 dark:text-rose-400 font-semibold'
+  if (v === 'NA') return 'text-amber-600 dark:text-amber-400 font-semibold'
+  if (isCellInvalid(v)) return 'text-rose-600 dark:text-rose-400 font-semibold'
+  return 'text-slate-400 dark:text-slate-500'
+}
+
+const cellTooltip = (val: string, col: any) => {
+  const v = String(val || '').trim().toUpperCase()
+  if (isQualitative.value) return 'Escala cualitativa MPPE: C (Consolidado), P (En Proceso), I (Iniciado), NE, NA'
+  if (v === 'NP') return 'No Presentó / No Entregó: asigna 0,00 pts y genera constancia automática en Observaciones al guardar.'
+  if (v === 'NA') return 'No Asistió: pendiente de reprogramación / Circular 006696.'
+  if (isCellInvalid(v)) return 'Valor fuera de rango. Ingrese una nota entre 0 y 20, NP o NA.'
+  const pct = Number(col?.weight_percent || 0)
+  const maxP = Number(col?.max_points || 0)
+  return pct > 0
+    ? `Ingrese la calificación en escala 0–20. Ponderación: ${pct}% (${maxP} pts). Escriba NP si no entregó.`
+    : 'Ingrese la calificación en escala 0–20, NP (No Presentó) o NA (No Asistió).'
+}
+
+const cellStyleClass = (val: string, _col?: any) => {
   const v = String(val || '').trim().toUpperCase()
   if (!v) return ''
   if (isQualitative.value) {
@@ -1109,13 +1185,12 @@ const cellStyleClass = (val: string, col?: any) => {
     if (v === 'I') return 'text-rose-700 dark:text-rose-400'
     return ''
   }
-  if (v === 'NP') return 'text-rose-700 dark:text-rose-400'
+  if (v === 'NP') return 'text-rose-700 dark:text-rose-400 font-bold'
+  if (v === 'NA') return 'text-amber-700 dark:text-amber-400 font-bold'
   const num = Number(v.replace(',', '.'))
   if (Number.isNaN(num)) return ''
-  const maxP = Number(col?.max_points || 20)
-  const ratio = maxP > 0 ? num / maxP : num / 20
-  if (ratio >= 0.8) return 'text-emerald-700 dark:text-emerald-400'
-  if (ratio < 0.5) return 'text-rose-700 dark:text-rose-400'
+  if (num >= 16) return 'text-emerald-700 dark:text-emerald-400'
+  if (num < 10) return 'text-rose-700 dark:text-rose-400'
   return ''
 }
 
@@ -1133,6 +1208,7 @@ const formatDateTime = (iso?: string) => {
 
 const obsCategoryLabel = (cat: string) => {
   const map: Record<string, string> = {
+    no_presento: 'No Presentó (NP)',
     no_aplicada: 'No aplicada',
     reprogramada: 'Reprogramada',
     division: 'División',
@@ -1143,7 +1219,7 @@ const obsCategoryLabel = (cat: string) => {
 }
 
 const obsCategoryBadgeClass = (cat: string) => {
-  if (cat === 'no_aplicada') return 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+  if (cat === 'no_aplicada' || cat === 'no_presento') return 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
   if (cat === 'reprogramada') return 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
   if (cat === 'division' || cat === 'ponderacion') return 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
   return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -1173,8 +1249,7 @@ const recalculateRowLocally = (row: any) => {
       row.final_cohort_value = avg >= 18.5 ? 'A' : avg >= 15.5 ? 'B' : avg >= 12.5 ? 'C' : avg >= 10 ? 'D' : 'E'
     }
   } else {
-    const totalDefined = activeCols.reduce((s: number, it: any) => s + Number(it.max_points || 0), 0)
-    const directAdditive = totalDefined > 0 && totalDefined <= 20.01
+    const hasWeights = activeCols.some((c: any) => Number(c.weight_percent || 0) > 0 || Number(c.max_points || 0) > 0)
     let acc = 0
     let count = 0
 
@@ -1184,14 +1259,16 @@ const recalculateRowLocally = (row: any) => {
       if (raw === 'NP') { count++; continue }
       const num = Number(raw.replace(',', '.'))
       if (Number.isNaN(num)) continue
+      const clamped20 = Math.min(20, Math.max(0, num))
       count++
-      if (directAdditive) {
-        const maxP = Number(c.max_points || 0)
-        acc += (maxP > 0 && num > maxP) ? (Math.min(20, num) / 20) * maxP : Math.max(0, num)
-      } else if (Number(c.weight_percent || 0) > 0) {
-        acc += Math.min(20, Math.max(0, num)) * (Number(c.weight_percent) / 100)
+      const pct = Number(c.weight_percent || 0)
+      const maxP = Number(c.max_points || 0)
+      if (pct > 0) {
+        acc += clamped20 * (pct / 100)
+      } else if (maxP > 0) {
+        acc += (clamped20 / 20) * maxP
       } else {
-        acc += Math.min(20, Math.max(0, num))
+        acc += clamped20
       }
     }
     if (!count) {
@@ -1199,12 +1276,14 @@ const recalculateRowLocally = (row: any) => {
       if (!row.is_manual_override) row.final_cohort_value = ''
       return
     }
-    if (!directAdditive && activeCols.every((c: any) => Number(c.weight_percent || 0) === 0)) {
+    if (!hasWeights) {
       acc = acc / count
     }
     row.accumulated_score = Number(Math.min(20, Math.max(0, acc)).toFixed(2))
     if (!row.is_manual_override) {
-      const fin = Math.min(20, Math.max(0, row.accumulated_score + Number(row.bonus_points || 0) + Number(row.adjustment_points || 0)))
+      const safeBonus = Math.min(5, Math.max(-5, Number(row.bonus_points || 0)))
+      const safeAdj = Math.min(5, Math.max(-5, Number(row.adjustment_points || 0)))
+      const fin = Math.min(20, Math.max(0, row.accumulated_score + safeBonus + safeAdj))
       row.final_cohort_value = String(Math.round(fin))
     }
   }
@@ -1223,7 +1302,7 @@ const onCellInput = (row: any, slotIndex: number, raw: string) => {
 
 const onSpecialInput = (row: any, field: 'bonus_points' | 'adjustment_points', raw: string) => {
   const num = raw === '' ? 0 : Number(raw)
-  row[field] = Number.isNaN(num) ? 0 : num
+  row[field] = Number.isNaN(num) ? 0 : Math.min(5, Math.max(-5, num))
   dirtySummaries.value[row.student_id] = {
     student_id: row.student_id,
     bonus_points: row.bonus_points,

@@ -11,9 +11,9 @@ const QUALITATIVE_ACRONYMS = [
 ]
 
 const QUANTITATIVE_ACRONYMS = [
-  { code: '0–20', label: 'Escala Vigesimal MPPE', description: 'Calificación numérica oficial del 0 al 20 (mínimo aprobatorio: 10 pts).' },
-  { code: 'NP', label: 'No Presentó', description: 'Estudiante no presentó la evaluación programada (equivale a 0 pts).' },
-  { code: 'NA', label: 'No Asistió', description: 'Ausencia justificada o pendiente de reprogramación.' }
+  { code: '0–20', label: 'Escala Vigesimal Única MPPE', description: 'Califique siempre del 0 al 20 en cada evaluación. El sistema aplica automáticamente el porcentaje planificado (ej. 16/20 en 30% = 4,80 pts).' },
+  { code: 'NP', label: 'No Presentó / No Entregó', description: 'Asigna automáticamente 0,00 pts y registra constancia en Observaciones de Evaluación.' },
+  { code: 'NA', label: 'No Asistió (Pend. 6696)', description: 'Inasistencia justificada o pendiente de reprogramación / Circular 006696 (no cierra en 0 todavía).' }
 ]
 
 const MPPE_LITERALS = [
@@ -66,50 +66,49 @@ function computeQualitativeSummary(cellsMap, activeSlots) {
 }
 
 function computeQuantitativeSummary(cellsMap, planItems, bonusPoints = 0, adjustmentPoints = 0) {
-  const activeItems = planItems.filter(it => it.is_active_in_calc !== false)
-  const totalDefinedPts = activeItems.reduce((s, it) => s + Number(it.max_points || 0), 0)
-  const useDirectAdditive = totalDefinedPts > 0 && totalDefinedPts <= 20.01
+  const activeItems = planItems.filter(it => it.is_active_in_calc !== false && it.eval_status !== 'no_aplicada')
+  const hasWeights = activeItems.some(it => Number(it.weight_percent || 0) > 0 || Number(it.max_points || 0) > 0)
 
   let accum = 0
-  let countNumeric = 0
+  let countEvaluated = 0
 
   for (const item of activeItems) {
     const raw = String(cellsMap[item.slot_index] || '').trim().toUpperCase()
     if (!raw || raw === 'NA') continue
     if (raw === 'NP') {
-      countNumeric++
+      // No Presentó / No Entregó -> 0.00 pts
+      countEvaluated++
       continue
     }
     const num = Number(raw.replace(',', '.'))
     if (Number.isNaN(num)) continue
-    countNumeric++
+    const clamped20 = Math.min(20, Math.max(0, num))
+    countEvaluated++
 
-    if (useDirectAdditive) {
-      // If teacher enters points out of item.max_points (e.g. 5.5 out of 6) add directly;
-      // if they enter on 0-20 scale when max_points < 20 and num > max_points, scale proportionally!
-      const maxPts = Number(item.max_points || 0)
-      if (maxPts > 0 && num > maxPts) {
-        accum += (Math.min(20, num) / 20) * maxPts
-      } else {
-        accum += Math.max(0, num)
-      }
-    } else if (Number(item.weight_percent || 0) > 0) {
-      accum += Math.min(20, Math.max(0, num)) * (Number(item.weight_percent) / 100)
+    // Pure deterministic 0-20 weighted calculation (ZERO ambiguity!)
+    const weightPct = Number(item.weight_percent || 0)
+    const maxPts = Number(item.max_points || 0)
+    if (weightPct > 0) {
+      accum += clamped20 * (weightPct / 100)
+    } else if (maxPts > 0) {
+      accum += (clamped20 / 20) * maxPts
     } else {
-      accum += Math.min(20, Math.max(0, num))
+      accum += clamped20
     }
   }
 
-  if (countNumeric === 0) {
+  if (countEvaluated === 0) {
     return { accumulated_score: null, mppe_literal: '', final_cohort_value: '' }
   }
 
-  if (!useDirectAdditive && activeItems.every(it => Number(it.weight_percent || 0) === 0)) {
-    accum = accum / countNumeric
+  if (!hasWeights) {
+    accum = accum / countEvaluated
   }
 
   const cleanAccum = Number(Math.min(20, Math.max(0, accum)).toFixed(2))
-  const finalNum = Number(Math.min(20, Math.max(0, cleanAccum + Number(bonusPoints || 0) + Number(adjustmentPoints || 0))).toFixed(2))
+  const safeBonus = Math.min(5, Math.max(-5, Number(bonusPoints || 0)))
+  const safeAdj = Math.min(5, Math.max(-5, Number(adjustmentPoints || 0)))
+  const finalNum = Number(Math.min(20, Math.max(0, cleanAccum + safeBonus + safeAdj)).toFixed(2))
   const roundedFinal = Math.round(finalNum)
   const literal = computeQuantitativeMppeLetter(roundedFinal)
 
@@ -357,8 +356,9 @@ class LinearGradebookService {
     const itemBySlot = {}
     for (const it of planItems) itemBySlot[Number(it.slot_index)] = it
 
-    // 2. Upsert cell entries
+    // 2. Upsert cell entries (+ auto-log NP non-delivery observations cleanly without duplicates)
     const touchedStudentIds = new Set()
+    const npRecordsToLog = []
     const allowedQual = new Set(['C', 'P', 'I', 'NE', 'NA', ''])
     if (Array.isArray(data.entries)) {
       for (const entry of data.entries) {
@@ -381,11 +381,12 @@ class LinearGradebookService {
           if (rawClean && rawClean !== 'NP' && rawClean !== 'NA') {
             const parsed = Number(rawClean.replace(',', '.'))
             if (Number.isNaN(parsed) || parsed < 0 || parsed > 20) {
-              throw new BadRequest(`Calificación inválida "${rawClean}" en Evaluación ${slot}. Use valores numéricos válidos, NP o NA.`)
+              throw new BadRequest(`Calificación inválida "${rawClean}" en Evaluación ${slot}. Use valores del 0 al 20, NP (No Presentó) o NA (No Asistió).`)
             }
             numericVal = parsed
           } else if (rawClean === 'NP') {
             numericVal = 0
+            npRecordsToLog.push({ studentId, slot, planItem: itemBySlot[slot] || null })
           }
         }
 
@@ -410,6 +411,42 @@ class LinearGradebookService {
             updated_by: user?.id || null,
             updated_at: this.db.fn.now()
           })
+      }
+    }
+
+    // Auto-record auditable observation for every NP (No Presentó / No Entregó -> 0.00 pts)
+    if (npRecordsToLog.length > 0) {
+      try {
+        const studentIds = [...new Set(npRecordsToLog.map(r => r.studentId))]
+        const studentRows = await this.db('school.students')
+          .whereIn('id', studentIds)
+          .select('id', 'first_name', 'last_name', 'national_id')
+        const stMap = new Map(studentRows.map(s => [Number(s.id), s]))
+        const existingObs = await this.db('school.gradebook_observations')
+          .where({ class_subject_id: classSubjectId, moment, is_deleted: false })
+          .select('observation_text')
+        const existingTexts = new Set(existingObs.map(o => String(o.observation_text || '').trim()))
+
+        for (const rec of npRecordsToLog) {
+          const st = stMap.get(rec.studentId)
+          const stName = st ? `${st.last_name || ''} ${st.first_name || ''}`.trim() : `Estudiante #${rec.studentId}`
+          const evalOrder = planItems.findIndex(p => Number(p.slot_index) === rec.slot) + 1 || rec.slot
+          const evalTopic = rec.planItem?.topic_competency ? ` (${rec.planItem.topic_competency})` : ''
+          const obsText = `${stName} — No entregó / No presentó Evaluación ${evalOrder}${evalTopic}. Asignado automáticamente 0,00 pts (NP).`
+          if (!existingTexts.has(obsText)) {
+            await this.db('school.gradebook_observations').insert({
+              class_subject_id: classSubjectId,
+              moment,
+              plan_item_id: rec.planItem?.id || null,
+              category: 'no_presento',
+              observation_text: obsText,
+              created_by: user?.id || null
+            })
+            existingTexts.add(obsText)
+          }
+        }
+      } catch (obsErr) {
+        console.warn('[linear-gradebook] Could not auto-log NP observation:', obsErr.message)
       }
     }
 
