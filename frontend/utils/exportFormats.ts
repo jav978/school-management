@@ -235,8 +235,8 @@ export function exportToWord(options: ExportOptions) {
       <title>${escapeXml(title)}</title>
       <style>
         @page {
-          size: letter;
-          margin: 20mm 20mm 20mm 20mm;
+          size: A4;
+          margin: 18mm 18mm 18mm 18mm;
         }
         body {
           font-family: 'Calibri', 'Arial', sans-serif;

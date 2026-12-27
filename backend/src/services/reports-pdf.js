@@ -277,6 +277,27 @@ function drawInstitutionalHeader(doc, {
   return lineY + 8
 }
 
+function fmtDateVE(d) {
+  if (!d) return 'Por definir'
+  if (d instanceof Date && !Number.isNaN(d.getTime())) {
+    const dd = String(d.getUTCDate()).padStart(2, '0')
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
+    const yy = d.getUTCFullYear()
+    return `${dd}/${mm}/${yy}`
+  }
+  const s = String(d).trim()
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`
+  const parsed = new Date(s)
+  if (!Number.isNaN(parsed.getTime())) {
+    const dd = String(parsed.getUTCDate()).padStart(2, '0')
+    const mm = String(parsed.getUTCMonth() + 1).padStart(2, '0')
+    const yy = parsed.getUTCFullYear()
+    return `${dd}/${mm}/${yy}`
+  }
+  return s.slice(0, 12)
+}
+
 function drawFooterSignatures(doc, {
   leftLabel = 'Control de Estudios y Evaluación',
   leftName = '',
@@ -286,27 +307,33 @@ function drawFooterSignatures(doc, {
 }) {
   const margin = doc.page.margins.left
   const usableW = doc.page.width - margin * 2
-  const sigY = doc.page.height - doc.page.margins.bottom - 26
+  const prevBottom = doc.page.margins.bottom
+  doc.page.margins.bottom = 0
+  try {
+    const sigY = doc.page.height - 46
 
-  doc.moveTo(margin + 24, sigY).lineTo(margin + 210, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
-  doc.moveTo(margin + usableW - 210, sigY).lineTo(margin + usableW - 24, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
+    doc.moveTo(margin + 24, sigY).lineTo(margin + 210, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
+    doc.moveTo(margin + usableW - 210, sigY).lineTo(margin + usableW - 24, sigY).lineWidth(0.7).strokeColor(PALETTE.borderStrong).stroke()
 
-  doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
-    .text(leftName || leftLabel, margin + 24, sigY + 4, { width: 186, align: 'center' })
-    .text(rightName || rightLabel, margin + usableW - 210, sigY + 4, { width: 186, align: 'center' })
+    doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
+      .text(leftName || leftLabel, margin + 24, sigY + 4, { width: 186, align: 'center', lineBreak: false })
+      .text(rightName || rightLabel, margin + usableW - 210, sigY + 4, { width: 186, align: 'center', lineBreak: false })
 
-  if (leftName) {
-    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
-      .text(leftLabel, margin + 24, sigY + 13, { width: 186, align: 'center' })
-  }
-  if (rightName) {
-    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
-      .text(rightLabel, margin + usableW - 210, sigY + 13, { width: 186, align: 'center' })
-  }
+    if (leftName) {
+      doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
+        .text(leftLabel, margin + 24, sigY + 13, { width: 186, align: 'center', lineBreak: false })
+    }
+    if (rightName) {
+      doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
+        .text(rightLabel, margin + usableW - 210, sigY + 13, { width: 186, align: 'center', lineBreak: false })
+    }
 
-  if (footerNote) {
-    doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
-      .text(footerNote, margin, doc.page.height - doc.page.margins.bottom - 4, { width: usableW, align: 'center' })
+    if (footerNote) {
+      doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
+        .text(footerNote, margin, doc.page.height - 16, { width: usableW, align: 'center', lineBreak: false })
+    }
+  } finally {
+    doc.page.margins.bottom = prevBottom
   }
 }
 
@@ -342,7 +369,7 @@ async function renderSchedulePdf({
 
   return sendPdfDocument(res, filename, () => {
     const doc = new PDFDocument({
-      size: 'LETTER',
+      size: 'A4',
       layout: 'landscape',
       margins: { top: 24, bottom: 24, left: 26, right: 26 },
       info: {
@@ -624,7 +651,7 @@ module.exports = function (app) {
 
       return await sendPdfDocument(res, filename, () => {
         const doc = new PDFDocument({
-          size: 'LETTER',
+          size: 'A4',
           layout: 'portrait',
           margins: { top: 24, bottom: 24, left: 24, right: 24 },
           info: { Title: `Sábana de Calificaciones — ${meta.subject_name || ''}` }
@@ -700,9 +727,13 @@ module.exports = function (app) {
           const fontSize = rowH < 14 ? 6.5 : 7.2
           const textY = y + Math.max(2, (rowH - fontSize - 1) / 2)
 
+          const rawDni = String(st.dni || '—').trim()
+          const compactDni = rawDni.includes('/')
+            ? rawDni.split('/').map(s => s.trim()).filter(Boolean).pop()
+            : rawDni
           const values = {
             num: String(st.row_num || idx + 1),
-            ci: st.dni || '—',
+            ci: compactDni,
             name: st.full_name || `${st.last_name || ''} ${st.first_name || ''}`.trim(),
             acum: st.accumulated_score !== null && st.accumulated_score !== undefined ? String(st.accumulated_score) : '',
             def: st.final_cohort_value || '',
@@ -719,7 +750,7 @@ module.exports = function (app) {
             }
             const bold = c.key === 'def' || c.key === 'lit'
             doc.fillColor(PALETTE.ink).font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(fontSize)
-              .text(values[c.key] || '', x + 2, textY, { width: c.w - 4, align: c.align, ellipsis: true, lineBreak: false })
+              .text(values[c.key] || '', x + 3, textY, { width: c.w - 6, height: fontSize + 2, align: c.align, ellipsis: true, lineBreak: false })
             x += c.w
           }
           y += rowH
@@ -788,14 +819,34 @@ module.exports = function (app) {
 
       const cs = await db('school.class_subjects as cs')
         .leftJoin('school.classes as c', 'c.id', 'cs.class_id')
+        .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
         .leftJoin('school.subjects as s', 's.id', 'cs.subject_id')
         .leftJoin('school.teachers as t', 't.id', 'cs.teacher_id')
         .where('cs.id', classSubjectId)
-        .select('cs.*', 'c.name as class_name', 's.name as subject_name', db.raw("TRIM(CONCAT(t.first_name, ' ', t.last_name)) as teacher_name"))
+        .select('cs.*', 'c.name as class_name', 'c.section', 'g.name as grade_name', 'g.education_level as grade_level', 'g.grading_mode', 's.name as subject_name', db.raw("TRIM(CONCAT(t.first_name, ' ', t.last_name)) as teacher_name"))
         .first()
+
+      const pedPlan = await db('school.pedagogical_plans')
+        .where({ class_subject_id: classSubjectId, moment })
+        .first()
+        .catch(() => null)
+      const linkedInstruments = await db('school.evaluation_instruments')
+        .where({ class_subject_id: classSubjectId, is_deleted: false })
+        .select('id', 'title', 'instrument_type', 'evaluation_date')
+        .catch(() => [])
+      const INST_LABELS = {
+        lista_cotejo: 'Lista de Cotejo',
+        escala_estimacion: 'Escala de Estimación',
+        rubrica_analitica: 'Rúbrica Analítica',
+        registro_descriptivo: 'Registro Descriptivo',
+        guia_observacion: 'Guía de Observación',
+        prueba_escrita: 'Prueba Escrita',
+        prueba_practica: 'Prueba Práctica'
+      }
 
       const items = plan?.data || []
       const summary = plan?.summary || {}
+      const isQualitative = cs?.grading_mode === 'qualitative' || ['inicial', 'primaria'].includes(String(cs?.grade_level || '').toLowerCase()) || pedPlan?.plan_mode === 'proyecto_aprendizaje'
       const momentLabel = moment === 1 ? '1er Momento' : moment === 2 ? '2do Momento' : '3er Momento'
       const customTitle = req.query.title ? String(req.query.title).trim() : ''
       const customSubtitle = req.query.subtitle ? String(req.query.subtitle).trim() : ''
@@ -818,17 +869,20 @@ module.exports = function (app) {
 
       return await sendPdfDocument(res, `Plan_Evaluacion_M${moment}_CS${classSubjectId}.pdf`, () => {
         const doc = new PDFDocument({
-          size: 'LETTER',
+          size: 'A4',
           layout: 'portrait',
           margins: { top: 26, bottom: 26, left: 26, right: 26 },
+          bufferPages: true,
           info: { Title: `Plan de Evaluación — ${cs?.subject_name || ''}` }
         })
 
         const margin = doc.page.margins.left
         const usableW = doc.page.width - margin * 2
-        let y = drawInstitutionalHeader(doc, {
+        const bottomSafeY = doc.page.height - 62
+
+        const renderHeader = () => drawInstitutionalHeader(doc, {
           title: customTitle || `PLAN DE EVALUACIÓN — ${momentLabel.toUpperCase()}`,
-          subtitle: customSubtitle || `Asignatura: ${cs?.subject_name || '—'}  ·  Grado/Sección: ${cs?.class_name || '—'}  ·  Docente: ${cs?.teacher_name || user.username}`,
+          subtitle: customSubtitle || `${pedPlan?.area_formacion || cs?.subject_name || 'Asignatura'}  ·  ${cs?.grade_name || cs?.class_name || '—'} Sección "${cs?.section || 'U'}"  ·  Año Escolar 2026-2027`,
           rightTop: 'Año Escolar 2026-2027',
           rightBottom: `Emitido: ${fmtNowVE()}`,
           qrBuffer,
@@ -837,85 +891,222 @@ module.exports = function (app) {
           inst
         })
 
-        const cols = [
-          { label: 'COL', w: 34, align: 'center' },
-          { label: 'TEMA / COMPETENCIA', w: 184, align: 'left' },
-          { label: 'ACTIVIDAD / ESTRATEGIA', w: 158, align: 'left' },
-          { label: 'PONDERACIÓN', w: 72, align: 'center' },
-          { label: 'FECHA', w: 58, align: 'center' },
-          { label: 'INSTRUMENTO', w: 54, align: 'center' }
+        let y = renderHeader()
+
+        // Structured 2-row Metadata Card (Executive A4 Layout)
+        const metaH = 44
+        doc.roundedRect(margin, y, usableW, metaH, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+        const mColW = usableW / 3
+        const metaCells = [
+          [
+            { l: 'ÁREA / ASIGNATURA', v: pedPlan?.area_formacion || cs?.subject_name || '—' },
+            { l: 'GRADO / AÑO Y SECCIÓN', v: `${cs?.grade_name || cs?.class_name || '—'} · Sección "${cs?.section || 'U'}"` },
+            { l: 'DOCENTE TITULAR', v: cs?.teacher_name || user.username }
+          ],
+          [
+            { l: 'MOMENTO ACADÉMICO', v: `${momentLabel} (2026-2027)` },
+            { l: 'ESCALA DE EVALUACIÓN', v: isQualitative ? 'Cualitativa MPPE (C · P · I)' : 'Vigesimal MPPE (1 – 20 Pts · 100%)' },
+            { l: 'HORARIO / PROYECTO', v: pedPlan?.schedule_label || pedPlan?.tema_proyecto || 'Según horario oficial' }
+          ]
         ]
-        doc.rect(margin, y, usableW, 22).fill(PALETTE.headerBg)
-        let x = margin
-        for (const c of cols) {
-          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.5)
-            .text(c.label, x + 4, y + 7, { width: c.w - 8, align: c.align })
-          x += c.w
+        metaCells.forEach((row, rIdx) => {
+          row.forEach((cell, cIdx) => {
+            const cx = margin + cIdx * mColW
+            const cy = y + rIdx * 22
+            if (cIdx > 0) doc.moveTo(cx, cy + 3).lineTo(cx, cy + 19).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
+            if (rIdx === 1 && cIdx === 0) doc.moveTo(margin + 6, cy).lineTo(margin + usableW - 6, cy).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
+            doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(6).text(cell.l, cx + 7, cy + 3.5, { width: mColW - 14, lineBreak: false })
+            doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text(String(cell.v), cx + 7, cy + 11.5, { width: mColW - 14, ellipsis: true, lineBreak: false })
+          })
+        })
+        y += metaH + 10
+
+        const cols = [
+          { label: 'N°', w: 46, align: 'center' },
+          { label: 'TEMA / COMPETENCIA', w: 162, align: 'left' },
+          { label: 'ACTIVIDAD / ESTRATEGIA', w: 138, align: 'left' },
+          { label: 'PONDERACIÓN', w: 68, align: 'center' },
+          { label: 'FECHA', w: 58, align: 'center' },
+          { label: 'INSTRUMENTO', w: usableW - (46 + 162 + 138 + 68 + 58), align: 'center' }
+        ]
+
+        const drawPlanTableHeader = (hy) => {
+          doc.rect(margin, hy, usableW, 22).fill(PALETTE.headerBg)
+          let hx = margin
+          for (const c of cols) {
+            if (hx > margin) doc.moveTo(hx, hy).lineTo(hx, hy + 22).lineWidth(0.4).strokeColor('#334155').stroke()
+            doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.1)
+              .text(c.label, hx + 4, hy + 7.5, { width: c.w - 8, align: c.align, lineBreak: false })
+            hx += c.w
+          }
+          return hy + 22
         }
-        y += 22
+
+        y = drawPlanTableHeader(y)
 
         if (!items.length) {
-          doc.rect(margin, y, usableW, 34).fillAndStroke('#FFFFFF', PALETTE.border)
+          doc.rect(margin, y, usableW, 36).fillAndStroke('#FFFFFF', PALETTE.border)
           doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(8.5)
-            .text('No hay evaluaciones registradas para este momento académico.', margin, y + 12, { width: usableW, align: 'center' })
-          y += 34
+            .text('No hay evaluaciones registradas para este momento académico.', margin, y + 13, { width: usableW, align: 'center' })
+          y += 36
         } else {
           items.forEach((it, idx) => {
-            const rowH = 38
-            const bg = idx % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF'
-            doc.rect(margin, y, usableW, rowH).fillAndStroke(bg, PALETTE.border)
+            const evalNum = it.eval_number || idx + 1
+            const isTraits = /rasgos\s+personales/i.test(String(it.topic_competency || it.activity_name || ''))
+            const matchedInst = linkedInstruments[idx] || linkedInstruments.find(li => li.evaluation_date && it.evaluation_date && String(li.evaluation_date).slice(0, 10) === String(it.evaluation_date).slice(0, 10))
+            const instrLabel = it.instrument_file_name
+              ? it.instrument_file_name.replace(/\.[^.]+$/, '').slice(0, 22)
+              : isTraits
+                ? 'Escala de Rasgos'
+                : matchedInst
+                  ? (INST_LABELS[matchedInst.instrument_type] || 'Instrumento MPPE')
+                  : (isQualitative ? 'Lista / Escala C-P-I' : 'Escala de Estimación')
+
+            const pondLabel = isQualitative
+              ? 'Cualitativa\n(C · P · I)'
+              : `${Number(it.weight_percent || 0)}%\n(${Number(it.max_points || 0)} Pts)`
+
             const vals = [
-              `C${it.slot_index}\n#${it.item_code || ''}`,
+              `Eval. ${evalNum}`,
               it.topic_competency || it.short_label || '—',
               it.activity_name || '—',
-              `${it.max_points || 0} Pts\n${it.weight_percent || 0}%`,
-              it.evaluation_date ? String(it.evaluation_date).slice(0, 10) : 'Por definir',
-              it.instrument_file_name || it.instrument_external_url ? 'Adjunto' : 'Sin adj.'
+              pondLabel,
+              fmtDateVE(it.evaluation_date),
+              instrLabel
             ]
+
+            // Dynamic height calculation so nothing clips!
+            doc.font('Helvetica').fontSize(7.6)
+            let rowH = 32
+            vals.forEach((txt, ci) => {
+              const h = doc.heightOfString(String(txt), { width: cols[ci].w - 10, lineGap: 1.5 }) + 12
+              if (h > rowH) rowH = h
+            })
+            rowH = Math.min(82, rowH)
+
+            if (y + rowH > bottomSafeY) {
+              doc.addPage()
+              y = renderHeader()
+              y = drawPlanTableHeader(y)
+            }
+
+            const bg = isTraits ? PALETTE.accentSoft : (idx % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF')
+            doc.rect(margin, y, usableW, rowH).fillAndStroke(bg, PALETTE.border)
             let cx = margin
             cols.forEach((c, ci) => {
               if (ci > 0) doc.moveTo(cx, y).lineTo(cx, y + rowH).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
-              doc.fillColor(PALETTE.ink).font(ci === 0 || ci === 3 ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.5)
-                .text(vals[ci], cx + 4, y + 6, { width: c.w - 8, height: rowH - 8, align: c.align, ellipsis: true })
+              const isBold = ci === 0 || ci === 3
+              const textH = doc.font(isBold ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.5)
+                .heightOfString(String(vals[ci]), { width: c.w - 10, lineGap: 1.5 })
+              const ty = y + Math.max(5, (rowH - textH) / 2)
+              doc.fillColor(PALETTE.ink).font(isBold ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.5)
+                .text(String(vals[ci]), cx + 5, ty, { width: c.w - 10, align: c.align, lineGap: 1.5 })
               cx += c.w
             })
             y += rowH
           })
         }
 
+        // KPI Summary Strip (3 cards)
         y += 10
-        doc.roundedRect(margin, y, usableW, 28, 4).fillAndStroke(PALETTE.accentSoft, PALETTE.border)
-        const evalPts = summary.evaluated_points ?? items.reduce((a, b) => a + Number(b.max_points || 0), 0)
-        const evalPct = summary.evaluated_percent ?? items.reduce((a, b) => a + Number(b.weight_percent || 0), 0)
-        const remPts = Math.max(0, 20 - evalPts)
-        const remPct = Math.max(0, 100 - evalPct)
+        const evalPts = Number((summary.evaluated_points ?? items.reduce((a, b) => a + Number(b.max_points || 0), 0)).toFixed(2))
+        const evalPct = Number((summary.evaluated_percent ?? items.reduce((a, b) => a + Number(b.weight_percent || 0), 0)).toFixed(2))
+        const remPts = Math.max(0, Number((20 - evalPts).toFixed(2)))
+        const remPct = Math.max(0, Number((100 - evalPct).toFixed(2)))
 
-        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8.5)
-          .text(`Planificado / Evaluado: ${evalPts} Pts (${evalPct}%)`, margin + 12, y + 9, { width: 190 })
-          .text('Total Momento: 20 Pts (100%)', margin + 205, y + 9, { width: 160, align: 'center' })
-          .text(`Por Evaluar: ${remPts} Pts (${remPct}%)`, margin + usableW - 180, y + 9, { width: 168, align: 'right' })
+        if (y + 38 > bottomSafeY) {
+          doc.addPage()
+          y = renderHeader()
+        }
+        const kpiW = (usableW - 12) / 3
+        const kpis = isQualitative
+          ? [
+            { l: 'EVALUACIONES PROGRAMADAS', v: `${items.length} Actividades`, accent: PALETTE.accent },
+            { l: 'SISTEMA DE EVALUACIÓN', v: 'Continua y Formativa', accent: PALETTE.ink },
+            { l: 'ESCALA DE LOGRO MPPE', v: 'C · P · I  (A – E)', accent: '#047857' }
+          ]
+          : [
+            { l: 'PLANIFICADO / EVALUADO', v: `${evalPts} Pts (${evalPct}%)`, accent: PALETTE.accent },
+            { l: 'TOTAL DEL MOMENTO', v: '20 Pts (100%)', accent: PALETTE.ink },
+            { l: 'POR PLANIFICAR', v: `${remPts} Pts (${remPct}%)`, accent: remPts === 0 ? '#047857' : '#B45309' }
+          ]
+        kpis.forEach((k, ki) => {
+          const kx = margin + ki * (kpiW + 6)
+          doc.roundedRect(kx, y, kpiW, 34, 4).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+          doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(6.2).text(k.l, kx + 8, y + 6, { width: kpiW - 16, align: 'center', lineBreak: false })
+          doc.fillColor(k.accent).font('Helvetica-Bold').fontSize(9.5).text(k.v, kx + 8, y + 16, { width: kpiW - 16, align: 'center', lineBreak: false })
+        })
+        y += 46
 
-        if (customNotes) {
-          y += 36
-          doc.roundedRect(margin, y, usableW, 32, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
-          doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text('OBSERVACIONES:', margin + 8, y + 6)
-          doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.5).text(customNotes, margin + 8, y + 16, { width: usableW - 16 })
+        // Reference Block: Rasgos Personales (Media General) or Escala Cualitativa (Inicial/Primaria)
+        const refBoxH = isQualitative ? 64 : 84
+        if (y + refBoxH <= bottomSafeY - 8) {
+          doc.rect(margin, y, usableW, 18).fill(PALETTE.headerBg)
+          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.4)
+            .text(
+              isQualitative
+                ? 'CRITERIOS DE EVALUACIÓN CUALITATIVA MPPE (EDUCACIÓN INICIAL Y PRIMARIA)'
+                : 'LINEAMIENTOS DE EVALUACIÓN Y RASGOS PERSONALES — SER Y CONVIVIR (MPPE)',
+              margin + 8, y + 5.5, { width: usableW - 16, lineBreak: false }
+            )
+          y += 18
+          const bodyH = refBoxH - 18
+          doc.rect(margin, y, usableW, bodyH).fillAndStroke('#FFFFFF', PALETTE.border)
+          if (isQualitative) {
+            doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.4)
+              .text(
+                '• C (Consolidado): El estudiante domina con autonomía los indicadores y competencias esperadas del proyecto.\n' +
+                '• P (En Proceso): Avanza satisfactoriamente hacia el logro de los indicadores con mediación docente.\n' +
+                '• I (Iniciado): Requiere acompañamiento pedagógico continuo para afianzar las competencias básicas.',
+                margin + 8, y + 7, { width: usableW - 16, lineGap: 2.2 }
+              )
+          } else {
+            doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.3)
+              .text(
+                '• Responsabilidad y Puntualidad (0,50 pts): Asistencia regular, entrega oportuna y porte correcto del uniforme escolar.\n' +
+                '• Hábitos de Trabajo y Pulcritud (0,50 pts): Orden, cuidado de los equipos/materiales y seguimiento de normas de aula.\n' +
+                '• Convivencia, Cortesía y Respeto (0,50 pts): Trato respetuoso hacia docentes y compañeros, trabajo colaborativo.\n' +
+                '• Participación e Iniciativa (0,50 pts): Interés activo en clase, formulación de preguntas pertinentes y autonomía.',
+                margin + 8, y + 7, { width: usableW - 16, lineGap: 2.2 }
+              )
+          }
+          y += bodyH + 10
+        }
+
+        if (customNotes && y + 36 <= bottomSafeY) {
+          doc.roundedRect(margin, y, usableW, 34, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+          doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.4).text('OBSERVACIONES PEDAGÓGICAS:', margin + 8, y + 5, { lineBreak: false })
+          doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.4).text(customNotes, margin + 8, y + 15, { width: usableW - 16 })
         }
 
         drawFooterSignatures(doc, {
           leftName: cs?.teacher_name || '',
           leftLabel: 'Firma del Docente',
           rightName: inst.coordinator,
-          rightLabel: 'Coordinación Pedagógica / Control de Estudios',
-          footerNote: `Verificación QR: ${vCode}  ·  ${inst.name} (DEA ${inst.dea})`
+          rightLabel: 'Coordinación Pedagógica / Control de Estudios'
         })
+
+        // Safe Page Numbering on all buffered pages (ZERO ghost pages!)
+        const range = doc.bufferedPageRange()
+        for (let i = range.start; i < range.start + range.count; i++) {
+          doc.switchToPage(i)
+          const prevB = doc.page.margins.bottom
+          doc.page.margins.bottom = 0
+          doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
+            .text(
+              `Página ${i + 1} de ${range.count}  ·  Verificación QR: ${vCode}  ·  ${inst.name} (DEA ${inst.dea})`,
+              margin, doc.page.height - 16, { width: usableW, align: 'center', lineBreak: false }
+            )
+          doc.page.margins.bottom = prevB
+        }
 
         return doc
       })
     } catch (err) {
       console.error('[PDF /evaluation-plan] Error:', err)
       if (!res.headersSent) {
-        return res.status(err.code || 500).json({ error: err.message || 'Error generando plan de evaluación PDF' })
+        const httpCode = (typeof err.code === 'number' && err.code >= 400 && err.code < 600) ? err.code : 500
+        return res.status(httpCode).json({ error: err.message || 'Error generando plan de evaluación PDF' })
       }
     }
   })
@@ -944,7 +1135,7 @@ module.exports = function (app) {
 
       return await sendPdfDocument(res, 'Propuesta_Comercial_SaaS_Colegio_Santa_Luisa_2026.pdf', () => {
         const doc = new PDFDocument({
-          size: 'LETTER',
+          size: 'A4',
           layout: 'portrait',
           margins: { top: 28, bottom: 28, left: 32, right: 32 },
           info: { Title: 'Propuesta Comercial y Plan de Negocios SaaS — EduCore Santa Luisa' }
@@ -1107,7 +1298,7 @@ module.exports = function (app) {
 
       return await sendPdfDocument(res, `${reportCode}.pdf`, () => {
         const doc = new PDFDocument({
-          size: 'LETTER',
+          size: 'A4',
           layout: orientation,
           margins: { top: 26, bottom: 28, left: 26, right: 26 },
           bufferPages: true,
@@ -1230,17 +1421,20 @@ module.exports = function (app) {
           rightLabel: 'Dirección General'
         })
 
-        // Add page numbers & verification footer on EVERY page
+        // Add page numbers & verification footer on EVERY page (ZERO ghost pages!)
         const range = doc.bufferedPageRange()
         for (let i = range.start; i < range.start + range.count; i++) {
           doc.switchToPage(i)
+          const prevB = doc.page.margins.bottom
+          doc.page.margins.bottom = 0
           doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
             .text(
               `Página ${i + 1} de ${range.count}  ·  Código QR: ${reportCode}  ·  ${inst.name} (DEA ${inst.dea} · RIF ${inst.rif})`,
               margin,
-              doc.page.height - doc.page.margins.bottom - 4,
-              { width: usableW, align: 'center' }
+              doc.page.height - 16,
+              { width: usableW, align: 'center', lineBreak: false }
             )
+          doc.page.margins.bottom = prevB
         }
 
         return doc
@@ -1300,7 +1494,7 @@ module.exports = function (app) {
       const slug = studentName.replace(/[^a-zA-Z0-9_-]+/g, '_')
       return await sendPdfDocument(res, `Boleta_${slug}_${academicYear}.pdf`, () => {
         const doc = new PDFDocument({
-          size: 'LETTER',
+          size: 'A4',
           layout: 'portrait',
           margins: { top: 28, bottom: 28, left: 28, right: 28 },
           info: { Title: `Boletín de Calificaciones — ${studentName}`, Author: inst.name }
@@ -1496,7 +1690,7 @@ module.exports = function (app) {
       const slug = recipient.replace(/[^a-zA-Z0-9_-]+/g, '_')
       return await sendPdfDocument(res, `Diploma_${slug}_${academicYear}.pdf`, () => {
         const doc = new PDFDocument({
-          size: 'LETTER',
+          size: 'A4',
           layout: 'landscape',
           margins: { top: 36, bottom: 36, left: 44, right: 44 },
           info: { Title: `${title} — ${recipient}`, Author: inst.name }

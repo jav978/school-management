@@ -2067,7 +2067,7 @@ onMounted(() => {
 <style scoped>
 @media print {
   @page {
-    size: letter portrait;
+    size: A4 portrait;
     margin: 6mm;
   }
 

@@ -1465,7 +1465,7 @@ const formatDate = (dateStr) => {
 <style>
 @media print {
   @page {
-    size: letter portrait;
+    size: A4 portrait;
     margin: 12mm 15mm;
   }
   body {

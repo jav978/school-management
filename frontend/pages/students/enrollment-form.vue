@@ -1882,7 +1882,7 @@ const saveEnrollment = async () => {
   }
 
   @page {
-    size: letter portrait;
+    size: A4 portrait;
     margin: 8mm 10mm;
   }
 

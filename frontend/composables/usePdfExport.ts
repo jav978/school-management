@@ -38,7 +38,7 @@ export function usePdfExport() {
       const html2pdf = html2pdfModule.default || html2pdfModule
 
       const orientation = options.orientation || 'portrait'
-      const format = options.format || 'letter'
+      const format = options.format || 'a4'
       const scale = options.scale || 2
       const margin = options.margin !== undefined ? options.margin : [8, 8, 8, 8]
 

@@ -682,6 +682,7 @@ async function buildPedagogicalDossierPdf({
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       autoFirstPage: false,
+      bufferPages: true,
       info: {
         Title: `Carpeta Pedagógica — ${areaTitle} · ${gradeTitle} (${momentUpper} ${yearLabel})`,
         Author: meta.teacher_name || instName,
@@ -696,8 +697,8 @@ async function buildPedagogicalDossierPdf({
 
     let pageCount = 0
 
-    const addFormattedPage = (layout = 'portrait', margins = { top: 26, bottom: 26, left: 26, right: 26 }) => {
-      doc.addPage({ size: 'LETTER', layout, margins })
+    const addFormattedPage = (layout = 'portrait', margins = { top: 26, bottom: 28, left: 26, right: 26 }) => {
+      doc.addPage({ size: 'A4', layout, margins })
       pageCount++
     }
 
@@ -764,17 +765,32 @@ async function buildPedagogicalDossierPdf({
       }
     }
 
-    const drawPageFooter = (extraLeft = '') => {
-      const m = doc.page.margins.left
-      const usableW = doc.page.width - m * 2
-      const fy = doc.page.height - 20
-      doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
-        .text(
-          extraLeft || `${instName} · ${areaTitle} (${gradeTitle}) · ${momentLabel} ${yearLabel}`,
-          m, fy, { width: usableW - 140, lineBreak: false }
-        )
-      doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
-        .text(`Verif. ${verificationCode} · Pág. ${pageCount}`, m + usableW - 140, fy, { width: 140, align: 'right', lineBreak: false })
+    // Page footers are stamped cleanly at the end via bufferPages (ZERO ghost blank pages!)
+    const drawPageFooter = () => {}
+
+    const stampAllFooters = () => {
+      const range = doc.bufferedPageRange()
+      const total = range.count
+      for (let i = range.start; i < range.start + total; i++) {
+        doc.switchToPage(i)
+        const prevB = doc.page.margins.bottom
+        doc.page.margins.bottom = 0
+        try {
+          const m = doc.page.margins.left
+          const usableW = doc.page.width - m * 2
+          const fy = doc.page.height - 17
+          doc.moveTo(m, fy - 4).lineTo(m + usableW, fy - 4).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
+          doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
+            .text(
+              `${instName} · ${areaTitle} (${gradeTitle}) · ${momentLabel} ${yearLabel}`,
+              m, fy, { width: usableW - 155, ellipsis: true, lineBreak: false }
+            )
+          doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(6.5)
+            .text(`Verif. ${verificationCode} · Pág. ${i + 1} de ${total}`, m + usableW - 155, fy, { width: 155, align: 'right', lineBreak: false })
+        } finally {
+          doc.page.margins.bottom = prevB
+        }
+      }
     }
 
     const isPrimaryPA = plan.plan_mode === 'proyecto_aprendizaje' || meta.grading_mode === 'qualitative'
@@ -792,11 +808,14 @@ async function buildPedagogicalDossierPdf({
         subtitle: plan.lema_institucional ? `"${plan.lema_institucional}"` : ''
       })
 
-      const drawPaRow = (label, value, rowH = 22) => {
-        doc.rect(m, y, 165, rowH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
-        doc.rect(m + 165, y, usableW - 165, rowH).strokeColor(PALETTE.border).lineWidth(0.55).stroke()
-        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text(label, m + 7, y + 6, { width: 151 })
-        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.5).text(String(value || '—'), m + 172, y + 6, { width: usableW - 180 })
+      const drawPaRow = (label, value, minH = 22) => {
+        const textVal = String(value || '—')
+        const neededH = Math.max(minH, doc.font('Helvetica').fontSize(7.5).heightOfString(textVal, { width: usableW - 182, lineGap: 1.4 }) + 11)
+        const rowH = Math.min(72, neededH)
+        doc.rect(m, y, 168, rowH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+        doc.rect(m + 168, y, usableW - 168, rowH).strokeColor(PALETTE.border).lineWidth(0.55).stroke()
+        doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text(label, m + 7, y + 6, { width: 154 })
+        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.5).text(textVal, m + 175, y + 6, { width: usableW - 182, lineGap: 1.4 })
         y += rowH
       }
 
@@ -807,14 +826,14 @@ async function buildPedagogicalDossierPdf({
 
       const metas = Array.isArray(plan.metas_json) ? plan.metas_json : []
       const metasTxt = metas.length ? metas.map(mt => `• ${mt}`).join('\n') : '—'
-      const metasH = Math.min(185, Math.max(46, doc.font('Helvetica').fontSize(7.2).heightOfString(metasTxt, { width: usableW - 180, lineGap: 1.4 }) + 12))
-      doc.rect(m, y, 165, metasH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
-      doc.rect(m + 165, y, usableW - 165, metasH).strokeColor(PALETTE.border).lineWidth(0.55).stroke()
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text('Metas de Aprendizaje:\n(El estudiante será capaz de)', m + 7, y + 7, { width: 151 })
-      doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.1).text(metasTxt, m + 172, y + 6, { width: usableW - 180, lineGap: 1.4 })
+      const metasH = Math.min(185, Math.max(48, doc.font('Helvetica').fontSize(7.3).heightOfString(metasTxt, { width: usableW - 182, lineGap: 1.5 }) + 12))
+      doc.rect(m, y, 168, metasH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+      doc.rect(m + 168, y, usableW - 168, metasH).strokeColor(PALETTE.border).lineWidth(0.55).stroke()
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text('Metas de Aprendizaje:\n(El estudiante será capaz de)', m + 7, y + 7, { width: 154 })
+      doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.2).text(metasTxt, m + 175, y + 6, { width: usableW - 182, lineGap: 1.5 })
       y += metasH
 
-      drawPaRow('Objetivo del PEIC:', plan.objetivo_peic || '—', 28)
+      drawPaRow('Objetivo del PEIC:', plan.objetivo_peic || '—', 26)
       const ejesStr = (Array.isArray(plan.ejes_json) ? plan.ejes_json : []).join(' · ')
       const recStr = (Array.isArray(plan.recursos_json) ? plan.recursos_json : []).join(', ')
       if (ejesStr || recStr) {
@@ -869,34 +888,45 @@ async function buildPedagogicalDossierPdf({
       const usableW = doc.page.width - m * 2
       let y = drawTripleHeader({ compact: false, sectionTitle: 'CUADRO DE PLANIFICACIÓN CURRICULAR Y CRONOGRAMA' })
 
-      // Curricular Metadata Box
-      const metaBoxH = 54
-      doc.rect(m, y, usableW, metaBoxH).fill(PALETTE.zebraBg).strokeColor(PALETTE.border).lineWidth(0.6).stroke()
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.2)
-        .text(`Docente: `, m + 7, y + 5, { continued: true }).font('Helvetica').text(meta.teacher_name || 'Docente Titular')
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.2)
-        .text(`Área de Formación: `, m + 280, y + 5, { continued: true }).font('Helvetica').text(areaTitle)
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.2)
-        .text(`Año / Sección: `, m + 520, y + 5, { continued: true }).font('Helvetica').text(`${gradeTitle} · ${momentUpper} (${yearLabel})`)
+      // Curricular Metadata Structured Grid (A4 Landscape — clean aligned cells, zero overlap!)
+      const topRowH = 22
+      const c1W = Math.floor(usableW * 0.34)
+      const c2W = Math.floor(usableW * 0.33)
+      const c3W = usableW - c1W - c2W
+      doc.rect(m, y, usableW, topRowH).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+      doc.moveTo(m + c1W, y).lineTo(m + c1W, y + topRowH).lineWidth(0.45).strokeColor(PALETTE.border).stroke()
+      doc.moveTo(m + c1W + c2W, y).lineTo(m + c1W + c2W, y + topRowH).lineWidth(0.45).strokeColor(PALETTE.border).stroke()
 
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7)
-        .text(`Tema Indispensable: `, m + 7, y + 17, { continued: true }).font('Helvetica').text(plan.tema_indispensable || '—', { width: usableW - 14, ellipsis: true, lineBreak: false })
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7)
-        .text(`Tema Generador: `, m + 7, y + 29, { continued: true }).font('Helvetica').text(plan.tema_generador || '—', { width: usableW - 14, ellipsis: true, lineBreak: false })
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7)
-        .text(`Tema del Proyecto (PEIC/PA): `, m + 7, y + 41, { continued: true }).font('Helvetica').text(
+      doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(5.8).text('DOCENTE TITULAR', m + 6, y + 3, { width: c1W - 12, lineBreak: false })
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text(meta.teacher_name || 'Docente Titular', m + 6, y + 11, { width: c1W - 12, ellipsis: true, lineBreak: false })
+
+      doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(5.8).text('ÁREA DE FORMACIÓN', m + c1W + 6, y + 3, { width: c2W - 12, lineBreak: false })
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text(areaTitle, m + c1W + 6, y + 11, { width: c2W - 12, ellipsis: true, lineBreak: false })
+
+      doc.fillColor(PALETTE.subtle).font('Helvetica-Bold').fontSize(5.8).text('AÑO / SECCIÓN Y MOMENTO', m + c1W + c2W + 6, y + 3, { width: c3W - 12, lineBreak: false })
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5).text(`${gradeTitle} · ${momentUpper} (${yearLabel})`, m + c1W + c2W + 6, y + 11, { width: c3W - 12, ellipsis: true, lineBreak: false })
+      y += topRowH
+
+      const themesH = 38
+      doc.rect(m, y, usableW, themesH).fillAndStroke('#FFFFFF', PALETTE.border)
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(6.9)
+        .text(`Tema Indispensable: `, m + 7, y + 4, { continued: true }).font('Helvetica').text(plan.tema_indispensable || '—', { width: usableW - 14, ellipsis: true, lineBreak: false })
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(6.9)
+        .text(`Tema Generador: `, m + 7, y + 15.5, { continued: true }).font('Helvetica').text(plan.tema_generador || '—', { width: usableW - 14, ellipsis: true, lineBreak: false })
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(6.9)
+        .text(`Proyecto (PEIC/PA): `, m + 7, y + 27, { continued: true }).font('Helvetica').text(
           `${plan.tema_proyecto || '—'}${plan.schedule_label ? `   |   Horario: ${plan.schedule_label}` : ''}`,
           { width: usableW - 14, ellipsis: true, lineBreak: false }
         )
-      y += metaBoxH + 6
+      y += themesH + 6
 
       const cols = [
-        { label: 'SEMANA', w: 72, align: 'center' },
-        { label: 'REFERENTE TEÓRICO / PRÁCTICO', w: 132, align: 'left' },
-        { label: 'CONTENIDO DETALLADO', w: 175, align: 'left' },
-        { label: 'ACTIVIDAD DE APRENDIZAJE / RECURSOS', w: 158, align: 'left' },
-        { label: 'ACTIVIDAD EVALUATIVA E INSTRUMENTO', w: 120, align: 'left' },
-        { label: 'FECHA / PONDERACIÓN', w: usableW - (72 + 132 + 175 + 158 + 120), align: 'center' }
+        { label: 'SEMANA', w: 76, align: 'center' },
+        { label: 'REFERENTE TEÓRICO / PRÁCTICO', w: 148, align: 'left' },
+        { label: 'CONTENIDO DETALLADO', w: 192, align: 'left' },
+        { label: 'ACTIVIDAD DE APRENDIZAJE / RECURSOS', w: 164, align: 'left' },
+        { label: 'ACTIVIDAD EVALUATIVA E INSTRUMENTO', w: 126, align: 'left' },
+        { label: 'FECHA / PONDERACIÓN', w: usableW - (76 + 148 + 192 + 164 + 126), align: 'center' }
       ]
 
       const drawCurrTableHeader = (hy) => {
@@ -1218,13 +1248,16 @@ async function buildPedagogicalDossierPdf({
           doc.moveTo(m + 8, y + l * 18).lineTo(m + usableW - 8, y + l * 18).lineWidth(0.35).strokeColor('#CBD5E1').stroke()
         }
 
-        // Signatures
-        const sigY = doc.page.height - 40
+        // Signatures (protected from triggering ghost page)
+        const prevB = doc.page.margins.bottom
+        doc.page.margins.bottom = 0
+        const sigY = doc.page.height - 46
         doc.moveTo(m + 30, sigY).lineTo(m + 210, sigY).lineWidth(0.6).strokeColor(PALETTE.borderDark).stroke()
         doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(6.6)
-          .text('FIRMA DEL DOCENTE', m + 30, sigY + 3, { width: 180, align: 'center' })
+          .text('FIRMA DEL DOCENTE', m + 30, sigY + 4, { width: 180, align: 'center', lineBreak: false })
         doc.moveTo(m + usableW - 210, sigY).lineTo(m + usableW - 30, sigY).lineWidth(0.6).strokeColor(PALETTE.borderDark).stroke()
-        doc.text('FIRMA DEL ESTUDIANTE / REPRESENTANTE', m + usableW - 210, sigY + 3, { width: 180, align: 'center' })
+        doc.text('FIRMA DEL ESTUDIANTE / REPRESENTANTE', m + usableW - 210, sigY + 4, { width: 180, align: 'center', lineBreak: false })
+        doc.page.margins.bottom = prevB
 
         drawPageFooter()
       }
@@ -1432,16 +1465,16 @@ async function buildPedagogicalDossierPdf({
           .text(String(i + 1), m + 1, y + (rowH - 7) / 2, { width: numW - 2, align: 'center', lineBreak: false })
         doc.moveTo(m + numW, y).lineTo(m + numW, y + rowH).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
 
-        // Full Name
-        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7)
-          .text(fullName, m + numW + 5, y + (rowH - 7.5) / 2, { width: actualNameW - 10, ellipsis: true, lineBreak: false })
+        // Full Name (strict single-line ellipsis so long names NEVER wrap/clip)
+        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(6.8)
+          .text(fullName, m + numW + 5, y + (rowH - 7.5) / 2, { width: actualNameW - 10, height: 9, ellipsis: true, lineBreak: false })
 
         let cx = m + numW + actualNameW
         evalCols.forEach(ec => {
           if (ec.isSum) {
-            doc.rect(cx, y, colW, rowH).fill(PALETTE.evalCellBg)
+            doc.rect(cx + 0.3, y + 0.3, colW - 0.6, rowH - 0.6).fill(PALETTE.evalCellBg)
           } else if (ec.isFinal) {
-            doc.rect(cx, y, colW, rowH).fill('#E2E8F0')
+            doc.rect(cx + 0.3, y + 0.3, colW - 0.6, rowH - 0.6).fill('#E2E8F0')
           }
           doc.moveTo(cx, y).lineTo(cx, y + rowH).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
           cx += colW
@@ -1449,10 +1482,10 @@ async function buildPedagogicalDossierPdf({
 
         if (groupBandW > 0) {
           const grpLabel = (i + 1) <= splitIdx ? 'G1' : 'G2'
-          doc.rect(cx, y, groupBandW, rowH).fill((i + 1) <= splitIdx ? '#F1F5F9' : '#E2E8F0')
+          doc.rect(cx + 0.3, y + 0.3, groupBandW - 0.6, rowH - 0.6).fill((i + 1) <= splitIdx ? '#F1F5F9' : '#E2E8F0')
           doc.moveTo(cx, y).lineTo(cx, y + rowH).lineWidth(0.5).strokeColor(PALETTE.borderDark).stroke()
           doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(6.4)
-            .text(grpLabel, cx + 1, y + (rowH - 6.5) / 2, { width: groupBandW - 2, align: 'center', lineBreak: false })
+            .text(grpLabel, cx + 1, y + (rowH - 6.5) / 2, { width: groupBandW - 2, height: 8, align: 'center', lineBreak: false })
         }
         // Horizontal row bottom border
         doc.moveTo(m, y + rowH).lineTo(m + usableW, y + rowH).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
@@ -1545,8 +1578,8 @@ async function buildPedagogicalDossierPdf({
           .text(String(i + 1), m + 1, y + (rowH - 7) / 2, { width: numW - 2, align: 'center', lineBreak: false })
         doc.moveTo(m + numW, y).lineTo(m + numW, y + rowH).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
 
-        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7)
-          .text(fullName, m + numW + 5, y + (rowH - 7.5) / 2, { width: actualNameW - 10, ellipsis: true, lineBreak: false })
+        doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(6.8)
+          .text(fullName, m + numW + 5, y + (rowH - 7.5) / 2, { width: actualNameW - 10, height: 9, ellipsis: true, lineBreak: false })
         doc.moveTo(m + numW + actualNameW, y).lineTo(m + numW + actualNameW, y + rowH).lineWidth(0.4).strokeColor(PALETTE.border).stroke()
 
         doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(6.8)
@@ -1570,6 +1603,7 @@ async function buildPedagogicalDossierPdf({
       doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(11).text('Seleccione al menos una sección para generar la Carpeta Pedagógica PDF.', 40, 80)
     }
 
+    stampAllFooters()
     doc.end()
   })
 }

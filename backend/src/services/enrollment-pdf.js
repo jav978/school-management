@@ -293,7 +293,7 @@ async function generateNativeEnrollmentPdf({ data = {}, isBlank = false, include
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
-      size: 'LETTER',
+      size: 'A4',
       margins: { top: 24, bottom: 24, left: 32, right: 32 },
       info: {
         Title: `Planilla Oficial de Inscripción (${typeLabel}) - ${inst.name || 'Institución Educativa'}`,
@@ -582,12 +582,15 @@ async function generateNativeEnrollmentPdf({ data = {}, isBlank = false, include
     doc.fillColor('#475569').font('Helvetica').fontSize(6.5).text(principalName, dirX, sigY + 48, { width: 195, align: 'center', ellipsis: true })
     doc.text('Sello Húmedo del Plantel', dirX, sigY + 57, { width: 195, align: 'center' })
 
-    // Far Right: QR Verification
+    // Far Right: QR Verification (protected from triggering ghost page)
     if (qrBuffer) {
+      const prevB = doc.page.margins.bottom
+      doc.page.margins.bottom = 0
       const qrX = margin + pageW - 68
       doc.image(qrBuffer, qrX, sigY - 2, { width: 64, height: 64 })
       doc.fillColor('#475569').font('Helvetica-Bold').fontSize(6)
-        .text(verificationCode, qrX - 8, sigY + 63, { width: 80, align: 'center' })
+        .text(verificationCode, qrX - 8, sigY + 63, { width: 80, align: 'center', lineBreak: false })
+      doc.page.margins.bottom = prevB
     }
 
     // ==================== PAGES 3 & 4: FIRST-TIME STUDENT ANNEX (NUEVO INGRESO 1RA VEZ) ====================
@@ -726,14 +729,17 @@ async function generateNativeEnrollmentPdf({ data = {}, isBlank = false, include
       ], isBlank, 25)
 
       // 4 Interview Signatures (Madre, Padre, Entrevistador, Docente)
+      const prevB2 = doc.page.margins.bottom
+      doc.page.margins.bottom = 0
       const intSigY = Math.min(y + 12, doc.page.height - 62)
       const colSigW = pageW / 4
       ;['FIRMA DE LA MADRE', 'FIRMA DEL PADRE', 'ENTREVISTA / ORIENTACIÓN', 'DOCENTE DE AULA'].forEach((lbl, idx) => {
         const sx = margin + idx * colSigW
         doc.moveTo(sx + 8, intSigY + 22).lineTo(sx + colSigW - 8, intSigY + 22).strokeColor('#334155').lineWidth(0.75).stroke()
         doc.fillColor('#334155').font('Helvetica-Bold').fontSize(6.5)
-          .text(lbl, sx + 4, intSigY + 26, { width: colSigW - 8, align: 'center' })
+          .text(lbl, sx + 4, intSigY + 26, { width: colSigW - 8, align: 'center', lineBreak: false })
       })
+      doc.page.margins.bottom = prevB2
     }
 
     doc.end()

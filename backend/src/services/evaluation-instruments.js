@@ -99,7 +99,7 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
-      size: 'LETTER',
+      size: 'A4',
       layout: isLandscape ? 'landscape' : 'portrait',
       margins: { top: 28, bottom: 28, left: 32, right: 32 },
       info: {
@@ -186,23 +186,29 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
     }
 
     const drawFooter = () => {
-      const fy = doc.page.height - 62
-      doc.moveTo(margin, fy - 4).lineTo(margin + pageW, fy - 4).strokeColor('#CBD5E1').lineWidth(0.5).stroke()
+      const prevBottom = doc.page.margins.bottom
+      doc.page.margins.bottom = 0
+      try {
+        const fy = doc.page.height - 64
+        doc.moveTo(margin, fy - 4).lineTo(margin + pageW, fy - 4).strokeColor('#CBD5E1').lineWidth(0.5).stroke()
 
-      const sigW = (pageW - 76) / 2
-      doc.moveTo(margin + 12, fy + 26).lineTo(margin + sigW - 20, fy + 26).strokeColor('#475569').lineWidth(0.75).stroke()
-      doc.fillColor('#334155').font('Helvetica-Bold').fontSize(7)
-        .text('FIRMA DEL DOCENTE', margin + 12, fy + 29, { width: sigW - 32, align: 'center' })
+        const sigW = (pageW - 76) / 2
+        doc.moveTo(margin + 12, fy + 26).lineTo(margin + sigW - 20, fy + 26).strokeColor('#475569').lineWidth(0.75).stroke()
+        doc.fillColor('#334155').font('Helvetica-Bold').fontSize(7)
+          .text('FIRMA DEL DOCENTE', margin + 12, fy + 29, { width: sigW - 32, align: 'center', lineBreak: false })
 
-      doc.moveTo(margin + sigW + 12, fy + 26).lineTo(margin + sigW * 2 - 20, fy + 26).strokeColor('#475569').lineWidth(0.75).stroke()
-      doc.fillColor('#334155').font('Helvetica-Bold').fontSize(7)
-        .text(isRoster ? 'CONTROL DE ESTUDIOS / SELLO' : 'FIRMA DEL ESTUDIANTE / REPRESENTANTE', margin + sigW + 12, fy + 29, { width: sigW - 32, align: 'center' })
+        doc.moveTo(margin + sigW + 12, fy + 26).lineTo(margin + sigW * 2 - 20, fy + 26).strokeColor('#475569').lineWidth(0.75).stroke()
+        doc.fillColor('#334155').font('Helvetica-Bold').fontSize(7)
+          .text(isRoster ? 'CONTROL DE ESTUDIOS / SELLO' : 'FIRMA DEL ESTUDIANTE / REPRESENTANTE', margin + sigW + 12, fy + 29, { width: sigW - 32, align: 'center', lineBreak: false })
 
-      if (qrBuffer) {
-        const qrX = margin + pageW - 50
-        doc.image(qrBuffer, qrX, fy - 1, { width: 46, height: 46 })
-        doc.fillColor('#475569').font('Helvetica-Bold').fontSize(5.5)
-          .text(verificationCode, qrX - 12, fy + 45, { width: 70, align: 'center' })
+        if (qrBuffer) {
+          const qrX = margin + pageW - 50
+          doc.image(qrBuffer, qrX, fy - 1, { width: 46, height: 46 })
+          doc.fillColor('#475569').font('Helvetica-Bold').fontSize(5.5)
+            .text(verificationCode, qrX - 12, fy + 46, { width: 70, align: 'center', lineBreak: false })
+        }
+      } finally {
+        doc.page.margins.bottom = prevBottom
       }
     }
 

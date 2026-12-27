@@ -947,7 +947,7 @@ onMounted(fetchCertificates)
 <style>
 @media print {
   @page {
-    size: letter landscape;
+    size: A4 landscape;
     margin: 8mm;
   }
   body {
