@@ -39,7 +39,8 @@ const EVALUATION_TYPE_LABELS = {
   observacion_aula: 'Observación Continua de Aula',
   examen_abierto: 'Prueba Escrita — Examen Abierto (Desarrollo)',
   examen_mixto: 'Prueba Escrita — Examen Mixto (Objetivo + Desarrollo)',
-  demostracion_practica: 'Demostración Física / Artística / Deportiva'
+  demostracion_practica: 'Demostración Física / Artística / Deportiva',
+  rasgos_personales: 'Rasgos Personales y Formativos (Ser y Convivir · MPPE)'
 }
 
 const LEVEL_LABELS = {
@@ -86,6 +87,11 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
   const criteria = parseJsonField(instrument.criteria_json, []).filter(c => c && c.selected !== false && String(c.label || '').trim())
   const scaleLabels = parseJsonField(instrument.scale_labels_json, [])
   const groups = parseJsonField(instrument.groups_json, [])
+  const traits = parseJsonField(instrument.traits_json, []).filter(t => t && t.selected !== false && String(t.label || '').trim())
+  const includeTraits = Boolean(instrument.include_traits) && traits.length > 0 && instrument.evaluation_type !== 'rasgos_personales'
+  const traitsPts = Number(instrument.traits_points || 2)
+  const weightPct = Number(instrument.weight_percent || Math.round((Number(instrument.max_points || 20) / 20) * 1000) / 10)
+  const maxPts = Number(instrument.max_points || Number(((weightPct * 20) / 100).toFixed(2)))
   const isQualitative = instrument.grading_scale === 'cualitativa_cpi'
   const isGroup = instrument.work_mode === 'grupal'
   const isRoster = printMode === 'roster'
@@ -152,7 +158,7 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
         [
           ['INSTRUMENTO MPPE', INSTRUMENT_TYPE_LABELS[instrument.instrument_type] || instrument.instrument_type],
           ['ESTRATEGIA / PRODUCTO', EVALUATION_TYPE_LABELS[instrument.evaluation_type] || instrument.evaluation_type],
-          ['ESCALA DE VALORACIÓN', isQualitative ? 'Cualitativa MPPE (C · P · I)' : `Cuantitativa (1 a ${Number(instrument.max_points || 20)} pts)`]
+          ['PONDERACIÓN / ESCALA MPPE', isQualitative ? 'Cualitativa MPPE (C · P · I)' : `${weightPct}% = ${maxPts} pts (Base 20 pts)`]
         ],
         [
           ['ÁREA / MATERIA', instrument.subject_name || 'Área Académica'],
@@ -228,7 +234,7 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
           doc.text(`I${idx + 1}${!isQualitative && c.points ? `\n(${c.points}p)` : ''}`, tx + 1, hy + 2.5, { width: indW - 2, align: 'center' })
           tx += indW
         })
-        doc.text(isQualitative ? 'LITERAL\n(C/P/I)' : `TOTAL\n/${Number(instrument.max_points || 20)}`, tx + 1, hy + 2.5, { width: finalW - 2, align: 'center' }); tx += finalW
+        doc.text(isQualitative ? 'LITERAL\n(C/P/I)' : `TOTAL\n/${maxPts}p (${weightPct}%)`, tx + 1, hy + 2.5, { width: finalW - 2, align: 'center' }); tx += finalW
         doc.text('OBSERVACIONES', tx + 4, hy + 5.5, { width: obsW - 8 })
         return hy + 18
       }
@@ -469,23 +475,75 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
       })
     }
 
+    // Optional Annex at end: MPPE Personal & Formative Traits (Ser y Convivir — 2 pts / 10%)
+    if (includeTraits) {
+      y += 8
+      const neededH = 20 + 16 + traits.length * 16 + 20
+      if (y + neededH > doc.page.height - 130) {
+        drawFooter()
+        doc.addPage()
+        y = drawHeader(`${instrument.title} — RASGOS PERSONALES Y FORMATIVOS MPPE`)
+      }
+      doc.rect(margin, y, pageW, 16).fill('#1E293B')
+      doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.4)
+        .text(`RASGOS PERSONALES Y FORMATIVOS (SER Y CONVIVIR · MPPE) — VALOR: ${traitsPts} PTS (${Number((traitsPts * 5).toFixed(1))}%)`, margin + 7, y + 4.5)
+      y += 16
+
+      const tNumW = 22
+      const tOptW = 26
+      const tPtsW = 48
+      const tLblW = pageW - tNumW - tOptW * 3 - tPtsW
+      let tx = margin
+      doc.rect(margin, y, pageW, 15).fill('#F1F5F9').strokeColor('#CBD5E1').lineWidth(0.5).stroke()
+      doc.fillColor('#334155').font('Helvetica-Bold').fontSize(6.6)
+      doc.text('Nº', tx + 2, y + 4.5, { width: tNumW - 4, align: 'center' }); tx += tNumW
+      doc.text('RASGO ACTITUDINAL / FORMATIVO (LOE · MPPE)', tx + 4, y + 4.5, { width: tLblW - 8 }); tx += tLblW
+      doc.text('S', tx + 1, y + 4.5, { width: tOptW - 2, align: 'center' }); tx += tOptW
+      doc.text('AV', tx + 1, y + 4.5, { width: tOptW - 2, align: 'center' }); tx += tOptW
+      doc.text('N', tx + 1, y + 4.5, { width: tOptW - 2, align: 'center' }); tx += tOptW
+      doc.text('PUNTOS', tx + 1, y + 4.5, { width: tPtsW - 2, align: 'center' })
+      y += 15
+
+      traits.forEach((tr, idx) => {
+        const rh = 16
+        tx = margin
+        if (idx % 2 === 1) doc.rect(margin, y, pageW, rh).fill('#F8FAFC')
+        doc.rect(tx, y, tNumW, rh).strokeColor('#CBD5E1').lineWidth(0.45).stroke()
+        doc.fillColor('#475569').font('Helvetica-Bold').fontSize(6.8).text(String(idx + 1), tx + 2, y + 4.5, { width: tNumW - 4, align: 'center' }); tx += tNumW
+        doc.rect(tx, y, tLblW, rh).strokeColor('#CBD5E1').lineWidth(0.45).stroke()
+        doc.fillColor('#0F172A').font('Helvetica').fontSize(6.8).text(tr.label, tx + 4, y + 4.5, { width: tLblW - 8, ellipsis: true, lineBreak: false }); tx += tLblW
+        for (let k = 0; k < 3; k++) {
+          doc.rect(tx, y, tOptW, rh).strokeColor('#CBD5E1').lineWidth(0.45).stroke()
+          tx += tOptW
+        }
+        doc.rect(tx, y, tPtsW, rh).strokeColor('#CBD5E1').lineWidth(0.45).stroke()
+        doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(6.8).text(`__/${Number(tr.points || 0.25)}`, tx + 1, y + 4.5, { width: tPtsW - 2, align: 'center' })
+        y += rh
+      })
+    }
+
     // Final Score & Observations Summary Box
     y += 10
-    const sumH = 54
+    const sumH = 56
     if (y + sumH > doc.page.height - 72) {
+      drawFooter()
       doc.addPage()
       y = drawHeader(`${instrument.title} — RESULTADO FINAL`)
     }
-    const obsBoxW = pageW - 150
+    const obsBoxW = pageW - 170
     doc.rect(margin, y, obsBoxW, sumH).strokeColor('#CBD5E1').lineWidth(0.6).stroke()
     doc.fillColor('#64748B').font('Helvetica-Bold').fontSize(6.5)
       .text('OBSERVACIONES PEDAGÓGICAS / RETROALIMENTACIÓN AL ESTUDIANTE', margin + 6, y + 4)
 
-    doc.rect(margin + obsBoxW + 8, y, 142, sumH).fill('#F8FAFC').strokeColor('#0F172A').lineWidth(0.9).stroke()
-    doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(7.2)
-      .text(isQualitative ? 'VALORACIÓN FINAL MPPE' : 'CALIFICACIÓN DEFINITIVA', margin + obsBoxW + 12, y + 6, { width: 134, align: 'center' })
-    doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(13)
-      .text(isQualitative ? '[ C ]   [ P ]   [ I ]' : `_____ / ${Number(instrument.max_points || 20)} pts`, margin + obsBoxW + 12, y + 25, { width: 134, align: 'center' })
+    doc.rect(margin + obsBoxW + 8, y, 162, sumH).fill('#F8FAFC').strokeColor('#0F172A').lineWidth(0.9).stroke()
+    doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(7)
+      .text(isQualitative ? 'VALORACIÓN FINAL MPPE' : `CALIFICACIÓN (${weightPct}% = ${maxPts} PTS)`, margin + obsBoxW + 12, y + 6, { width: 154, align: 'center' })
+    doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(12)
+      .text(isQualitative ? '[ C ]   [ P ]   [ I ]' : `_____ / ${maxPts} pts`, margin + obsBoxW + 12, y + 23, { width: 154, align: 'center' })
+    if (!isQualitative && includeTraits) {
+      doc.fillColor('#475569').font('Helvetica-Bold').fontSize(6.4)
+        .text(`+ Rasgos MPPE: ___ / ${traitsPts} pts`, margin + obsBoxW + 12, y + 42, { width: 154, align: 'center' })
+    }
 
     drawFooter()
     doc.end()
@@ -535,6 +593,7 @@ class EvaluationInstrumentTemplatesService {
         education_level: data.education_level || 'todos',
         grading_scale: data.grading_scale || 'cuantitativa_20',
         default_max_points: Number(data.default_max_points || 20),
+        default_weight_percent: Number(data.default_weight_percent || Math.round((Number(data.default_max_points || 20) / 20) * 1000) / 10),
         supports_group: data.supports_group !== false,
         description: data.description ? String(data.description).trim() : null,
         scale_labels_json: JSON.stringify(scaleLabels),
@@ -549,7 +608,7 @@ class EvaluationInstrumentTemplatesService {
 
   async patch(id, data) {
     const patch = { updated_at: new Date() }
-    const allowed = ['name', 'instrument_type', 'evaluation_type', 'education_level', 'grading_scale', 'default_max_points', 'supports_group', 'description', 'status']
+    const allowed = ['name', 'instrument_type', 'evaluation_type', 'education_level', 'grading_scale', 'default_max_points', 'default_weight_percent', 'supports_group', 'description', 'status']
     for (const k of allowed) {
       if (data[k] !== undefined) patch[k] = data[k]
     }
@@ -676,6 +735,13 @@ class EvaluationInstrumentsService {
     }
 
     const workMode = data.work_mode === 'grupal' ? 'grupal' : 'individual'
+    const weightPercent = data.weight_percent !== undefined
+      ? Math.max(0, Math.min(100, Number(data.weight_percent)))
+      : Math.max(0, Math.min(100, Number(((Number(data.max_points || 20) / 20) * 100).toFixed(2))))
+    const maxPoints = data.max_points !== undefined
+      ? Math.max(0, Math.min(20, Number(data.max_points)))
+      : Number(((weightPercent * 20) / 100).toFixed(2))
+
     const [created] = await this.db('school.evaluation_instruments')
       .insert({
         template_id: data.template_id ? Number(data.template_id) : null,
@@ -692,7 +758,11 @@ class EvaluationInstrumentsService {
         evaluation_type: String(data.evaluation_type),
         education_level: educationLevel,
         grading_scale: String(data.grading_scale || (['inicial', 'primaria'].includes(educationLevel) ? 'cualitativa_cpi' : 'cuantitativa_20')),
-        max_points: Number(data.max_points || 20),
+        max_points: maxPoints,
+        weight_percent: weightPercent,
+        include_traits: Boolean(data.include_traits),
+        traits_points: Number(data.traits_points || 2),
+        traits_json: JSON.stringify(parseJsonField(data.traits_json, [])),
         work_mode: workMode,
         group_size: workMode === 'grupal' ? Math.max(2, Number(data.group_size || 3)) : 1,
         groups_json: JSON.stringify(parseJsonField(data.groups_json, [])),
@@ -716,13 +786,14 @@ class EvaluationInstrumentsService {
       }
     }
     const patch = { updated_at: new Date() }
-    const allowed = ['title', 'topic', 'term_label', 'evaluation_date', 'instrument_type', 'evaluation_type', 'education_level', 'grading_scale', 'max_points', 'work_mode', 'group_size', 'instructions', 'status']
+    const allowed = ['title', 'topic', 'term_label', 'evaluation_date', 'instrument_type', 'evaluation_type', 'education_level', 'grading_scale', 'max_points', 'weight_percent', 'include_traits', 'traits_points', 'work_mode', 'group_size', 'instructions', 'status']
     for (const k of allowed) {
       if (data[k] !== undefined) patch[k] = data[k]
     }
     if (data.criteria_json !== undefined) patch.criteria_json = JSON.stringify(parseJsonField(data.criteria_json, []))
     if (data.scale_labels_json !== undefined) patch.scale_labels_json = JSON.stringify(parseJsonField(data.scale_labels_json, []))
     if (data.groups_json !== undefined) patch.groups_json = JSON.stringify(parseJsonField(data.groups_json, []))
+    if (data.traits_json !== undefined) patch.traits_json = JSON.stringify(parseJsonField(data.traits_json, []))
 
     await this.db('school.evaluation_instruments').where({ id: Number(id) }).update(patch)
     return this.get(id, params)

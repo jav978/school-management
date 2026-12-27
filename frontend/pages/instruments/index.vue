@@ -194,6 +194,18 @@
                     {{ evaluationTypeLabel(item.evaluation_type) }}
                   </span>
                   <span
+                    v-if="item.grading_scale !== 'cualitativa_cpi'"
+                    class="px-2 py-0.5 rounded-md text-[11px] font-semibold font-mono tabular-nums bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
+                  >
+                    {{ Number(item.weight_percent || Math.round((Number(item.max_points || 20) / 20) * 100)) }}% · {{ Number(item.max_points || 20) }} pts
+                  </span>
+                  <span
+                    v-if="item.include_traits"
+                    class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                  >
+                    + Rasgos MPPE ({{ Number(item.traits_points || 2) }} pts)
+                  </span>
+                  <span
                     :class="[
                       item.work_mode === 'grupal'
                         ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
@@ -311,8 +323,8 @@
               <span class="px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
                 {{ instrumentTypeLabel(tpl.instrument_type) }}
               </span>
-              <span class="px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
-                {{ tpl.grading_scale === 'cualitativa_cpi' ? 'Cualitativa C/P/I' : `1–${Number(tpl.default_max_points || 20)} pts` }}
+              <span class="px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 tabular-nums">
+                {{ tpl.grading_scale === 'cualitativa_cpi' ? 'Cualitativa C/P/I' : `${Number(tpl.default_weight_percent || Math.round((Number(tpl.default_max_points || 20) / 20) * 100))}% · ${Number(tpl.default_max_points || 20)} pts` }}
               </span>
             </div>
 
@@ -494,6 +506,97 @@
                 </div>
               </div>
 
+              <!-- Step 1B: PONDERACIÓN MPPE (% <-> PUNTOS BASE 20) -->
+              <div
+                v-if="builder.grading_scale !== 'cualitativa_cpi'"
+                class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-semibold text-slate-900 dark:text-white">
+                      Ponderación de la Evaluación (Base MPPE: 100% = 20 pts)
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                      Al definir el porcentaje (ej. 20%), el cuadrito calcula automáticamente su valor en puntos (4 pts).
+                    </p>
+                  </div>
+                  <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums">
+                    <span>{{ builder.weight_percent }}%</span>
+                    <span class="text-slate-400">=</span>
+                    <span>{{ builder.max_points }} pts</span>
+                  </div>
+                </div>
+
+                <!-- Quick Weight Chips -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    v-for="preset in weightPresets"
+                    :key="preset.pct"
+                    type="button"
+                    @click="setWeightPreset(preset.pct)"
+                    :class="[
+                      Number(builder.weight_percent) === preset.pct
+                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 font-semibold'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700',
+                      'px-2.5 py-1 rounded-lg text-[11px] border tabular-nums transition-colors cursor-pointer'
+                    ]"
+                  >
+                    {{ preset.pct }}% → {{ preset.pts }} pts{{ preset.tag ? ` (${preset.tag})` : '' }}
+                  </button>
+                </div>
+
+                <!-- Bidirectional Inputs (% <-> Pts) + Auto-Distribute -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Porcentaje (%)</label>
+                    <div class="relative">
+                      <input
+                        v-model.number="builder.weight_percent"
+                        @input="syncPointsFromPercent"
+                        type="number"
+                        min="1"
+                        max="100"
+                        step="0.5"
+                        class="w-full pl-3 pr-8 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono font-semibold tabular-nums"
+                      />
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-semibold">%</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Valor en Puntos (Base 20)</label>
+                    <div class="relative">
+                      <input
+                        v-model.number="builder.max_points"
+                        @input="syncPercentFromPoints"
+                        type="number"
+                        min="0.25"
+                        max="20"
+                        step="0.25"
+                        class="w-full pl-3 pr-10 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono font-semibold tabular-nums"
+                      />
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-semibold">pts</span>
+                    </div>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      @click="autoDistributeCriteriaPoints"
+                      class="w-full px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                    >
+                      Auto-distribuir {{ builder.max_points }} pts en criterios
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Reference Moment Schemes -->
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap gap-x-4 gap-y-1">
+                  <span><strong>Esquemas típicos de Lapso (100% / 20 pts):</strong></span>
+                  <span class="tabular-nums">• 3×30% (6p) + Rasgos 10% (2p) = 20p</span>
+                  <span class="tabular-nums">• 4×20% (4p) + 1×10% (2p) + Rasgos 10% (2p) = 20p</span>
+                  <span class="tabular-nums">• 5×18% (3.6p) + Rasgos 10% (2p) = 20p</span>
+                </div>
+              </div>
+
               <!-- Step 2: Modalidad Individual vs Grupal -->
               <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -596,7 +699,7 @@
                           type="number"
                           min="0"
                           max="20"
-                          step="0.5"
+                          step="0.25"
                           placeholder="Pts"
                           class="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-center font-mono tabular-nums"
                         />
@@ -623,6 +726,69 @@
                 <div>
                   <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Instrucciones para el estudiante (opcional)</label>
                   <input v-model="builder.instructions" type="text" placeholder="Ej: Entregar en formato digital o lámina tamaño carta..." class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs" />
+                </div>
+              </div>
+
+              <!-- Step 4: RASGOS PERSONALES Y FORMATIVOS MPPE (SER Y CONVIVIR — 10% = 2 PTS) -->
+              <div
+                v-if="builder.evaluation_type !== 'rasgos_personales' && builder.grading_scale !== 'cualitativa_cpi'"
+                class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="flex items-center gap-2.5 cursor-pointer">
+                    <input
+                      v-model="builder.include_traits"
+                      type="checkbox"
+                      class="w-4 h-4 rounded cursor-pointer"
+                    />
+                    <div>
+                      <p class="text-xs font-semibold text-slate-900 dark:text-white">
+                        Anexar Rasgos Personales y Formativos MPPE al final del instrumento (Ser y Convivir · 10% = 2 pts)
+                      </p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Incluye Responsabilidad, Uniforme, Participación, Comportamiento, Respeto, Pulcritud, Honestidad e Iniciativa en la hoja impresa.
+                      </p>
+                    </div>
+                  </label>
+
+                  <div v-if="builder.include_traits" class="flex items-center gap-2">
+                    <span
+                      :class="[
+                        Math.abs(selectedTraitsTotal - Number(builder.traits_points || 2)) < 0.01
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+                        'px-2.5 py-1 rounded-lg text-[11px] font-semibold border tabular-nums'
+                      ]"
+                    >
+                      Rasgos: {{ selectedTraitsTotal }} / {{ builder.traits_points }} pts
+                    </span>
+                    <button
+                      type="button"
+                      @click="rebalanceTraitsPoints"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Rebalancear a {{ builder.traits_points }} pts
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="builder.include_traits" class="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div
+                    v-for="(tr, tIdx) in builder.traits"
+                    :key="tr.id || tIdx"
+                    class="flex items-center gap-2 bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200/80 dark:border-slate-800"
+                  >
+                    <input v-model="tr.selected" type="checkbox" class="w-4 h-4 rounded cursor-pointer flex-shrink-0" />
+                    <input v-model="tr.label" type="text" class="flex-1 px-2 py-1 bg-transparent text-xs text-slate-800 dark:text-slate-100 focus:outline-none" />
+                    <input
+                      v-model.number="tr.points"
+                      type="number"
+                      min="0"
+                      max="2"
+                      step="0.05"
+                      class="w-16 px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-xs text-center font-mono tabular-nums"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -798,8 +964,29 @@ const evaluationTypes = [
   { value: 'observacion_aula', label: 'Observación Continua de Aula (Inicial / Primaria)' },
   { value: 'examen_abierto', label: 'Prueba Escrita — Examen Abierto (Desarrollo)' },
   { value: 'examen_mixto', label: 'Prueba Escrita — Examen Mixto (Objetivo + Desarrollo)' },
-  { value: 'demostracion_practica', label: 'Demostración Física / Deportiva / Artística' }
+  { value: 'demostracion_practica', label: 'Demostración Física / Deportiva / Artística' },
+  { value: 'rasgos_personales', label: 'Rasgos Personales y Formativos (Ser y Convivir · 10% / 2 pts)' }
 ]
+
+const weightPresets = [
+  { pct: 10, pts: 2, tag: 'Rasgos' },
+  { pct: 15, pts: 3, tag: '' },
+  { pct: 20, pts: 4, tag: '' },
+  { pct: 25, pts: 5, tag: '' },
+  { pct: 30, pts: 6, tag: 'Clásico' },
+  { pct: 100, pts: 20, tag: 'Total' }
+]
+
+const createDefaultMppeTraits = () => ([
+  { id: 'r1', label: 'Responsabilidad y Puntualidad: asiste puntualmente, entrega asignaciones a tiempo y trae materiales', points: 0.25, selected: true },
+  { id: 'r2', label: 'Presentación Personal y Uso del Uniforme Reglamentario: porta correctamente y con pulcritud el uniforme escolar', points: 0.25, selected: true },
+  { id: 'r3', label: 'Participación Activa y Pertinente en Clase: interviene constructivamente, escucha y muestra interés por aprender', points: 0.25, selected: true },
+  { id: 'r4', label: 'Comportamiento, Disciplina y Acuerdos de Convivencia: mantiene conducta respetuosa y acata orientaciones', points: 0.25, selected: true },
+  { id: 'r5', label: 'Respeto, Solidaridad y Trabajo en Equipo: trato cordial a docentes/compañeros y cooperación grupal', points: 0.25, selected: true },
+  { id: 'r6', label: 'Pulcritud, Orden y Cuidado de los Bienes del Plantel: orden en cuadernos/puesto y resguardo de instalaciones', points: 0.25, selected: true },
+  { id: 'r7', label: 'Honestidad Académica e Integridad: transparencia en evaluaciones, evita el plagio y asume compromisos', points: 0.25, selected: true },
+  { id: 'r8', label: 'Iniciativa, Esfuerzo y Superación Personal: constancia, actitud positiva ante correcciones y deseo de mejorar', points: 0.25, selected: true }
+])
 
 const instrumentTypeLabel = (val) => instrumentTypes.find(t => t.value === val)?.label.split(' (')[0] || val
 const evaluationTypeLabel = (val) => evaluationTypes.find(t => t.value === val)?.label || val
@@ -836,11 +1023,15 @@ const builder = ref({
   evaluation_type: 'infografia',
   education_level: 'media_general',
   grading_scale: 'cuantitativa_20',
-  max_points: 20,
+  weight_percent: 30,
+  max_points: 6,
   work_mode: 'individual',
   group_size: 4,
   group_label: '',
   instructions: '',
+  include_traits: false,
+  traits_points: 2,
+  traits: createDefaultMppeTraits(),
   scale_labels: ['Sobresaliente (4)', 'Satisfactorio (3)', 'En Proceso (2)', 'Inicial (1)'],
   criteria: []
 })
@@ -857,10 +1048,73 @@ const tplForm = ref({
 })
 
 const selectedPointsTotal = computed(() =>
-  builder.value.criteria
-    .filter(c => c.selected !== false)
-    .reduce((acc, c) => acc + (Number(c.points) || 0), 0)
+  Number(
+    builder.value.criteria
+      .filter(c => c.selected !== false)
+      .reduce((acc, c) => acc + (Number(c.points) || 0), 0)
+      .toFixed(2)
+  )
 )
+
+const selectedTraitsTotal = computed(() =>
+  Number(
+    (builder.value.traits || [])
+      .filter(t => t.selected !== false)
+      .reduce((acc, t) => acc + (Number(t.points) || 0), 0)
+      .toFixed(2)
+  )
+)
+
+const syncPointsFromPercent = () => {
+  const pct = Math.max(0, Math.min(100, Number(builder.value.weight_percent || 0)))
+  builder.value.max_points = Number(((pct * 20) / 100).toFixed(2))
+}
+
+const syncPercentFromPoints = () => {
+  const pts = Math.max(0, Math.min(20, Number(builder.value.max_points || 0)))
+  builder.value.weight_percent = Number(((pts / 20) * 100).toFixed(1))
+}
+
+const setWeightPreset = (pct) => {
+  builder.value.weight_percent = pct
+  syncPointsFromPercent()
+  autoDistributeCriteriaPoints()
+}
+
+const autoDistributeCriteriaPoints = () => {
+  const active = builder.value.criteria.filter(c => c.selected !== false)
+  if (active.length === 0) return
+  const target = Number(builder.value.max_points || 20)
+  const currentSum = active.reduce((a, c) => a + (Number(c.points) || 0), 0)
+  let allocated = 0
+  active.forEach((c, idx) => {
+    if (idx === active.length - 1) {
+      c.points = Number(Math.max(0, target - allocated).toFixed(2))
+    } else {
+      const share = currentSum > 0
+        ? Math.round(((Number(c.points) || 0) / currentSum) * target * 4) / 4
+        : Math.round((target / active.length) * 4) / 4
+      c.points = Number(Math.max(0.25, share).toFixed(2))
+      allocated += c.points
+    }
+  })
+}
+
+const rebalanceTraitsPoints = () => {
+  const active = (builder.value.traits || []).filter(t => t.selected !== false)
+  if (active.length === 0) return
+  const target = Number(builder.value.traits_points || 2)
+  const each = Number((target / active.length).toFixed(2))
+  let allocated = 0
+  active.forEach((t, idx) => {
+    if (idx === active.length - 1) {
+      t.points = Number(Math.max(0, target - allocated).toFixed(2))
+    } else {
+      t.points = each
+      allocated += each
+    }
+  })
+}
 
 const filteredInstruments = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
@@ -919,6 +1173,7 @@ const applySelectedTemplate = () => {
   builder.value.evaluation_type = tpl.evaluation_type
   builder.value.grading_scale = tpl.grading_scale || builder.value.grading_scale
   builder.value.max_points = Number(tpl.default_max_points || 20)
+  builder.value.weight_percent = Number(tpl.default_weight_percent || Number(((builder.value.max_points / 20) * 100).toFixed(1)))
   builder.value.scale_labels = parseList(tpl.scale_labels_json)
   builder.value.criteria = parseList(tpl.criteria_json).map((c, idx) => ({
     ...c,
@@ -945,11 +1200,15 @@ const openBuilderModal = (existing = null) => {
       evaluation_type: existing.evaluation_type,
       education_level: existing.education_level || 'media_general',
       grading_scale: existing.grading_scale || 'cuantitativa_20',
+      weight_percent: Number(existing.weight_percent || Number(((Number(existing.max_points || 20) / 20) * 100).toFixed(1))),
       max_points: Number(existing.max_points || 20),
       work_mode: existing.work_mode || 'individual',
       group_size: Number(existing.group_size || 4),
       group_label: groups[0]?.name || '',
       instructions: existing.instructions || '',
+      include_traits: Boolean(existing.include_traits),
+      traits_points: Number(existing.traits_points || 2),
+      traits: parseList(existing.traits_json).length > 0 ? parseList(existing.traits_json) : createDefaultMppeTraits(),
       scale_labels: parseList(existing.scale_labels_json),
       criteria: parseList(existing.criteria_json).map((c, idx) => ({ ...c, id: c.id || `c${idx + 1}`, selected: true }))
     }
@@ -967,16 +1226,21 @@ const openBuilderModal = (existing = null) => {
       evaluation_type: defaultTpl?.evaluation_type || 'infografia',
       education_level: 'media_general',
       grading_scale: 'cuantitativa_20',
-      max_points: 20,
+      weight_percent: 30,
+      max_points: 6,
       work_mode: 'individual',
       group_size: 4,
       group_label: '',
       instructions: '',
+      include_traits: false,
+      traits_points: 2,
+      traits: createDefaultMppeTraits(),
       scale_labels: parseList(defaultTpl?.scale_labels_json),
       criteria: defaultTpl
         ? parseList(defaultTpl.criteria_json).map((c, idx) => ({ ...c, id: c.id || `c${idx + 1}`, selected: true }))
-        : [{ id: 'c1', label: 'Dominio del contenido', points: 10, selected: true }, { id: 'c2', label: 'Presentación y ortografía', points: 10, selected: true }]
+        : [{ id: 'c1', label: 'Dominio del contenido', points: 3, selected: true }, { id: 'c2', label: 'Presentación y ortografía', points: 3, selected: true }]
     }
+    autoDistributeCriteriaPoints()
     if (builder.value.class_subject_id) onClassSubjectChange()
   }
   showBuilderModal.value = true
@@ -1026,7 +1290,13 @@ const saveInstrument = async () => {
       evaluation_type: builder.value.evaluation_type,
       education_level: builder.value.education_level,
       grading_scale: builder.value.grading_scale,
+      weight_percent: Number(builder.value.weight_percent || 100),
       max_points: Number(builder.value.max_points || 20),
+      include_traits: Boolean(builder.value.include_traits),
+      traits_points: Number(builder.value.traits_points || 2),
+      traits_json: builder.value.include_traits
+        ? (builder.value.traits || []).filter(t => t.selected !== false && String(t.label || '').trim())
+        : [],
       work_mode: builder.value.work_mode,
       group_size: builder.value.work_mode === 'grupal' ? Number(builder.value.group_size || 4) : 1,
       groups_json: builder.value.work_mode === 'grupal' && builder.value.group_label

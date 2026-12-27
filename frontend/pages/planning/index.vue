@@ -17,6 +17,14 @@
       <div class="flex flex-wrap items-center gap-2">
         <ui-help-video-button module-key="eval-plan" />
         <NuxtLink
+          to="/instruments"
+          class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5"
+        >
+          <ui-icon name="fileText" size="xs" />
+          <span>Instrumentos MPPE</span>
+        </NuxtLink>
+
+        <NuxtLink
           to="/grades"
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5"
         >
@@ -306,19 +314,39 @@
               <input v-model="itemForm.activity_name" type="text" placeholder="Ej: Taller 1: Documento digital en Word" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100" />
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div v-if="!isQualitative">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Puntos (sobre 20)</label>
-                <input
-                  v-model.number="itemForm.max_points"
-                  @input="itemForm.weight_percent = Number(((itemForm.max_points || 0) * 5).toFixed(1))"
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  max="20"
-                  class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-                />
+            <!-- Quick MPPE Weighting Presets (% <-> Points) & Rasgos Personales 1-Click -->
+            <div v-if="!isQualitative" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                  Ponderación rápida MPPE (% ⇄ Puntos sobre 20):
+                </span>
+                <button
+                  type="button"
+                  @click="applyMppeTraitsPreset"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800 hover:bg-amber-100 cursor-pointer"
+                >
+                  + Cargar Rasgos Personales MPPE (10% · 2 pts)
+                </button>
               </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  v-for="p in [{pct: 10, pts: 2}, {pct: 15, pts: 3}, {pct: 20, pts: 4}, {pct: 25, pts: 5}, {pct: 30, pts: 6}]"
+                  :key="p.pct"
+                  type="button"
+                  @click="itemForm.weight_percent = p.pct; itemForm.max_points = p.pts"
+                  :class="[
+                    Number(itemForm.weight_percent) === p.pct
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 font-semibold'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100',
+                    'px-2.5 py-1 rounded-lg text-[11px] border font-mono tabular-nums cursor-pointer'
+                  ]"
+                >
+                  {{ p.pct }}% → {{ p.pts }} pts
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div v-if="!isQualitative">
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ponderación (%)</label>
                 <input
@@ -328,7 +356,19 @@
                   step="1"
                   min="0"
                   max="100"
-                  class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+                />
+              </div>
+              <div v-if="!isQualitative">
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Equivalencia (Pts / 20)</label>
+                <input
+                  v-model.number="itemForm.max_points"
+                  @input="itemForm.weight_percent = Number(((itemForm.max_points || 0) * 5).toFixed(1))"
+                  type="number"
+                  step="0.25"
+                  min="0"
+                  max="20"
+                  class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono tabular-nums"
                 />
               </div>
               <div :class="isQualitative ? 'sm:col-span-3' : ''">
@@ -581,10 +621,18 @@ const itemForm = ref({
   topic_competency: '',
   short_label: '',
   activity_name: '',
-  max_points: 5,
-  weight_percent: 25,
+  max_points: 6,
+  weight_percent: 30,
   evaluation_date: new Date().toISOString().slice(0, 10)
 })
+
+const applyMppeTraitsPreset = () => {
+  itemForm.value.short_label = 'Rasgos MPPE'
+  itemForm.value.topic_competency = 'Rasgos Personales y Formativos (Responsabilidad, Puntualidad, Uniforme, Participación, Comportamiento, Respeto, Pulcritud, Honestidad e Iniciativa · Ser y Convivir MPPE)'
+  itemForm.value.activity_name = 'Escala de Estimación — Rasgos Personales MPPE (8 indicadores × 0.25 pts)'
+  itemForm.value.max_points = 2
+  itemForm.value.weight_percent = 10
+}
 
 const selectedClassSubject = computed(() =>
   classSubjects.value.find(c => String(c.id) === String(selectedClassSubjectId.value)) || null
