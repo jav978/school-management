@@ -85,6 +85,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     '/classrooms': ['admin', 'control_estudio'],
     '/academic-years': ['admin', 'control_estudio'],
     '/planning': ['admin', 'coordinator', 'teacher'],
+    '/instruments': ['admin', 'control_estudio', 'coordinator', 'teacher'],
     '/exams': ['admin', 'coordinator', 'teacher'],
     '/certificates': ['admin', 'control_estudio'],
     '/idcards': ['admin', 'control_estudio'],
