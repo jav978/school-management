@@ -26,6 +26,8 @@ function _enrichInstitution(inst) {
   const educationalZone = settings.educational_zone || 'DISTRITO CAPITAL'
   const dependency = settings.dependency || 'Privada Subvencionada por MPPE'
   const officialSealUrl = settings.official_seal_url || null
+  const federationLogoUrl = settings.federation_logo_url || null
+  const federationName = settings.federation_name || ''
   const primaryColor = safeHex(settings.primary_color, '#1E3A8A')
   const secondaryColor = safeHex(settings.secondary_color, '#0F1E46')
   const accentColor = safeHex(settings.accent_color, '#D97706')
@@ -57,6 +59,8 @@ function _enrichInstitution(inst) {
     educational_zone: educationalZone,
     dependency: dependency,
     official_seal_url: officialSealUrl,
+    federation_logo_url: federationLogoUrl,
+    federation_name: federationName,
     primary_color: primaryColor,
     secondary_color: secondaryColor,
     accent_color: accentColor,
@@ -77,6 +81,8 @@ function _enrichInstitution(inst) {
       educational_zone: educationalZone,
       dependency: dependency,
       official_seal_url: officialSealUrl,
+      federation_logo_url: federationLogoUrl,
+      federation_name: federationName,
       primary_color: primaryColor,
       secondary_color: secondaryColor,
       accent_color: accentColor,
@@ -188,6 +194,12 @@ class InstitutionsService extends KnexService {
     }
     if (data.official_seal_url !== undefined) {
       mergedSettings.official_seal_url = data.official_seal_url ? String(data.official_seal_url).trim() : null
+    }
+    if (data.federation_logo_url !== undefined) {
+      mergedSettings.federation_logo_url = data.federation_logo_url ? String(data.federation_logo_url).trim() : null
+    }
+    if (data.federation_name !== undefined) {
+      mergedSettings.federation_name = String(data.federation_name || '').trim().slice(0, 140)
     }
     if (data.signatures !== undefined) {
       mergedSettings.signatures = Array.isArray(data.signatures) ? data.signatures : mergedSettings.signatures

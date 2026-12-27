@@ -125,16 +125,46 @@
           <span class="mx-1.5 text-slate-400">·</span>
           <span>{{ selectedClassSubject.class_name }}</span>
           <span class="mx-1.5 text-slate-400">·</span>
-          <span>Temas de {{ momentLabel(activeMoment) }}</span>
+          <span>{{ momentLabel(activeMoment) }}</span>
         </div>
-        <span class="px-2.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-          {{ isQualitative ? 'Nivel Inicial / Primaria · Competencias C1–C10 (C / P / I)' : 'Nivel Media General · Ponderación 20 Pts / 100%' }}
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-0.5 text-[11px]">
+            <button
+              type="button"
+              @click="activePlanView = 'evaluations'"
+              :class="activePlanView === 'evaluations' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'"
+              class="px-3 py-1 rounded-md transition-colors cursor-pointer"
+            >
+              Evaluaciones (20 pts)
+            </button>
+            <button
+              type="button"
+              data-testid="tab-weekly-dossier"
+              @click="activePlanView = 'weekly'"
+              :class="activePlanView === 'weekly' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'"
+              class="px-3 py-1 rounded-md transition-colors cursor-pointer"
+            >
+              Cuadro Semanal y Carpeta PDF
+            </button>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            {{ isQualitative ? 'Inicial / Primaria (C / P / I)' : 'Media General · 20 Pts / 100%' }}
+          </span>
+        </div>
       </div>
     </div>
 
+    <!-- Tab 2: Planificación Curricular Semanal y Carpeta Pedagógica PDF -->
+    <planning-pedagogical-dossier-tab
+      v-if="activePlanView === 'weekly' && selectedClassSubjectId"
+      :class-subject-id="selectedClassSubjectId"
+      :moment="activeMoment"
+      @synced="fetchPlanItems"
+      class="print:hidden"
+    />
+
     <!-- Main Plan Table (Reference 2 upgraded) -->
-    <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden print:hidden">
+    <div v-show="activePlanView === 'evaluations'" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden print:hidden">
       <div v-if="loading" class="p-12 text-center">
         <ui-icon name="loader" size="lg" class="animate-spin text-slate-400 mx-auto" />
         <p class="text-xs text-slate-500 mt-2">Cargando plan de evaluación...</p>
@@ -542,6 +572,7 @@ const planStudioConfig = ref<any>(null)
 const classSubjects = ref<any[]>([])
 const selectedClassSubjectId = ref<any>('')
 const activeMoment = ref<number>(1)
+const activePlanView = ref<'evaluations' | 'weekly'>('weekly')
 const items = ref<any[]>([])
 const momentCounts = ref<Record<number, number>>({ 1: 0, 2: 0, 3: 0 })
 const summary = ref({

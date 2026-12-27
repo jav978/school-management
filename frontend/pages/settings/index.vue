@@ -94,6 +94,60 @@
                 </div>
               </div>
 
+              <!-- Optional Secondary Federation / Network Logo (e.g. AVEC) for Multi-School CRM -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                  <div class="w-16 h-16 rounded-2xl bg-white dark:bg-[#1a0f3d] p-1.5 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
+                    <img
+                      v-if="form.federation_logo_url"
+                      :src="resolvePhotoUrl(form.federation_logo_url)"
+                      alt="Logo Federación / Red Educativa"
+                      class="max-h-full max-w-full object-contain"
+                    />
+                    <ui-icon v-else name="building" size="lg" class="text-slate-400" />
+                  </div>
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <h5 class="text-sm font-bold text-slate-850 dark:text-white">Logo Secundario de Federación / Red Educativa (Opcional)</h5>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                      Ej. AVEC, Fe y Alegría o red institucional. Aparece en el membrete derecho de las Carpetas Pedagógicas y Planificaciones PDF (déjalo vacío si el plantel no pertenece a una federación).
+                    </p>
+                    <input
+                      v-model="form.federation_name"
+                      type="text"
+                      placeholder="Nombre opcional (ej. AVEC — Asociación Venezolana de Educación Católica)"
+                      class="w-full max-w-md px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg text-slate-850 dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
+                  <input
+                    ref="fedLogoFileInput"
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    class="hidden"
+                    @change="onFedLogoSelected"
+                  />
+                  <button
+                    type="button"
+                    @click="triggerFedLogoUpload"
+                    :disabled="isUploadingFedLogo"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <ui-icon name="upload" size="xs" />
+                    <span>{{ isUploadingFedLogo ? 'Cargando...' : (form.federation_logo_url ? 'Cambiar Logo' : 'Subir Logo') }}</span>
+                  </button>
+                  <button
+                    v-if="form.federation_logo_url"
+                    type="button"
+                    @click="form.federation_logo_url = null"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 transition-all cursor-pointer"
+                  >
+                    <span>Quitar</span>
+                  </button>
+                </div>
+              </div>
+
               <!-- Name & Subtitle inputs -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -511,6 +565,8 @@ const form = ref({
   address_line1: '',
   logo_url: null,
   official_seal_url: null,
+  federation_logo_url: null,
+  federation_name: '',
   seal_style: 'golden_ceremonial',
   signatures: [],
   legal_name: '',
@@ -541,6 +597,8 @@ const applyBrandPreset = (preset) => {
 
 const logoFileInput = ref(null)
 const isUploadingLogo = ref(false)
+const fedLogoFileInput = ref(null)
+const isUploadingFedLogo = ref(false)
 const isSaving = ref(false)
 
 // Notifications State
@@ -578,6 +636,8 @@ const syncFormWithInstitution = () => {
       address_line1: inst.address_line1 || '',
       logo_url: inst.logo_url || null,
       official_seal_url: inst.official_seal_url || st.official_seal_url || null,
+      federation_logo_url: inst.federation_logo_url || st.federation_logo_url || null,
+      federation_name: inst.federation_name || st.federation_name || '',
       seal_style: st.seal_style || 'golden_ceremonial',
       legal_name: inst.legal_name || inst.name || '',
       principal_name: inst.principal_name || '',
@@ -666,6 +726,48 @@ const restoreDefaultLogo = () => {
   toast.info('Se ha restablecido la vista previa al logotipo predeterminado. Haga clic en Guardar para confirmar.', 'Logo Restablecido')
 }
 
+const triggerFedLogoUpload = () => {
+  fedLogoFileInput.value?.click()
+}
+
+const onFedLogoSelected = async (event) => {
+  const target = event.target
+  const file = target?.files?.[0]
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    toast.error('Seleccione una imagen válida (PNG, JPG, WEBP).', 'Formato Inválido')
+    return
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    toast.error('La imagen no debe superar los 3MB.', 'Archivo muy grande')
+    return
+  }
+  isUploadingFedLogo.value = true
+  try {
+    const reader = new FileReader()
+    reader.onload = async (e) => {
+      const base64Data = e.target?.result
+      try {
+        const res = await api.post('uploads/avatar', {
+          image: base64Data,
+          filename: `fed_logo_${Date.now()}_${file.name}`
+        })
+        form.value.federation_logo_url = res?.url || base64Data
+        toast.success('Logo de federación cargado. Haz clic en Guardar para aplicar.', 'Listo')
+      } catch (_) {
+        form.value.federation_logo_url = base64Data
+        toast.info('Logo preparado en vista previa. Haz clic en Guardar.', 'Vista Previa')
+      } finally {
+        isUploadingFedLogo.value = false
+        if (target) target.value = ''
+      }
+    }
+    reader.readAsDataURL(file)
+  } catch (_) {
+    isUploadingFedLogo.value = false
+  }
+}
+
 const saveSettings = async () => {
   isSaving.value = true
   try {
@@ -683,6 +785,8 @@ const saveSettings = async () => {
       phone_primary: form.value.phone_primary,
       address_line1: form.value.address_line1,
       logo_url: form.value.logo_url,
+      federation_logo_url: form.value.federation_logo_url,
+      federation_name: form.value.federation_name,
       legal_name: form.value.legal_name,
       principal_name: form.value.principal_name,
       city_label: form.value.city_label,

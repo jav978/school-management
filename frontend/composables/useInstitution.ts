@@ -45,6 +45,8 @@ export interface InstitutionData {
   educational_zone: string
   dependency: string
   official_seal_url?: string | null
+  federation_logo_url?: string | null
+  federation_name?: string
   primary_color: string
   secondary_color: string
   accent_color: string
@@ -106,6 +108,8 @@ export const useInstitution = () => {
     logo_url: null,
     favicon_url: null,
     official_seal_url: null,
+    federation_logo_url: null,
+    federation_name: '',
     primary_color: '#1E3A8A',
     secondary_color: '#0F1E46',
     accent_color: '#D97706',
@@ -145,6 +149,8 @@ export const useInstitution = () => {
       rif: res.rif || res.tax_id || institution.value.rif,
       dea_code: res.dea_code || res.accreditation_no || institution.value.dea_code,
       system_subtitle: res.system_subtitle || st.system_subtitle || institution.value.system_subtitle,
+      federation_logo_url: res.federation_logo_url !== undefined ? res.federation_logo_url : (st.federation_logo_url ?? institution.value.federation_logo_url),
+      federation_name: res.federation_name !== undefined ? res.federation_name : (st.federation_name ?? institution.value.federation_name),
       primary_color: res.primary_color || st.primary_color || institution.value.primary_color,
       secondary_color: res.secondary_color || st.secondary_color || institution.value.secondary_color,
       accent_color: res.accent_color || st.accent_color || institution.value.accent_color,
