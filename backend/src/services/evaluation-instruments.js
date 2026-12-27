@@ -176,13 +176,16 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
       })
       y += boxH + 6
 
-      // Topic / Title strip
-      doc.rect(margin, y, pageW, 24).strokeColor('#CBD5E1').lineWidth(0.55).stroke()
+      // Topic / Title strip (dynamic height so long titles never touch borders)
+      const topicTxt = [instrument.title, instrument.topic].filter(Boolean).join(' — ') || '—'
+      const topicTextH = doc.font('Helvetica').fontSize(7.8).heightOfString(topicTxt, { width: pageW - 14, lineGap: 1.4 })
+      const topicBoxH = Math.max(26, Math.min(44, topicTextH + 16))
+      doc.rect(margin, y, pageW, topicBoxH).strokeColor('#CBD5E1').lineWidth(0.55).stroke()
       doc.fillColor('#64748B').font('Helvetica-Bold').fontSize(6.2)
-        .text('TÍTULO / CONTENIDO A EVALUAR', margin + 7, y + 3.5)
-      doc.fillColor('#0F172A').font('Helvetica').fontSize(8)
-        .text([instrument.title, instrument.topic].filter(Boolean).join(' — '), margin + 7, y + 12, { width: pageW - 14, ellipsis: true, lineBreak: false })
-      return y + 29
+        .text('TÍTULO / CONTENIDO A EVALUAR', margin + 7, y + 4, { lineBreak: false })
+      doc.fillColor('#0F172A').font('Helvetica').fontSize(7.8)
+        .text(topicTxt, margin + 7, y + 13, { width: pageW - 14, height: topicBoxH - 15, lineGap: 1.4, ellipsis: true })
+      return y + topicBoxH + 5
     }
 
     const drawFooter = () => {
@@ -528,10 +531,11 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
       })
     }
 
-    // Final Score & Observations Summary Box
+    // Final Score & Observations Summary Box (balanced ruled lines on A4)
     y += 10
-    const sumH = 56
-    if (y + sumH > doc.page.height - 72) {
+    const availForObs = doc.page.height - y - 82
+    const sumH = Math.min(92, Math.max(62, availForObs > 68 ? 78 : 62))
+    if (y + sumH > doc.page.height - 74) {
       drawFooter()
       doc.addPage()
       y = drawHeader(`${instrument.title} — RESULTADO FINAL`)
@@ -539,16 +543,19 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
     const obsBoxW = pageW - 170
     doc.rect(margin, y, obsBoxW, sumH).strokeColor('#CBD5E1').lineWidth(0.6).stroke()
     doc.fillColor('#64748B').font('Helvetica-Bold').fontSize(6.5)
-      .text('OBSERVACIONES PEDAGÓGICAS / RETROALIMENTACIÓN AL ESTUDIANTE', margin + 6, y + 4)
+      .text('OBSERVACIONES PEDAGÓGICAS / RETROALIMENTACIÓN AL ESTUDIANTE', margin + 7, y + 5, { lineBreak: false })
+    for (let ly = y + 22; ly <= y + sumH - 10; ly += 16) {
+      doc.moveTo(margin + 7, ly).lineTo(margin + obsBoxW - 7, ly).lineWidth(0.35).strokeColor('#E2E8F0').stroke()
+    }
 
     doc.rect(margin + obsBoxW + 8, y, 162, sumH).fill('#F8FAFC').strokeColor('#0F172A').lineWidth(0.9).stroke()
     doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(7)
-      .text(isQualitative ? 'VALORACIÓN FINAL MPPE' : `CALIFICACIÓN (${weightPct}% = ${maxPts} PTS)`, margin + obsBoxW + 12, y + 6, { width: 154, align: 'center' })
-    doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(12)
-      .text(isQualitative ? '[ C ]   [ P ]   [ I ]' : `_____ / ${maxPts} pts`, margin + obsBoxW + 12, y + 23, { width: 154, align: 'center' })
+      .text(isQualitative ? 'VALORACIÓN FINAL MPPE' : `CALIFICACIÓN (${weightPct}% = ${maxPts} PTS)`, margin + obsBoxW + 12, y + 8, { width: 154, align: 'center', lineBreak: false })
+    doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(13)
+      .text(isQualitative ? '[ C ]   [ P ]   [ I ]' : `_____ / ${maxPts} pts`, margin + obsBoxW + 12, y + (sumH / 2) - 5, { width: 154, align: 'center', lineBreak: false })
     if (!isQualitative && includeTraits) {
       doc.fillColor('#475569').font('Helvetica-Bold').fontSize(6.4)
-        .text(`+ Rasgos MPPE: ___ / ${traitsPts} pts`, margin + obsBoxW + 12, y + 42, { width: 154, align: 'center' })
+        .text(`+ Rasgos MPPE: ___ / ${traitsPts} pts`, margin + obsBoxW + 12, y + sumH - 16, { width: 154, align: 'center', lineBreak: false })
     }
 
     drawFooter()

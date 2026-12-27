@@ -1301,15 +1301,19 @@ async function buildPedagogicalDossierPdf({
           w.referente_teorico,
           w.actividad_evaluativa && w.actividad_evaluativa !== w.referente_teorico ? w.actividad_evaluativa : ''
         ].filter(Boolean).join('. ')
-        const pond = isSum && Number(w.max_points) > 0
-          ? `${Number(w.weight_percent)}% (${Number(w.max_points)} pts)`
+        const pond = isSum
+          ? (isPrimaryPA
+              ? 'Eval. Cualitativa (C/P/I)'
+              : (Number(w.max_points) > 0 ? `${Number(w.weight_percent)}% (${Number(w.max_points)} pts)` : 'Sumativa'))
           : w.week_type === 'superacion_6696'
             ? 'Circular 006696'
             : w.week_type === 'cierre'
               ? 'Cierre de Lapso'
               : w.week_type === 'consejo'
                 ? 'Consejo Docente'
-                : 'Formativa'
+                : w.week_type === 'diagnostico'
+                  ? 'Diagnóstica'
+                  : 'Formativa'
         return {
           num: String(w.week_number),
           date: fmtShortDate(w.session_date || w.date_start) || '—',
@@ -1319,14 +1323,22 @@ async function buildPedagogicalDossierPdf({
         }
       })
 
-      // Add explicit Rasgos Personales (10% · 2 pts) row right before Superación/Cierre
-      const traitsRow = {
-        num: '★',
-        date: 'Continuo',
-        desc: 'Rasgos Personales y Formativos (Ser y Convivir): responsabilidad, puntualidad, hábitos de trabajo, convivencia escolar y participación activa.',
-        pond: '10% (2 pts)',
-        highlight: true
-      }
+      // Add explicit Rasgos Personales (Media General: 10% · 2 pts | Inicial/Primaria: Cualitativa C/P/I)
+      const traitsRow = isPrimaryPA
+        ? {
+            num: 'R',
+            date: 'Continuo',
+            desc: 'Valoración Actitudinal (Ser y Convivir): responsabilidad, hábitos de trabajo, convivencia escolar y participación activa.',
+            pond: 'Cualitativa (C/P/I)',
+            highlight: true
+          }
+        : {
+            num: 'R',
+            date: 'Continuo',
+            desc: 'Rasgos Personales y Formativos (Ser y Convivir): responsabilidad, puntualidad, hábitos de trabajo, convivencia escolar y participación activa.',
+            pond: '10% (2 pts)',
+            highlight: true
+          }
       const insertAt = chronoRows.findIndex(r => r.pond === 'Circular 006696' || r.pond === 'Cierre de Lapso')
       if (insertAt >= 0) chronoRows.splice(insertAt, 0, traitsRow)
       else chronoRows.push(traitsRow)
@@ -1366,14 +1378,14 @@ async function buildPedagogicalDossierPdf({
       doc.restore()
     }
 
-    // Shared helper for Sober Gender Totals Strip (ZERO fluorescent blue/fuchsia!)
+    // Shared helper for Sober Gender Totals Strip (single-line crisp legend, ZERO wrap!)
     const drawSoberTotalsBar = (yPos, m, usableW, legendRight = '') => {
       doc.rect(m, yPos, usableW, 20).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
-      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
-        .text(`TOTAL ESTUDIANTES: ${students.length}   |   MASCULINO: ${maleCount}   |   FEMENINO: ${femaleCount}`, m + 8, yPos + 6, { width: usableW - 180 })
+      doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.2)
+        .text(`TOTAL ESTUDIANTES: ${students.length}  |  MASCULINO: ${maleCount}  |  FEMENINO: ${femaleCount}`, m + 8, yPos + 6.5, { width: usableW - 270, lineBreak: false })
       if (legendRight) {
-        doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(6.8)
-          .text(legendRight, m + usableW - 175, yPos + 6.5, { width: 168, align: 'right' })
+        doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(6.3)
+          .text(legendRight, m + usableW - 266, yPos + 6.8, { width: 258, align: 'right', ellipsis: true, lineBreak: false })
       }
     }
 
@@ -1393,7 +1405,9 @@ async function buildPedagogicalDossierPdf({
         const dt = fmtShortDate(w.session_date || w.date_start)
         const isSum = w.week_type === 'sumativa'
         const lbl = isSum
-          ? `Eval ${evalSeq++} (${Number(w.max_points || 0)}p) ${dt}`
+          ? (isPrimaryPA
+              ? `Eval ${evalSeq++} (C/P/I) ${dt}`
+              : `Eval ${evalSeq++} (${Number(w.max_points || 0)}p) ${dt}`)
           : w.week_type === 'diagnostico'
             ? `Diagnóst. ${dt}`
             : w.week_type === 'superacion_6696'
@@ -1403,8 +1417,8 @@ async function buildPedagogicalDossierPdf({
                 : `Sem.${w.week_number} ${dt}`
         evalCols.push({ label: lbl, isSum })
       }
-      evalCols.push({ label: 'Rasgos (2p)', isSum: true })
-      evalCols.push({ label: 'NOTA FINAL', isSum: false, isFinal: true })
+      evalCols.push({ label: isPrimaryPA ? 'Actitudinal (C/P/I)' : 'Rasgos (2p)', isSum: true })
+      evalCols.push({ label: isPrimaryPA ? 'LITERAL (A–E)' : 'NOTA FINAL', isSum: false, isFinal: true })
 
       const numW = 22
       const groupBandW = plan.use_subgroups ? 18 : 0
@@ -1497,7 +1511,7 @@ async function buildPedagogicalDossierPdf({
         m,
         usableW,
         isPrimaryPA
-          ? `ESCALA: I = Iniciado · P = En Proceso · C = Consolidado${plan.use_subgroups ? `  |  G1: #1–#${splitIdx}` : ''}`
+          ? `ESCALA: I=Iniciado · P=En Proceso · C=Consolidado${plan.use_subgroups ? ` · G1:#1-#${splitIdx}` : ''}`
           : (plan.use_subgroups ? `G1: #1–#${splitIdx} · G2: #${splitIdx + 1}–#${students.length}` : '')
       )
       drawPageFooter()
@@ -1594,7 +1608,7 @@ async function buildPedagogicalDossierPdf({
         y += rowH
       }
 
-      drawSoberTotalsBar(y + 6, m, usableW, 'LEYENDA:  P: Presente · I: Inasistente · J: Justificado')
+      drawSoberTotalsBar(y + 6, m, usableW, 'LEYENDA: P=Presente · I=Inasistente · J=Justificado')
       drawPageFooter()
     }
 
