@@ -181,6 +181,9 @@
           <span>Feedback</span>
         </button>
 
+        <!-- Real-Time Birthdays Cake Popover -->
+        <layout-header-birthdays />
+
         <!-- Real Messages Dropdown -->
         <div class="hidden sm:block relative" ref="messagesDropdownRef">
           <button

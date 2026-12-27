@@ -592,7 +592,10 @@ module.exports = function (app) {
       })
 
       const meta = gb.meta || {}
-      const columns = (gb.columns || []).filter(c => c.plan_item_id || c.topic_competency)
+      const columns = (gb.planned_columns && gb.planned_columns.length)
+        ? gb.planned_columns
+        : (gb.columns || []).filter(c => c.plan_item_id || c.topic_competency)
+      const gbObservations = gb.observations || []
       const students = gb.rows || []
       const isQual = meta.grading_mode === 'qualitative'
       const momentLabel = moment === 1 ? '1er Momento' : moment === 2 ? '2do Momento' : '3er Momento'
@@ -640,26 +643,51 @@ module.exports = function (app) {
           inst
         })
 
+        const evalColsForGrid = columns.length > 0
+          ? columns
+          : Array.from({ length: 4 }, (_, i) => ({
+            slot_index: i + 1,
+            eval_number: i + 1,
+            display_label: `Evaluación ${i + 1}`,
+            max_points: 5,
+            weight_percent: 25
+          }))
+
+        const fixedW = 18 + 62 + 150 + 30 + 30 + 30 // num + ci + name + acum + def + lit = 320
+        const evalZoneW = Math.max(120, usableW - fixedW)
+        const eachEvalW = Math.floor(evalZoneW / evalColsForGrid.length)
+        const remainderW = usableW - (fixedW + eachEvalW * evalColsForGrid.length)
+
         const colDefs = [
           { key: 'num', label: '#', w: 18, align: 'center' },
-          { key: 'ci', label: 'CÉDULA / DNI', w: 58, align: 'center' },
-          { key: 'name', label: 'APELLIDOS Y NOMBRES', w: 158, align: 'left' },
-          ...Array.from({ length: 10 }, (_, i) => ({ key: `c${i + 1}`, label: `C${i + 1}`, w: 24, align: 'center' })),
+          { key: 'ci', label: 'CÉDULA / DNI', w: 62, align: 'center' },
+          { key: 'name', label: 'APELLIDOS Y NOMBRES', w: 150 + remainderW, align: 'left' },
+          ...evalColsForGrid.map((c, idx) => ({
+            key: `slot_${c.slot_index}`,
+            slot_index: c.slot_index,
+            label: !isQual && c.max_points > 0
+              ? `Eval ${c.eval_number || idx + 1}\n(${c.weight_percent || Math.round(c.max_points * 5)}%·${c.max_points}p)`
+              : `Eval ${c.eval_number || idx + 1}`,
+            w: eachEvalW,
+            align: 'center'
+          })),
           { key: 'acum', label: 'Acum', w: 30, align: 'center' },
           { key: 'def', label: 'Def.', w: 30, align: 'center' },
           { key: 'lit', label: 'Lit.', w: 30, align: 'center' }
         ]
 
-        const headerH = 20
-        const legendH = Math.max(58, Math.ceil(Math.max(1, columns.length) / 2) * 12 + 34)
+        const headerH = !isQual ? 24 : 20
+        const obsLines = gbObservations.slice(0, 3).length
+        const legendH = Math.max(62, Math.ceil(Math.max(1, columns.length) / 2) * 12 + 34 + obsLines * 10)
         const availH = doc.page.height - doc.page.margins.bottom - y - headerH - legendH - 40
         const rowH = Math.min(18, Math.max(11.5, Math.floor(availH / Math.max(1, students.length))))
 
         doc.rect(margin, y, usableW, headerH).fill(PALETTE.headerBg)
         let cx = margin
         for (const c of colDefs) {
-          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7)
-            .text(c.label, cx + 2, y + 6, { width: c.w - 4, align: c.align })
+          const isTwoLine = String(c.label).includes('\n')
+          doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(isTwoLine ? 6.2 : 7)
+            .text(c.label, cx + 2, isTwoLine ? y + 4 : y + 6, { width: c.w - 4, align: c.align, lineGap: 1 })
           cx += c.w
         }
         y += headerH
@@ -680,8 +708,9 @@ module.exports = function (app) {
             def: st.final_cohort_value || '',
             lit: st.mppe_literal || ''
           }
-          for (let i = 1; i <= 10; i++) {
-            values[`c${i}`] = cells[i] !== undefined && cells[i] !== null ? String(cells[i]) : ''
+          for (const ec of evalColsForGrid) {
+            const v = cells[ec.slot_index]
+            values[`slot_${ec.slot_index}`] = v !== undefined && v !== null ? String(v) : ''
           }
 
           for (const c of colDefs) {
@@ -699,17 +728,24 @@ module.exports = function (app) {
         y += 8
         doc.roundedRect(margin, y, usableW, legendH, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
         doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.5)
-          .text('LEYENDA DE COMPETENCIAS / EVALUACIONES DEL MOMENTO:', margin + 8, y + 6)
+          .text('PLAN DE EVALUACIONES DEL MOMENTO:', margin + 8, y + 6)
         const legendText = columns.length
-          ? columns.map(it => `C${it.slot_index}: ${it.topic_competency || it.short_label} (${it.max_points || 0} pts / ${it.weight_percent || 0}%)`).join('   |**|   ')
-          : 'Sin ítems definidos en el plan de evaluación para este momento.'
-        doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.8)
-          .text(legendText, margin + 8, y + 18, { width: usableW - 16, lineGap: 2 })
-        doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.5)
+          ? columns.map((it, idx) => {
+            const stTag = it.eval_status === 'no_aplicada' ? ' [NO APLICADA]' : it.eval_status === 'reprogramada' ? ' [REPROGRAMADA]' : ''
+            return `Evaluación ${it.eval_number || idx + 1}: ${it.topic_competency || it.short_label} (${it.weight_percent || 0}% · ${it.max_points || 0} pts)${stTag}`
+          }).join('   |   ')
+          : 'Sin evaluaciones definidas en el plan de evaluación para este momento.'
+        doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(6.6)
+          .text(legendText, margin + 8, y + 17, { width: usableW - 16, lineGap: 1.5 })
+        const obsSummary = gbObservations.length
+          ? 'Observaciones: ' + gbObservations.slice(0, 3).map(o => `${o.eval_label ? `[${o.eval_label}] ` : ''}${o.observation_text}`).join(' · ') + '  |  '
+          : ''
+        doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6.3)
           .text(
+            obsSummary +
             (customNotes ? `${customNotes}  |  ` : '') +
-            `Acrónimos: ${isQual ? 'C=Consolidado · P=En Proceso · I=Iniciado · NE=No Evaluado · NA=No Asistió' : '0–20=Escala Vigesimal MPPE · NP=No Presentó · NA=No Asistió'}  |  Iniciales: ${meta.teacher_initials || 'DOC'}  |  ${fmtNowVE()}`,
-            margin + 8, y + legendH - 12, { width: usableW - 16 }
+            `Acrónimos: ${isQual ? 'C=Consolidado · P=En Proceso · I=Iniciado · NE=No Evaluado · NA=No Asistió' : 'Escala Vigesimal MPPE (20 pts) · NP=No Presentó · NA=No Asistió'}  |  ${meta.teacher_initials || 'DOC'}  |  ${fmtNowVE()}`,
+            margin + 8, y + legendH - (obsLines > 0 ? 22 : 12), { width: usableW - 16 }
           )
 
         drawFooterSignatures(doc, {

@@ -105,7 +105,9 @@ import {
   ExternalLink,
   Video,
   Trophy,
-  Paperclip
+  Paperclip,
+  Cake,
+  Scissors
 } from 'lucide-vue-next'
 
 const props = withDefaults(defineProps<{
@@ -223,7 +225,9 @@ const iconMap: Record<string, any> = {
   video: Video,
   trophy: Trophy,
   paperclip: Paperclip,
-  duplicate: Copy
+  duplicate: Copy,
+  cake: Cake,
+  split: Scissors
 }
 
 const pixelMap: Record<string, number> = {

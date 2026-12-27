@@ -30,6 +30,16 @@ function getTeacherInitials(name = '') {
   return parts.slice(0, 3).map(p => p[0].toUpperCase()).join('')
 }
 
+function formatCleanDni(raw = '') {
+  const s = String(raw || '').trim()
+  if (!s) return ''
+  // Clean concatenated IDs like "V-11213078801V-34399936" -> "V-11213078801 / V-34399936"
+  return s
+    .replace(/(\d)(?=[VEP]-)/gi, '$1 / ')
+    .replace(/([VEP])(\d{6,})/gi, '$1-$2')
+    .replace(/\s*\/\s*/g, ' / ')
+}
+
 function computeQualitativeSummary(cellsMap, activeSlots) {
   const scored = []
   for (const slot of activeSlots) {
@@ -159,7 +169,7 @@ class LinearGradebookService {
     const cs = await this._resolveClassSubject(user, classSubjectId)
     const gradingMode = cs.grading_mode === 'qualitative' ? 'qualitative' : 'quantitative'
 
-    const [inst, year, planItems, students, entries, summaries] = await Promise.all([
+    const [inst, year, planItems, students, entries, summaries, observationsRaw] = await Promise.all([
       this.db('school.institutions').where({ id: 1 }).first(),
       this.db('school.academic_years').orderBy('is_current', 'desc').orderBy('id', 'asc').first(),
       this.db('school.evaluation_plan_items')
@@ -173,31 +183,69 @@ class LinearGradebookService {
       this.db('school.linear_gradebook_entries')
         .where({ class_subject_id: classSubjectId, moment }),
       this.db('school.linear_gradebook_summaries')
-        .where({ class_subject_id: classSubjectId, moment })
+        .where({ class_subject_id: classSubjectId, moment }),
+      this.db('school.gradebook_observations as obs')
+        .leftJoin('school.users as u', 'u.id', 'obs.created_by')
+        .leftJoin('school.teachers as t', 't.user_id', 'obs.created_by')
+        .leftJoin('school.evaluation_plan_items as epi', 'epi.id', 'obs.plan_item_id')
+        .where({ 'obs.class_subject_id': classSubjectId, 'obs.moment': moment, 'obs.is_deleted': false })
+        .select(
+          'obs.*',
+          'epi.topic_competency as plan_item_title',
+          'epi.slot_index as plan_item_slot',
+          't.first_name as author_first_name',
+          't.last_name as author_last_name',
+          'u.username as author_username'
+        )
+        .orderBy('obs.created_at', 'desc')
+        .catch(() => [])
     ])
 
-    // Build 10 column slots C1..C10 mapped to plan_items
+    // Build 10 underlying slot descriptors, assigning sequential "Evaluación 1..N" labels ONLY to planned items
     const itemBySlot = {}
-    for (const item of planItems) {
+    const evalNumberBySlot = {}
+    planItems.forEach((item, idx) => {
       itemBySlot[Number(item.slot_index)] = item
-    }
+      evalNumberBySlot[Number(item.slot_index)] = idx + 1
+    })
 
     const columns = []
     for (let slot = 1; slot <= 10; slot++) {
       const it = itemBySlot[slot] || null
+      const evalNum = evalNumberBySlot[slot] || null
+      const maxPts = it ? Number(it.max_points || 0) : 0
+      const weightPct = it ? Number(it.weight_percent || (maxPts > 0 ? Number((maxPts * 5).toFixed(2)) : 0)) : 0
       columns.push({
         slot_index: slot,
-        code: `C${slot}`,
+        eval_number: evalNum,
+        code: evalNum ? `Eval ${evalNum}` : `Slot ${slot}`,
+        display_label: evalNum ? `Evaluación ${evalNum}` : '',
         plan_item_id: it ? it.id : null,
+        parent_item_id: it ? it.parent_item_id || null : null,
         topic_competency: it ? it.topic_competency : '',
-        short_label: it ? (it.short_label || it.topic_competency.slice(0, 20)) : '',
+        short_label: it ? (it.short_label || it.topic_competency.slice(0, 22)) : '',
         activity_name: it ? it.activity_name : '',
-        max_points: it ? Number(it.max_points || 0) : 0,
-        weight_percent: it ? Number(it.weight_percent || 0) : 0,
+        max_points: maxPts,
+        weight_percent: weightPct,
         evaluation_date: it ? it.evaluation_date : null,
+        eval_status: it ? (it.eval_status || 'programada') : null,
+        observation_note: it ? (it.observation_note || '') : '',
         is_active_in_calc: it ? Boolean(it.is_active_in_calc) : false
       })
     }
+
+    const plannedColumns = columns.filter(c => Boolean(c.plan_item_id))
+    const activePlanned = plannedColumns.filter(c => c.is_active_in_calc !== false && c.eval_status !== 'no_aplicada')
+    const plannedPoints = Number(activePlanned.reduce((s, c) => s + Number(c.max_points || 0), 0).toFixed(2))
+    const plannedPercent = Number(activePlanned.reduce((s, c) => s + Number(c.weight_percent || 0), 0).toFixed(2))
+
+    const observations = observationsRaw.map(r => ({
+      ...r,
+      eval_label: r.plan_item_slot && evalNumberBySlot[Number(r.plan_item_slot)]
+        ? `Evaluación ${evalNumberBySlot[Number(r.plan_item_slot)]}`
+        : null,
+      author_name: `${r.author_first_name || ''} ${r.author_last_name || ''}`.trim() || r.author_username || 'Docente'
+    }))
 
     const entriesByStudent = {}
     for (const e of entries) {
@@ -219,7 +267,7 @@ class LinearGradebookService {
       return {
         row_num: idx + 1,
         student_id: st.id,
-        dni: st.national_id || st.student_id || '',
+        dni: formatCleanDni(st.national_id || st.student_id || ''),
         full_name: `${st.last_name || ''} ${st.first_name || ''}`.trim(),
         first_name: st.first_name || '',
         last_name: st.last_name || '',
@@ -261,6 +309,15 @@ class LinearGradebookService {
         }
       },
       columns,
+      planned_columns: plannedColumns,
+      plan_summary: {
+        planned_count: plannedColumns.length,
+        planned_points: plannedPoints,
+        planned_percent: plannedPercent,
+        remaining_points: Number(Math.max(0, 20 - plannedPoints).toFixed(2)),
+        remaining_percent: Number(Math.max(0, 100 - plannedPercent).toFixed(2))
+      },
+      observations,
       rows,
       acronyms: {
         allowed: gradingMode === 'qualitative' ? QUALITATIVE_ACRONYMS : QUANTITATIVE_ACRONYMS,
@@ -315,7 +372,7 @@ class LinearGradebookService {
 
         if (gradingMode === 'qualitative') {
           if (!allowedQual.has(rawClean)) {
-            throw new BadRequest(`Acrónimo no permitido "${rawClean}" en C${slot}. Use C, P, I, NE o NA.`)
+            throw new BadRequest(`Acrónimo no permitido "${rawClean}" en Evaluación ${slot}. Use C, P, I, NE o NA.`)
           }
           if (rawClean === 'C') numericVal = 20
           else if (rawClean === 'P') numericVal = 14
@@ -324,7 +381,7 @@ class LinearGradebookService {
           if (rawClean && rawClean !== 'NP' && rawClean !== 'NA') {
             const parsed = Number(rawClean.replace(',', '.'))
             if (Number.isNaN(parsed) || parsed < 0 || parsed > 20) {
-              throw new BadRequest(`Calificación inválida "${rawClean}" en C${slot}. Use 0–20, NP o NA.`)
+              throw new BadRequest(`Calificación inválida "${rawClean}" en Evaluación ${slot}. Use valores numéricos válidos, NP o NA.`)
             }
             numericVal = parsed
           } else if (rawClean === 'NP') {

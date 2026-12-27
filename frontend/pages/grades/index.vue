@@ -2,15 +2,15 @@
   <div class="space-y-5">
     <!-- Top Header (Screen only) -->
     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 print:hidden">
-      <div class="flex items-center gap-2.5">
-        <ui-icon name="grades" size="lg" class="text-slate-700 dark:text-slate-300" />
-        <div>
-          <h1 class="text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <ui-icon name="grades" size="lg" class="text-slate-700 dark:text-slate-300 flex-shrink-0" />
+        <div class="min-w-0">
+          <h1 class="text-xl sm:text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
             {{ isStaffOrTeacher ? 'Registro de Calificaciones — Lineal' : 'Mis Calificaciones' }}
           </h1>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             {{ isStaffOrTeacher
-              ? 'Matriz por momentos (C1–C10), cálculo dual MPPE (1–20 / C-P-I) y exportación oficial en Sábana PDF.'
+              ? 'Columnas dinámicas enlazadas a tu Plan de Evaluación, ponderación MPPE (% ↔ 20 pts) y bitácora de observaciones.'
               : 'Consulta tus calificaciones y progreso por momento académico.'
             }}
           </p>
@@ -34,7 +34,7 @@
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
         >
           <ui-icon name="info" size="xs" />
-          <span>Acrónimos Permitidos</span>
+          <span>Acrónimos</span>
         </button>
 
         <button
@@ -54,7 +54,7 @@
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
         >
           <ui-icon :name="downloadingKey === 'sabana' ? 'loader' : 'download'" size="xs" :class="downloadingKey === 'sabana' ? 'animate-spin' : ''" />
-          <span>{{ downloadingKey === 'sabana' ? 'Generando PDF...' : 'Descargar Sábana PDF' }}</span>
+          <span>{{ downloadingKey === 'sabana' ? 'Generando PDF...' : 'Sábana PDF' }}</span>
         </button>
 
         <button
@@ -86,7 +86,7 @@
                 activeMoment === m
                   ? 'bg-brand-primary text-white font-semibold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
-                'px-4 py-1.5 rounded-md text-xs transition-colors cursor-pointer'
+                'px-3.5 sm:px-4 py-1.5 rounded-md text-xs transition-colors cursor-pointer'
               ]"
             >
               {{ momentLabel(m) }}
@@ -100,7 +100,7 @@
               id="gb-class-subject"
               v-model="selectedClassSubjectId"
               @change="loadGradebook"
-              class="min-w-[260px] px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 cursor-pointer"
+              class="w-full sm:w-auto sm:min-w-[260px] px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 cursor-pointer"
             >
               <option v-if="classSubjects.length === 0" value="">Sin cátedras asignadas</option>
               <option v-for="cs in classSubjects" :key="cs.id" :value="cs.id">
@@ -110,21 +110,80 @@
           </div>
         </div>
 
-        <!-- Institutional Context Strip -->
-        <div v-if="gradebook" class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300">
-            <span class="font-bold text-slate-900 dark:text-white">{{ gradebook.meta.subject_name }}</span>
-            <span>{{ gradebook.meta.class_name }}</span>
-            <span>Año Escolar: <strong>{{ gradebook.meta.academic_year }}</strong></span>
-            <span>Prof: <strong>{{ gradebook.meta.teacher_name }}</strong></span>
+        <!-- Institutional Context Strip + Dynamic Weighting Bar -->
+        <div v-if="gradebook" class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300">
+              <span class="font-bold text-slate-900 dark:text-white">{{ gradebook.meta.subject_name }}</span>
+              <span>{{ gradebook.meta.class_name }}</span>
+              <span>Año Escolar: <strong>{{ gradebook.meta.academic_year }}</strong></span>
+              <span>Prof: <strong>{{ gradebook.meta.teacher_name }}</strong></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                {{ isQualitative ? 'Inicial / Primaria · C, P, I, NE, NA → Literal A–E' : 'Media General · Escala 1–20 Ponderada' }}
+              </span>
+              <span v-if="hasDirtyChanges" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60">
+                Cambios sin guardar
+              </span>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
-              {{ isQualitative ? 'Inicial / Primaria · C, P, I, NE, NA → Literal A–E' : 'Media General · Escala 1–20 Ponderada' }}
-            </span>
-            <span v-if="hasDirtyChanges" class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-              Cambios sin guardar
-            </span>
+
+          <!-- Plan Weighting Summary + Quick Actions -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="space-y-1.5 flex-1 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2 text-slate-700 dark:text-slate-200">
+                  <span class="font-semibold">{{ plannedColumns.length }} {{ plannedColumns.length === 1 ? 'evaluación planificada' : 'evaluaciones planificadas' }}</span>
+                  <template v-if="!isQualitative">
+                    <span class="text-slate-300 dark:text-slate-600">·</span>
+                    <span class="tabular-nums font-bold" :class="livePlanTotals.points > 20.01 ? 'text-rose-600 dark:text-rose-400' : Math.abs(livePlanTotals.points - 20) < 0.05 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-white'">
+                      {{ livePlanTotals.points }} / 20 pts ({{ livePlanTotals.percent }}%)
+                    </span>
+                    <span v-if="livePlanTotals.remainingPoints > 0" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      · Por asignar: {{ livePlanTotals.remainingPoints }} pts ({{ livePlanTotals.remainingPercent }}%)
+                    </span>
+                    <span v-else-if="livePlanTotals.points > 20.01" class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                      · Excede 20 pts (100%)
+                    </span>
+                    <span v-else class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      · Plan completo (100%)
+                    </span>
+                  </template>
+                </div>
+              </div>
+              <div v-if="!isQualitative" class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-300"
+                  :class="livePlanTotals.points > 20.01 ? 'bg-rose-600' : Math.abs(livePlanTotals.points - 20) < 0.05 ? 'bg-emerald-600' : 'bg-slate-900 dark:bg-slate-200'"
+                  :style="{ width: `${Math.min(100, (livePlanTotals.points / 20) * 100)}%` }"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                data-testid="quick-add-eval-btn"
+                :disabled="plannedColumns.length >= 10"
+                @click="openAddEvalModal"
+                class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ui-icon name="plus" size="xs" />
+                <span>Agregar Evaluación</span>
+              </button>
+              <button
+                v-if="!isQualitative && !hasRasgosColumn && plannedColumns.length < 10"
+                type="button"
+                :disabled="mutatingPlan"
+                @click="quickAddRasgosMppe"
+                class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+                title="Agrega automáticamente Rasgos Personales y Formativos MPPE (10% · 2 pts)"
+              >
+                <ui-icon name="checkSquare" size="xs" />
+                <span>+ Rasgos MPPE (10% · 2 pts)</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -142,212 +201,404 @@
         <p class="text-xs text-slate-500 mt-1">Elige una asignatura asignada en la barra superior para abrir el Registro Lineal.</p>
       </div>
 
-      <!-- LINEAR GRADEBOOK SPREADSHEET MATRIX -->
-      <div v-else class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden print:hidden">
-        <!-- Bulk Fill Mini Toolbar -->
-        <div class="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-            <ui-icon name="listChecks" size="xs" />
-            <span>{{ gradebook.rows.length }} estudiantes en nómina</span>
-            <span>·</span>
-            <span>Usa <kbd class="px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600 text-[10px]">Tab</kbd> o <kbd class="px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600 text-[10px]">Enter</kbd> para desplazarte.</span>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <label for="bulk-slot" class="text-[11px] font-medium text-slate-500">Llenado rápido:</label>
-            <select id="bulk-slot" v-model.number="bulkSlot" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-              <option v-for="col in gradebook.columns" :key="col.slot_index" :value="col.slot_index">
-                {{ col.code }}{{ col.short_label ? ` — ${col.short_label}` : '' }}
-              </option>
-            </select>
-            <input
-              v-model="bulkValue"
-              type="text"
-              :placeholder="isQualitative ? 'C, P, I...' : 'Ej: 18'"
-              class="w-20 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 uppercase text-center"
-            />
-            <button
-              type="button"
-              @click="applyBulkFill"
-              class="px-2.5 py-1 text-xs font-semibold rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              Aplicar a todos
-            </button>
-          </div>
+      <!-- EMPTY PLANNED EVALUATIONS STATE (Coupled to Planning!) -->
+      <div v-else-if="plannedColumns.length === 0" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-8 sm:p-12 text-center space-y-4 print:hidden">
+        <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto text-slate-600 dark:text-slate-300">
+          <ui-icon name="planning" size="lg" />
         </div>
+        <div class="max-w-md mx-auto space-y-1.5">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">
+            Sin evaluaciones planificadas para el {{ momentLabel(activeMoment) }}
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Las columnas del registro se generan dinámicamente a partir de tu Plan de Evaluación (Evaluación 1, Evaluación 2, etc.) con sus ponderaciones exactas (% y puntos).
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <button
+            type="button"
+            @click="openAddEvalModal"
+            class="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-primary text-white hover:bg-brand-primary/90 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ui-icon name="plus" size="xs" />
+            <span>Crear Evaluación 1 aquí</span>
+          </button>
+          <NuxtLink
+            to="/planning"
+            class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5"
+          >
+            <ui-icon name="planning" size="xs" />
+            <span>Ir a Planificación Académica</span>
+          </NuxtLink>
+        </div>
+      </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full border-collapse text-xs">
-            <thead>
-              <!-- Group Row -->
-              <tr class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
-                <th colspan="3" class="py-2 px-3 text-left font-bold border-r border-slate-200 dark:border-slate-700 sticky left-0 z-20 bg-slate-100 dark:bg-slate-800">
-                  Datos Estudiantes
-                </th>
-                <th colspan="11" class="py-2 px-3 text-center font-bold border-r border-slate-200 dark:border-slate-700">
-                  Evaluación regular o continua ({{ momentLabel(activeMoment) }})
-                </th>
-                <th colspan="3" class="py-2 px-3 text-center font-bold">
-                  Registro Especial
-                </th>
-              </tr>
+      <!-- DYNAMIC LINEAR GRADEBOOK SPREADSHEET MATRIX -->
+      <div v-else class="space-y-5 print:hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden">
+          <!-- Bulk Fill Mini Toolbar -->
+          <div class="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2 text-slate-600 dark:text-slate-400">
+              <ui-icon name="listChecks" size="xs" />
+              <span class="font-medium">{{ gradebook.rows.length }} estudiantes en nómina</span>
+              <span class="hidden sm:inline">·</span>
+              <span class="hidden sm:inline">Usa <kbd class="px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600 text-[10px]">Tab</kbd> o <kbd class="px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600 text-[10px]">Enter</kbd> para desplazarte.</span>
+            </div>
 
-              <!-- Column Headers Row -->
-              <tr class="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
-                <th class="py-2 px-2 text-center font-semibold w-9 border-r border-slate-200 dark:border-slate-800 sticky left-0 z-20 bg-slate-50 dark:bg-slate-900">#</th>
-                <th class="py-2 px-2.5 text-left font-semibold w-28 border-r border-slate-200 dark:border-slate-800 sticky left-9 z-20 bg-slate-50 dark:bg-slate-900">DNI/CI</th>
-                <th class="py-2 px-3 text-left font-semibold min-w-[210px] border-r border-slate-200 dark:border-slate-700 sticky left-[148px] z-20 bg-slate-50 dark:bg-slate-900">
-                  Apellidos y Nombres
-                </th>
-
-                <!-- C1..C10 Columns -->
-                <th
-                  v-for="col in gradebook.columns"
-                  :key="col.slot_index"
-                  :title="col.topic_competency ? `${col.code}: ${col.topic_competency}${col.max_points ? ` (${col.max_points} pts / ${col.weight_percent}%)` : ''}` : `${col.code}: Sin tema asignado en el Plan de Evaluación`"
-                  class="py-2 px-1 text-center border-r border-slate-200 dark:border-slate-800 align-top min-w-[60px]"
-                  :class="col.plan_item_id && !col.is_active_in_calc ? 'opacity-45' : ''"
-                >
-                  <div class="flex flex-col items-center gap-1">
-                    <span class="font-bold text-[11px] text-slate-900 dark:text-white">{{ col.code }}</span>
-                    <input
-                      v-if="col.plan_item_id"
-                      type="checkbox"
-                      :checked="col.is_active_in_calc"
-                      @change="toggleColumnActive(col)"
-                      title="Incluir o excluir del cálculo del momento"
-                      class="rounded border-slate-300 dark:border-slate-600 cursor-pointer"
-                    />
-                    <span
-                      v-if="col.short_label"
-                      class="text-[10px] leading-tight text-slate-500 dark:text-slate-400 max-w-[54px] truncate font-normal"
-                    >
-                      {{ col.short_label }}
-                    </span>
-                    <span v-if="!isQualitative && col.max_points > 0" class="text-[9px] font-mono text-slate-400">
-                      {{ col.max_points }}p
-                    </span>
-                  </div>
-                </th>
-
-                <!-- Acum -->
-                <th class="py-2 px-2 text-center font-bold bg-slate-100/80 dark:bg-slate-800/70 text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-700 min-w-[64px]">
-                  Acum
-                </th>
-
-                <!-- Registro Especial: +P Acum, ->P, Final Cohorte -->
-                <th class="py-2 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[62px]" title="Puntos adicionales acumulados (rasgos / apreciación)">
-                  +P Acum
-                </th>
-                <th class="py-2 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[56px]" title="Aproximación o ajuste de pase">
-                  ->P
-                </th>
-                <th class="py-2 px-2.5 text-center font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 min-w-[78px]">
-                  Final Cohorte
-                </th>
-              </tr>
-            </thead>
-
-            <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800">
-              <tr v-if="gradebook.rows.length === 0">
-                <td colspan="17" class="py-10 text-center text-slate-500">
-                  No hay estudiantes matriculados en esta sección todavía.
-                </td>
-              </tr>
-
-              <tr
-                v-for="(row, rIdx) in gradebook.rows"
-                :key="row.student_id"
-                class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="bulk-slot" class="text-[11px] font-medium text-slate-500">Llenado rápido:</label>
+              <select id="bulk-slot" v-model.number="bulkSlot" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 max-w-[200px]">
+                <option v-for="col in plannedColumns" :key="col.slot_index" :value="col.slot_index">
+                  {{ col.display_label }}{{ !isQualitative && col.max_points > 0 ? ` (${col.weight_percent}% · ${col.max_points}p)` : '' }}
+                </option>
+              </select>
+              <input
+                v-model="bulkValue"
+                type="text"
+                :placeholder="bulkPlaceholder"
+                class="w-20 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 uppercase text-center"
+              />
+              <button
+                type="button"
+                @click="applyBulkFill"
+                class="px-2.5 py-1 text-xs font-semibold rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <td class="py-1.5 px-2 text-center font-mono text-slate-500 border-r border-slate-200 dark:border-slate-800 sticky left-0 z-10 bg-white dark:bg-slate-900">
-                  {{ row.row_num }}
-                </td>
-                <td class="py-1.5 px-2.5 font-mono text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-800 sticky left-9 z-10 bg-white dark:bg-slate-900 whitespace-nowrap">
-                  {{ row.dni || '—' }}
-                </td>
-                <td class="py-1.5 px-3 font-medium text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 sticky left-[148px] z-10 bg-white dark:bg-slate-900 whitespace-nowrap">
-                  {{ row.full_name }}
-                </td>
+                Aplicar
+              </button>
+            </div>
+          </div>
 
-                <!-- C1..C10 Editable Cells -->
-                <td
-                  v-for="col in gradebook.columns"
-                  :key="col.slot_index"
-                  class="p-0.5 border-r border-slate-200/80 dark:border-slate-800"
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <!-- Group Row -->
+                <tr class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                  <th colspan="3" class="py-2 px-3 text-left font-bold border-r border-slate-200 dark:border-slate-700 sm:sticky sm:left-0 z-20 bg-slate-100 dark:bg-slate-800">
+                    Datos Estudiantes
+                  </th>
+                  <th :colspan="plannedColumns.length + 1" class="py-2 px-3 text-center font-bold border-r border-slate-200 dark:border-slate-700">
+                    Evaluaciones Planificadas ({{ momentLabel(activeMoment) }})
+                  </th>
+                  <th colspan="3" class="py-2 px-3 text-center font-bold">
+                    Registro Especial
+                  </th>
+                </tr>
+
+                <!-- Column Headers Row -->
+                <tr class="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-2.5 px-2 text-center font-semibold w-9 border-r border-slate-200 dark:border-slate-800 sm:sticky sm:left-0 z-20 bg-slate-50 dark:bg-slate-900">#</th>
+                  <th class="py-2.5 px-2.5 text-left font-semibold min-w-[125px] border-r border-slate-200 dark:border-slate-800 sm:sticky sm:left-9 z-20 bg-slate-50 dark:bg-slate-900">DNI / C.I.</th>
+                  <th class="py-2.5 px-3 text-left font-semibold min-w-[200px] border-r border-slate-200 dark:border-slate-700 sm:sticky sm:left-[162px] z-20 bg-slate-50 dark:bg-slate-900">
+                    Apellidos y Nombres
+                  </th>
+
+                  <!-- Dynamic Planned Evaluation Columns: Evaluación 1, Evaluación 2... -->
+                  <th
+                    v-for="col in plannedColumns"
+                    :key="col.slot_index"
+                    :title="`${col.display_label}: ${col.topic_competency}${col.activity_name ? ` — ${col.activity_name}` : ''}${!isQualitative && col.max_points > 0 ? ` (${col.weight_percent}% · ${col.max_points} pts)` : ''}`"
+                    class="py-2 px-2 text-center border-r border-slate-200 dark:border-slate-800 align-top min-w-[116px]"
+                    :class="(!col.is_active_in_calc || col.eval_status === 'no_aplicada') ? 'bg-slate-100/80 dark:bg-slate-800/50 opacity-70' : ''"
+                  >
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="flex items-center justify-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          :checked="col.is_active_in_calc"
+                          @change="toggleColumnActive(col)"
+                          title="Incluir o excluir del cálculo del momento"
+                          class="rounded border-slate-300 dark:border-slate-600 cursor-pointer"
+                        />
+                        <span class="font-bold text-[11px] text-slate-900 dark:text-white whitespace-nowrap">
+                          {{ col.display_label }}
+                        </span>
+                      </div>
+
+                      <!-- Weighting Pill (% · pts) -->
+                      <span
+                        v-if="!isQualitative && col.max_points > 0"
+                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300/60 dark:border-slate-700 tabular-nums"
+                      >
+                        {{ col.weight_percent }}% · {{ col.max_points }} pts
+                      </span>
+
+                      <!-- Short label -->
+                      <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400 max-w-[108px] truncate font-normal">
+                        {{ col.short_label || col.topic_competency }}
+                      </span>
+
+                      <!-- Status badge if no_aplicada / reprogramada -->
+                      <span
+                        v-if="col.eval_status === 'no_aplicada'"
+                        class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wide bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+                      >
+                        No aplicada
+                      </span>
+                      <span
+                        v-else-if="col.eval_status === 'reprogramada'"
+                        class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wide bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                      >
+                        Reprogramada
+                      </span>
+
+                      <!-- Compact column actions: Split & Edit -->
+                      <div class="flex items-center gap-1 pt-0.5">
+                        <button
+                          v-if="!isQualitative && plannedColumns.length < 10 && col.max_points >= 1"
+                          type="button"
+                          :data-testid="`split-eval-btn-${col.eval_number}`"
+                          @click="openSplitModal(col)"
+                          class="p-1 rounded text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                          title="Dividir esta evaluación en dos"
+                        >
+                          <ui-icon name="split" size="xs" />
+                        </button>
+                        <button
+                          type="button"
+                          :data-testid="`edit-eval-btn-${col.eval_number}`"
+                          @click="openEditEvalModal(col)"
+                          class="p-1 rounded text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                          title="Editar ponderación, título o estado"
+                        >
+                          <ui-icon name="edit" size="xs" />
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+
+                  <!-- Acum -->
+                  <th class="py-2.5 px-2 text-center font-bold bg-slate-100/80 dark:bg-slate-800/70 text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-700 min-w-[66px]">
+                    Acum
+                  </th>
+
+                  <!-- Registro Especial -->
+                  <th class="py-2.5 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[62px]" title="Puntos adicionales acumulados (apreciación)">
+                    +P Acum
+                  </th>
+                  <th class="py-2.5 px-1.5 text-center font-semibold border-r border-slate-200 dark:border-slate-800 min-w-[56px]" title="Ajuste de pase">
+                    ->P
+                  </th>
+                  <th class="py-2.5 px-2.5 text-center font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 min-w-[82px]">
+                    Final Cohorte
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800">
+                <tr v-if="gradebook.rows.length === 0">
+                  <td :colspan="plannedColumns.length + 7" class="py-10 text-center text-slate-500">
+                    No hay estudiantes matriculados en esta sección todavía.
+                  </td>
+                </tr>
+
+                <tr
+                  v-for="(row, rIdx) in gradebook.rows"
+                  :key="row.student_id"
+                  class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
                 >
-                  <input
-                    :value="row.cells[col.slot_index]"
-                    @input="onCellInput(row, col.slot_index, ($event.target as HTMLInputElement).value)"
-                    @keydown.enter.prevent="focusNextRow(rIdx, col.slot_index)"
-                    :data-cell="`${rIdx}-${col.slot_index}`"
-                    type="text"
-                    maxlength="5"
-                    :placeholder="col.plan_item_id ? '·' : ''"
-                    class="w-full h-8 text-center text-xs font-semibold bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-1 focus:ring-brand-primary rounded"
-                    :class="cellStyleClass(row.cells[col.slot_index])"
-                  />
-                </td>
+                  <td class="py-1.5 px-2 text-center font-mono text-slate-500 border-r border-slate-200 dark:border-slate-800 sm:sticky sm:left-0 z-10 bg-white dark:bg-slate-900">
+                    {{ row.row_num }}
+                  </td>
+                  <td class="py-1.5 px-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-800 sm:sticky sm:left-9 z-10 bg-white dark:bg-slate-900 whitespace-nowrap">
+                    {{ row.dni || '—' }}
+                  </td>
+                  <td class="py-1.5 px-3 font-medium text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 sm:sticky sm:left-[162px] z-10 bg-white dark:bg-slate-900 whitespace-nowrap">
+                    {{ row.full_name }}
+                  </td>
 
-                <!-- Acum (Calculated) -->
-                <td class="py-1.5 px-2 text-center font-bold tabular-nums bg-slate-50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-700">
-                  {{ formatAccum(row) }}
-                </td>
+                  <!-- Dynamic Planned Evaluation Editable Cells -->
+                  <td
+                    v-for="col in plannedColumns"
+                    :key="col.slot_index"
+                    class="p-0.5 border-r border-slate-200/80 dark:border-slate-800"
+                    :class="col.eval_status === 'no_aplicada' ? 'bg-slate-50/90 dark:bg-slate-800/40' : ''"
+                  >
+                    <input
+                      :value="row.cells[col.slot_index]"
+                      @input="onCellInput(row, col.slot_index, ($event.target as HTMLInputElement).value)"
+                      @keydown.enter.prevent="focusNextRow(rIdx, col.slot_index)"
+                      :data-cell="`${rIdx}-${col.slot_index}`"
+                      type="text"
+                      maxlength="5"
+                      :disabled="col.eval_status === 'no_aplicada'"
+                      :placeholder="col.eval_status === 'no_aplicada' ? 'N/A' : (!isQualitative && col.max_points > 0 ? `0–${col.max_points}` : '·')"
+                      :title="isCellOverMax(row.cells[col.slot_index], col) ? `El valor ingresado supera el tope de ${col.max_points} pts de esta evaluación (se escalará proporcionalmente).` : ''"
+                      class="w-full h-8 text-center text-xs font-semibold bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-1 focus:ring-brand-primary rounded disabled:opacity-40 disabled:cursor-not-allowed"
+                      :class="[
+                        cellStyleClass(row.cells[col.slot_index], col),
+                        isCellOverMax(row.cells[col.slot_index], col) ? 'ring-1 ring-amber-400 bg-amber-50/40 dark:bg-amber-950/20' : ''
+                      ]"
+                    />
+                  </td>
 
-                <!-- +P Acum -->
-                <td class="p-0.5 border-r border-slate-200/80 dark:border-slate-800">
-                  <input
-                    v-if="!isQualitative"
-                    :value="row.bonus_points || ''"
-                    @input="onSpecialInput(row, 'bonus_points', ($event.target as HTMLInputElement).value)"
-                    type="number"
-                    step="0.5"
-                    min="-5"
-                    max="5"
-                    placeholder="0"
-                    class="w-full h-8 text-center text-xs tabular-nums bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-primary rounded"
-                  />
-                  <span v-else class="block text-center text-slate-400">—</span>
-                </td>
+                  <!-- Acum (Calculated) -->
+                  <td class="py-1.5 px-2 text-center font-bold tabular-nums bg-slate-50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-700">
+                    {{ formatAccum(row) }}
+                  </td>
 
-                <!-- ->P -->
-                <td class="p-0.5 border-r border-slate-200/80 dark:border-slate-800">
-                  <input
-                    v-if="!isQualitative"
-                    :value="row.adjustment_points || ''"
-                    @input="onSpecialInput(row, 'adjustment_points', ($event.target as HTMLInputElement).value)"
-                    type="number"
-                    step="0.5"
-                    min="-5"
-                    max="5"
-                    placeholder="0"
-                    class="w-full h-8 text-center text-xs tabular-nums bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-primary rounded"
-                  />
-                  <span v-else class="block text-center text-slate-400">—</span>
-                </td>
+                  <!-- +P Acum -->
+                  <td class="p-0.5 border-r border-slate-200/80 dark:border-slate-800">
+                    <input
+                      v-if="!isQualitative"
+                      :value="row.bonus_points || ''"
+                      @input="onSpecialInput(row, 'bonus_points', ($event.target as HTMLInputElement).value)"
+                      type="number"
+                      step="0.5"
+                      min="-5"
+                      max="5"
+                      placeholder="0"
+                      class="w-full h-8 text-center text-xs tabular-nums bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-primary rounded"
+                    />
+                    <span v-else class="block text-center text-slate-400">—</span>
+                  </td>
 
-                <!-- Final Cohorte -->
-                <td class="p-0.5 bg-slate-100/90 dark:bg-slate-800/80">
-                  <input
-                    :value="row.final_cohort_value"
-                    @input="onManualFinalInput(row, ($event.target as HTMLInputElement).value)"
-                    type="text"
-                    maxlength="4"
-                    :title="row.is_manual_override ? 'Valor definitivo editado manualmente' : 'Valor definitivo calculado automáticamente (editable)'"
-                    class="w-full h-8 text-center text-xs font-bold bg-transparent focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-1 focus:ring-brand-primary rounded"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  <!-- ->P -->
+                  <td class="p-0.5 border-r border-slate-200/80 dark:border-slate-800">
+                    <input
+                      v-if="!isQualitative"
+                      :value="row.adjustment_points || ''"
+                      @input="onSpecialInput(row, 'adjustment_points', ($event.target as HTMLInputElement).value)"
+                      type="number"
+                      step="0.5"
+                      min="-5"
+                      max="5"
+                      placeholder="0"
+                      class="w-full h-8 text-center text-xs tabular-nums bg-transparent focus:bg-slate-100 dark:focus:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-primary rounded"
+                    />
+                    <span v-else class="block text-center text-slate-400">—</span>
+                  </td>
+
+                  <!-- Final Cohorte -->
+                  <td class="p-0.5 bg-slate-100/90 dark:bg-slate-800/80">
+                    <input
+                      :value="row.final_cohort_value"
+                      @input="onManualFinalInput(row, ($event.target as HTMLInputElement).value)"
+                      type="text"
+                      maxlength="4"
+                      :title="row.is_manual_override ? 'Valor definitivo editado manualmente' : 'Valor definitivo calculado automáticamente (editable)'"
+                      class="w-full h-8 text-center text-xs font-bold bg-transparent focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-1 focus:ring-brand-primary rounded"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Dynamic Evaluations Legend Footer -->
+          <div class="px-4 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+            <span v-for="(col, idx) in plannedColumns" :key="col.slot_index">
+              <strong class="text-slate-900 dark:text-slate-200">{{ col.display_label }}:</strong>
+              {{ col.topic_competency }}
+              <span v-if="!isQualitative && col.max_points > 0" class="font-mono text-slate-500">({{ col.weight_percent }}% · {{ col.max_points }} pts)</span>
+              <span v-if="col.eval_status === 'no_aplicada'" class="text-rose-600 dark:text-rose-400 font-semibold"> [No aplicada]</span>
+              <span v-else-if="col.eval_status === 'reprogramada'" class="text-amber-600 dark:text-amber-400 font-semibold"> [Reprogramada]</span>
+              <span v-if="idx < plannedColumns.length - 1" class="mx-1.5 text-slate-300 dark:text-slate-600">|</span>
+            </span>
+          </div>
         </div>
 
-        <!-- Competencies Legend Footer (matches PDF legend) -->
-        <div v-if="activePlanColumns.length > 0" class="px-4 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-          <span v-for="(col, idx) in activePlanColumns" :key="col.slot_index">
-            <strong class="text-slate-900 dark:text-slate-200">{{ col.code }}:</strong> {{ col.topic_competency }}
-            <span v-if="idx < activePlanColumns.length - 1" class="mx-1.5 text-slate-400">|**|</span>
-          </span>
+        <!-- ==================== OBSERVACIONES E INCIDENCIAS DEL MOMENTO (ENTER PARA GUARDAR) ==================== -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <ui-icon name="message" size="sm" class="text-slate-600 dark:text-slate-300" />
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+                  Observaciones y Novedades de Evaluación ({{ momentLabel(activeMoment) }})
+                </h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                  Registra si una evaluación no se pudo aplicar, fue reprogramada o ajustó su ponderación. Escribe el motivo y presiona <kbd class="px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600 text-[10px] font-mono">Enter</kbd> para guardar en la base de datos.
+                </p>
+              </div>
+            </div>
+            <span class="text-[11px] font-mono text-slate-500 tabular-nums">
+              {{ observationsList.length }} registro{{ observationsList.length !== 1 ? 's' : '' }}
+            </span>
+          </div>
+
+          <!-- Inline Enter-to-Save Form -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+            <div class="md:col-span-3">
+              <label for="obs-target-eval" class="sr-only">Evaluación</label>
+              <select
+                id="obs-target-eval"
+                v-model="obsForm.plan_item_id"
+                class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100"
+              >
+                <option value="">General del momento</option>
+                <option v-for="col in plannedColumns" :key="col.plan_item_id" :value="col.plan_item_id">
+                  {{ col.display_label }} — {{ col.short_label }}
+                </option>
+              </select>
+            </div>
+
+            <div class="md:col-span-3">
+              <label for="obs-category" class="sr-only">Tipo de novedad</label>
+              <select
+                id="obs-category"
+                v-model="obsForm.category"
+                class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100"
+              >
+                <option value="no_aplicada">No se pudo aplicar</option>
+                <option value="reprogramada">Reprogramada</option>
+                <option value="ponderacion">Cambio de ponderación</option>
+                <option value="general">Observación general</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-6 flex items-center gap-2">
+              <input
+                v-model="obsForm.observation_text"
+                data-testid="gradebook-observation-input"
+                @keydown.enter.prevent="submitObservation"
+                type="text"
+                placeholder="Ej: No se aplicó por suspensión de actividades eléctricas; se reprograma para el lunes..."
+                class="flex-1 min-w-0 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary"
+              />
+              <button
+                type="button"
+                data-testid="save-observation-btn"
+                :disabled="savingObs || !obsForm.observation_text.trim()"
+                @click="submitObservation"
+                class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+              >
+                <ui-icon :name="savingObs ? 'loader' : 'check'" size="xs" :class="savingObs ? 'animate-spin' : ''" />
+                <span>Guardar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Persisted Observations Log -->
+          <div v-if="observationsList.length > 0" class="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/70 dark:border-slate-800 rounded-lg overflow-hidden">
+            <div
+              v-for="obs in observationsList"
+              :key="obs.id"
+              class="px-3.5 py-2.5 flex items-start justify-between gap-3 bg-slate-50/40 dark:bg-slate-800/20 text-xs"
+            >
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border" :class="obsCategoryBadgeClass(obs.category)">
+                    {{ obsCategoryLabel(obs.category) }}
+                  </span>
+                  <span v-if="obs.eval_label" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                    {{ obs.eval_label }}
+                  </span>
+                  <span class="text-[11px] text-slate-400 tabular-nums">
+                    {{ formatDateTime(obs.created_at) }} · {{ obs.author_name }}
+                  </span>
+                </div>
+                <p class="text-slate-800 dark:text-slate-200 leading-snug">{{ obs.observation_text }}</p>
+              </div>
+              <button
+                type="button"
+                @click="archiveObservation(obs.id)"
+                title="Desactivar observación"
+                class="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer flex-shrink-0"
+              >
+                <ui-icon name="close" size="xs" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </template>
@@ -383,6 +634,263 @@
         </div>
       </div>
     </template>
+
+    <!-- MODAL: DIVIDIR EVALUACIÓN EN DOS -->
+    <Teleport to="body">
+      <div v-if="splitModal.open && splitModal.col" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs" @click.self="splitModal.open = false">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <ui-icon name="split" size="sm" class="text-slate-700 dark:text-slate-200" />
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+                  Dividir {{ splitModal.col.display_label }} en 2 Evaluaciones
+                </h2>
+                <p class="text-[11px] text-slate-500">
+                  Original: {{ splitModal.col.weight_percent }}% ({{ splitModal.col.max_points }} pts) — se mantendrá el total exacto.
+                </p>
+              </div>
+            </div>
+            <button type="button" @click="splitModal.open = false" class="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+              <ui-icon name="close" size="sm" />
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Parte 1 -->
+              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+                <p class="font-bold text-slate-900 dark:text-white">Parte 1</p>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Tema / Título</label>
+                  <input v-model="splitModal.part1_title" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Porcentaje (%)</label>
+                    <input
+                      :value="splitModal.part1_percent"
+                      @input="onSplitPercentChange(1, ($event.target as HTMLInputElement).value)"
+                      type="number"
+                      step="2.5"
+                      min="2.5"
+                      :max="splitModal.col.weight_percent - 2.5"
+                      class="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-center"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Puntos (base 20)</label>
+                    <input
+                      :value="splitModal.part1_points"
+                      readonly
+                      class="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-mono text-center text-slate-600 dark:text-slate-300"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Parte 2 -->
+              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+                <p class="font-bold text-slate-900 dark:text-white">Parte 2 (Nueva columna)</p>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Tema / Título</label>
+                  <input v-model="splitModal.part2_title" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Porcentaje (%)</label>
+                    <input
+                      :value="splitModal.part2_percent"
+                      readonly
+                      class="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-mono text-center text-slate-600 dark:text-slate-300"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Puntos (base 20)</label>
+                    <input
+                      :value="splitModal.part2_points"
+                      readonly
+                      class="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-mono text-center text-slate-600 dark:text-slate-300"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Motivo / Observación del cambio (se guardará en la bitácora)
+              </label>
+              <input
+                v-model="splitModal.observation_text"
+                @keydown.enter.prevent="confirmSplitEval"
+                type="text"
+                placeholder="Ej: Por consenso pedagógico se dividió en evaluación teórica y práctica."
+                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+            <button type="button" @click="splitModal.open = false" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              :disabled="mutatingPlan"
+              @click="confirmSplitEval"
+              class="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-primary text-white disabled:opacity-45 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ui-icon :name="mutatingPlan ? 'loader' : 'split'" size="xs" :class="mutatingPlan ? 'animate-spin' : ''" />
+              <span>Confirmar División</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- MODAL: AGREGAR / EDITAR EVALUACIÓN (SINCRONIZADO CON PLANIFICACIÓN) -->
+    <Teleport to="body">
+      <div v-if="evalModal.open" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs" @click.self="evalModal.open = false">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <ui-icon :name="evalModal.mode === 'edit' ? 'edit' : 'plus'" size="sm" class="text-slate-700 dark:text-slate-200" />
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+                {{ evalModal.mode === 'edit' ? `Editar ${evalModal.displayLabel}` : `Nueva Evaluación (${momentLabel(activeMoment)})` }}
+              </h2>
+            </div>
+            <button type="button" @click="evalModal.open = false" class="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+              <ui-icon name="close" size="sm" />
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4 text-xs">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Tema o Competencia *</label>
+              <input
+                v-model="evalModal.topic_competency"
+                type="text"
+                placeholder="Ej: Taller práctico de algoritmos y diagramas de flujo"
+                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Actividad / Estrategia evaluativa</label>
+              <input
+                v-model="evalModal.activity_name"
+                type="text"
+                placeholder="Ej: Prueba práctica, Infografía, Exposición oral, Maqueta..."
+                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <!-- Bidirectional % <-> Points (Base 20) -->
+            <div v-if="!isQualitative" class="space-y-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-700 dark:text-slate-200">Ponderación MPPE (% ↔ Base 20 pts)</span>
+                <span class="text-[11px] font-mono text-slate-500">Disponible: {{ evalModalRemainingPts }} pts</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="preset in WEIGHT_PRESETS"
+                  :key="preset.pct"
+                  type="button"
+                  @click="applyEvalPreset(preset.pct, preset.pts)"
+                  class="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold border transition-colors cursor-pointer"
+                  :class="Number(evalModal.weight_percent) === preset.pct
+                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                >
+                  {{ preset.pct }}% · {{ preset.pts }} pts
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Porcentaje (%)</label>
+                  <input
+                    :value="evalModal.weight_percent"
+                    @input="syncEvalFromPercent(($event.target as HTMLInputElement).value)"
+                    type="number"
+                    step="2.5"
+                    min="0"
+                    max="100"
+                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-center"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Puntos (sobre 20)</label>
+                  <input
+                    :value="evalModal.max_points"
+                    @input="syncEvalFromPoints(($event.target as HTMLInputElement).value)"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="20"
+                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-center"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha estimada</label>
+                <input v-model="evalModal.evaluation_date" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+              </div>
+              <div v-if="evalModal.mode === 'edit'">
+                <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Estado de aplicación</label>
+                <select v-model="evalModal.eval_status" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                  <option value="programada">Programada</option>
+                  <option value="aplicada">Aplicada</option>
+                  <option value="reprogramada">Reprogramada</option>
+                  <option value="no_aplicada">No se pudo aplicar</option>
+                </select>
+              </div>
+            </div>
+
+            <div v-if="evalModal.mode === 'edit'">
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Observación del ajuste (opcional — se registra en la bitácora)
+              </label>
+              <input
+                v-model="evalModal.observation_note"
+                type="text"
+                placeholder="Motivo de cambio de ponderación, fecha o no aplicación..."
+                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <button
+              v-if="evalModal.mode === 'edit'"
+              type="button"
+              :disabled="mutatingPlan"
+              @click="archivePlanItem"
+              class="px-3 py-2 text-xs font-semibold rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+            >
+              Desactivar evaluación
+            </button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button type="button" @click="evalModal.open = false" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                :disabled="mutatingPlan || !evalModal.topic_competency.trim()"
+                @click="saveEvalModal"
+                class="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-primary text-white disabled:opacity-45 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ui-icon :name="mutatingPlan ? 'loader' : 'check'" size="xs" :class="mutatingPlan ? 'animate-spin' : ''" />
+                <span>{{ evalModal.mode === 'edit' ? 'Guardar Cambios' : 'Agregar Evaluación' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- MODAL: ACRÓNIMOS PERMITIDOS -->
     <Teleport to="body">
@@ -439,99 +947,7 @@
       </div>
     </Teleport>
 
-    <!-- MODAL: SÁBANA DE CALIFICACIONES PDF (1-PAGE OFFICIAL MPPE FORMAT) -->
-    <Teleport to="body">
-      <div v-if="showPdfModal && gradebook" class="fixed inset-0 z-[120] bg-slate-950/80 overflow-y-auto p-3 sm:p-6 print:p-0 print:bg-white">
-        <div class="max-w-4xl mx-auto bg-white text-slate-900 rounded-2xl shadow-2xl overflow-hidden print:shadow-none print:rounded-none">
-          <!-- Screen Print Toolbar -->
-          <div class="px-5 py-3 bg-slate-100 border-b border-slate-200 flex items-center justify-between print:hidden">
-            <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
-              <ui-icon name="fileText" size="sm" />
-              <span>Vista Previa — Sábana de Calificaciones (1 hoja)</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" @click="triggerPrint" class="px-4 py-1.5 bg-brand-primary text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer">
-                <ui-icon name="print" size="xs" />
-                <span>Imprimir / Guardar PDF</span>
-              </button>
-              <button type="button" @click="showPdfModal = false" class="px-3 py-1.5 text-slate-700 hover:bg-slate-200 text-xs font-semibold rounded-lg cursor-pointer">
-                Cerrar
-              </button>
-            </div>
-          </div>
-
-          <!-- Official Printable Sheet (Single Page Fit) -->
-          <div id="sabana-printable-sheet" class="p-6 sm:p-8 bg-white text-slate-900 text-[10px] leading-tight">
-            <!-- Official Header matching reference PDF -->
-            <div class="grid grid-cols-12 items-start pb-3">
-              <div class="col-span-2">
-                <img src="/logocolegio.png" alt="U.E. Santa Luisa" class="w-16 h-16 object-contain" />
-              </div>
-              <div class="col-span-7 text-center space-y-0.5">
-                <p class="text-[11px]">República Bolivariana de Venezuela</p>
-                <p class="text-[11px]">Ministerio del Poder Popular para la Educación</p>
-                <p class="text-[11px] font-bold">{{ gradebook.meta.institution.name }}</p>
-                <p class="text-[10px]">DEA: {{ gradebook.meta.institution.dea_code }} / RIF: {{ gradebook.meta.institution.rif }}</p>
-                <p class="text-[10px]">{{ gradebook.meta.institution.location }}</p>
-              </div>
-              <div class="col-span-3 text-right text-[9px] text-slate-700">
-                <p>{{ printTimestamp }} ( {{ gradebook.meta.teacher_initials }} )</p>
-              </div>
-            </div>
-
-            <!-- Title & Teacher -->
-            <div class="text-center mt-1 mb-2">
-              <h2 class="text-sm font-bold">Sábana de calificaciones</h2>
-              <p class="text-xs">
-                {{ gradebook.meta.subject_name }}, {{ momentLabel(activeMoment) }}, {{ gradebook.meta.class_name }}, ({{ gradebook.meta.academic_year }})
-              </p>
-            </div>
-            <div class="text-right text-[10px] mb-2">
-              <strong>Prof:</strong> {{ gradebook.meta.teacher_name }}
-            </div>
-
-            <!-- Compact Official Grid -->
-            <table class="w-full border-collapse border border-slate-700 text-[9.5px]">
-              <thead>
-                <tr class="bg-slate-200/80 font-bold text-center">
-                  <th class="border border-slate-700 py-1 px-1 w-6">#</th>
-                  <th class="border border-slate-700 py-1 px-1.5 w-24">DNI/CI</th>
-                  <th class="border border-slate-700 py-1 px-2 text-left">Apellidos y Nombres</th>
-                  <th v-for="slot in 10" :key="slot" class="border border-slate-700 py-1 px-1 w-7">C{{ slot }}</th>
-                  <th class="border border-slate-700 py-1 px-1 w-9">Def.</th>
-                  <th class="border border-slate-700 py-1 px-1 w-7"></th>
-                  <th class="border border-slate-700 py-1 px-1 w-7"></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in gradebook.rows" :key="row.student_id">
-                  <td class="border border-slate-600 py-0.5 px-1 text-center">{{ row.row_num }}</td>
-                  <td class="border border-slate-600 py-0.5 px-1.5 text-center font-mono">{{ row.dni }}</td>
-                  <td class="border border-slate-600 py-0.5 px-2">{{ row.full_name }}</td>
-                  <td v-for="slot in 10" :key="slot" class="border border-slate-600 py-0.5 px-1 text-center font-semibold">
-                    {{ row.cells[slot] || '' }}
-                  </td>
-                  <td class="border border-slate-600 py-0.5 px-1 text-center font-bold bg-slate-100">
-                    {{ row.final_cohort_value || '' }}
-                  </td>
-                  <td class="border border-slate-600 py-0.5 px-1"></td>
-                  <td class="border border-slate-600 py-0.5 px-1"></td>
-                </tr>
-              </tbody>
-            </table>
-
-            <!-- Official Competencies Footer Legend -->
-            <div v-if="activePlanColumns.length > 0" class="mt-3 text-[9px] leading-snug text-slate-900">
-              <span v-for="(col, idx) in activePlanColumns" :key="col.slot_index">
-                <strong>{{ col.code }}:</strong> {{ col.topic_competency }}
-                <span v-if="idx < activePlanColumns.length - 1"> |**| </span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
+    <!-- PDF Studio Modal (Native Vector PDF Preview & Print) -->
     <ui-pdf-studio-modal
       :open="sabanaStudioOpen"
       :config="sabanaStudioConfig"
@@ -541,7 +957,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
@@ -554,6 +970,14 @@ const { downloadingKey, downloadVectorPdf } = useVectorPdf()
 const sabanaStudioOpen = ref(false)
 const sabanaStudioConfig = ref<any>(null)
 
+const WEIGHT_PRESETS = [
+  { pct: 10, pts: 2 },
+  { pct: 15, pts: 3 },
+  { pct: 20, pts: 4 },
+  { pct: 25, pts: 5 },
+  { pct: 30, pts: 6 }
+]
+
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || 'student')
 const isStaffOrTeacher = computed(() => ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(currentRole.value))
 
@@ -563,8 +987,9 @@ const activeMoment = ref<number>(1)
 const gradebook = ref<any>(null)
 const loading = ref(false)
 const saving = ref(false)
+const mutatingPlan = ref(false)
+const savingObs = ref(false)
 const showAcronymsModal = ref(false)
-const showPdfModal = ref(false)
 
 const dirtyCells = ref<Record<string, { student_id: number; slot_index: number; raw_value: string }>>({})
 const dirtySummaries = ref<Record<number, any>>({})
@@ -573,30 +998,124 @@ const dirtyToggles = ref<Record<number, boolean>>({})
 const bulkSlot = ref<number>(1)
 const bulkValue = ref<string>('')
 
+// Inline observation form (Enter to save)
+const obsForm = reactive({
+  plan_item_id: '' as any,
+  category: 'no_aplicada',
+  observation_text: ''
+})
+
+// Split evaluation modal
+const splitModal = reactive({
+  open: false,
+  col: null as any,
+  part1_title: '',
+  part2_title: '',
+  part1_percent: 15,
+  part2_percent: 15,
+  part1_points: 3,
+  part2_points: 3,
+  observation_text: ''
+})
+
+// Quick Add / Edit evaluation modal
+const evalModal = reactive({
+  open: false,
+  mode: 'create' as 'create' | 'edit',
+  id: null as number | null,
+  displayLabel: '',
+  originalPoints: 0,
+  topic_competency: '',
+  activity_name: '',
+  weight_percent: 20,
+  max_points: 4,
+  evaluation_date: '',
+  eval_status: 'programada',
+  observation_note: ''
+})
+
 // Student / parent view
 const studentGrades = ref<any[]>([])
 const loadingStudentGrades = ref(false)
 
 const isQualitative = computed(() => gradebook.value?.meta?.grading_mode === 'qualitative')
-const activePlanColumns = computed(() => (gradebook.value?.columns || []).filter((c: any) => Boolean(c.topic_competency)))
+
+const plannedColumns = computed(() => {
+  const cols = gradebook.value?.columns || []
+  const planned = cols.filter((c: any) => Boolean(c.plan_item_id))
+  return planned.map((c: any, idx: number) => ({
+    ...c,
+    eval_number: c.eval_number || idx + 1,
+    display_label: c.display_label || `Evaluación ${idx + 1}`
+  }))
+})
+
+const observationsList = computed(() => gradebook.value?.observations || [])
+
+const livePlanTotals = computed(() => {
+  const active = plannedColumns.value.filter((c: any) => c.is_active_in_calc !== false && c.eval_status !== 'no_aplicada')
+  const points = Number(active.reduce((s: number, c: any) => s + Number(c.max_points || 0), 0).toFixed(2))
+  const percent = Number(active.reduce((s: number, c: any) => s + Number(c.weight_percent || 0), 0).toFixed(2))
+  return {
+    points,
+    percent,
+    remainingPoints: Number(Math.max(0, 20 - points).toFixed(2)),
+    remainingPercent: Number(Math.max(0, 100 - percent).toFixed(2))
+  }
+})
+
+const hasRasgosColumn = computed(() =>
+  plannedColumns.value.some((c: any) => /rasgo/i.test(String(c.topic_competency || '')))
+)
+
+const evalModalRemainingPts = computed(() => {
+  const baseUsed = livePlanTotals.value.points - (evalModal.mode === 'edit' ? evalModal.originalPoints : 0)
+  return Number(Math.max(0, 20 - baseUsed).toFixed(2))
+})
+
+const bulkPlaceholder = computed(() => {
+  if (isQualitative.value) return 'C, P, I...'
+  const col = plannedColumns.value.find((c: any) => c.slot_index === bulkSlot.value)
+  return col?.max_points > 0 ? `0–${col.max_points}` : 'Ej: 18'
+})
+
 const hasDirtyChanges = computed(() =>
   Object.keys(dirtyCells.value).length > 0 ||
   Object.keys(dirtySummaries.value).length > 0 ||
   Object.keys(dirtyToggles.value).length > 0
 )
 
-const printTimestamp = computed(() => {
-  const now = new Date()
-  return `${now.toLocaleDateString('es-VE')} ${now.toLocaleTimeString('es-VE', { hour12: false })}`
-})
+watch(plannedColumns, (cols) => {
+  if (cols.length > 0 && !cols.some((c: any) => c.slot_index === bulkSlot.value)) {
+    bulkSlot.value = cols[0].slot_index
+  }
+}, { immediate: true })
 
 const momentLabel = (m: number) => (m === 1 ? '1er Momento' : m === 2 ? '2do Momento' : '3er Momento')
 
-const cellStyleClass = (val: string) => {
+const isCellOverMax = (val: string, col: any) => {
+  if (isQualitative.value || !col?.max_points || Number(col.max_points) <= 0) return false
+  const v = String(val || '').trim().toUpperCase()
+  if (!v || v === 'NP' || v === 'NA') return false
+  const num = Number(v.replace(',', '.'))
+  return !Number.isNaN(num) && num > Number(col.max_points)
+}
+
+const cellStyleClass = (val: string, col?: any) => {
   const v = String(val || '').trim().toUpperCase()
   if (!v) return ''
-  if (v === 'C' || (!Number.isNaN(Number(v)) && Number(v) >= 16)) return 'text-emerald-700 dark:text-emerald-400'
-  if (v === 'I' || v === 'NP' || (!Number.isNaN(Number(v)) && Number(v) < 10)) return 'text-rose-700 dark:text-rose-400'
+  if (isQualitative.value) {
+    if (v === 'C') return 'text-emerald-700 dark:text-emerald-400'
+    if (v === 'I') return 'text-rose-700 dark:text-rose-400'
+    return ''
+  }
+  if (v === 'NP') return 'text-rose-700 dark:text-rose-400'
+  const num = Number(v.replace(',', '.'))
+  if (Number.isNaN(num)) return ''
+  const maxP = Number(col?.max_points || 20)
+  const ratio = maxP > 0 ? num / maxP : num / 20
+  if (ratio >= 0.8) return 'text-emerald-700 dark:text-emerald-400'
+  if (ratio < 0.5) return 'text-rose-700 dark:text-rose-400'
   return ''
 }
 
@@ -605,10 +1124,35 @@ const formatAccum = (row: any) => {
   return isQualitative.value ? `${Math.round((Number(row.accumulated_score) / 20) * 100)}%` : Number(row.accumulated_score).toFixed(1)
 }
 
+const formatDateTime = (iso?: string) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+const obsCategoryLabel = (cat: string) => {
+  const map: Record<string, string> = {
+    no_aplicada: 'No aplicada',
+    reprogramada: 'Reprogramada',
+    division: 'División',
+    ponderacion: 'Ponderación',
+    general: 'Observación'
+  }
+  return map[cat] || 'Observación'
+}
+
+const obsCategoryBadgeClass = (cat: string) => {
+  if (cat === 'no_aplicada') return 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+  if (cat === 'reprogramada') return 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+  if (cat === 'division' || cat === 'ponderacion') return 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+  return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+}
+
 const recalculateRowLocally = (row: any) => {
   if (!gradebook.value) return
-  const cols = gradebook.value.columns || []
-  const activeCols = cols.filter((c: any) => !c.plan_item_id || c.is_active_in_calc !== false)
+  const cols = plannedColumns.value
+  const activeCols = cols.filter((c: any) => c.is_active_in_calc !== false && c.eval_status !== 'no_aplicada')
 
   if (isQualitative.value) {
     const pts: number[] = []
@@ -629,14 +1173,12 @@ const recalculateRowLocally = (row: any) => {
       row.final_cohort_value = avg >= 18.5 ? 'A' : avg >= 15.5 ? 'B' : avg >= 12.5 ? 'C' : avg >= 10 ? 'D' : 'E'
     }
   } else {
-    const planItems = cols.filter((c: any) => c.plan_item_id && c.is_active_in_calc !== false)
-    const totalDefined = planItems.reduce((s: number, it: any) => s + Number(it.max_points || 0), 0)
+    const totalDefined = activeCols.reduce((s: number, it: any) => s + Number(it.max_points || 0), 0)
     const directAdditive = totalDefined > 0 && totalDefined <= 20.01
     let acc = 0
     let count = 0
-    const targetCols = planItems.length > 0 ? planItems : activeCols
 
-    for (const c of targetCols) {
+    for (const c of activeCols) {
       const raw = String(row.cells[c.slot_index] || '').trim().toUpperCase()
       if (!raw || raw === 'NA') continue
       if (raw === 'NP') { count++; continue }
@@ -657,7 +1199,7 @@ const recalculateRowLocally = (row: any) => {
       if (!row.is_manual_override) row.final_cohort_value = ''
       return
     }
-    if (!directAdditive && targetCols.every((c: any) => Number(c.weight_percent || 0) === 0)) {
+    if (!directAdditive && activeCols.every((c: any) => Number(c.weight_percent || 0) === 0)) {
       acc = acc / count
     }
     row.accumulated_score = Number(Math.min(20, Math.max(0, acc)).toFixed(2))
@@ -706,8 +1248,10 @@ const onManualFinalInput = (row: any, raw: string) => {
 }
 
 const toggleColumnActive = (col: any) => {
-  col.is_active_in_calc = !col.is_active_in_calc
-  dirtyToggles.value[col.slot_index] = col.is_active_in_calc
+  const realCol = (gradebook.value?.columns || []).find((c: any) => c.slot_index === col.slot_index)
+  if (!realCol) return
+  realCol.is_active_in_calc = !realCol.is_active_in_calc
+  dirtyToggles.value[col.slot_index] = realCol.is_active_in_calc
   for (const row of gradebook.value?.rows || []) {
     recalculateRowLocally(row)
   }
@@ -716,10 +1260,11 @@ const toggleColumnActive = (col: any) => {
 const applyBulkFill = () => {
   const val = bulkValue.value.trim().toUpperCase()
   if (!val || !gradebook.value) return
+  const col = plannedColumns.value.find((c: any) => c.slot_index === bulkSlot.value)
   for (const row of gradebook.value.rows) {
     onCellInput(row, bulkSlot.value, val)
   }
-  toast.info(`Valor "${val}" aplicado en C${bulkSlot.value}. Haz clic en Guardar Cambios.`)
+  toast.info(`Valor "${val}" aplicado en ${col?.display_label || 'Evaluación'}. Haz clic en Guardar Cambios.`)
 }
 
 const focusNextRow = (rowIndex: number, slotIndex: number) => {
@@ -781,6 +1326,216 @@ const saveAllChanges = async () => {
   }
 }
 
+// ==================== SPLIT EVALUATION ====================
+const openSplitModal = (col: any) => {
+  const pct = Number(col.weight_percent || (col.max_points * 5) || 20)
+  const halfPct = Number((pct / 2).toFixed(2))
+  const restPct = Number((pct - halfPct).toFixed(2))
+  splitModal.col = col
+  splitModal.part1_title = `${col.topic_competency} (Parte 1)`
+  splitModal.part2_title = `${col.topic_competency} (Parte 2)`
+  splitModal.part1_percent = halfPct
+  splitModal.part2_percent = restPct
+  splitModal.part1_points = Number((halfPct / 5).toFixed(2))
+  splitModal.part2_points = Number((restPct / 5).toFixed(2))
+  splitModal.observation_text = ''
+  splitModal.open = true
+}
+
+const onSplitPercentChange = (_part: number, raw: string) => {
+  if (!splitModal.col) return
+  const origPct = Number(splitModal.col.weight_percent || splitModal.col.max_points * 5)
+  const val = Math.min(origPct - 2.5, Math.max(2.5, Number(raw) || 0))
+  const p1Pct = Number(val.toFixed(2))
+  const p2Pct = Number((origPct - p1Pct).toFixed(2))
+  splitModal.part1_percent = p1Pct
+  splitModal.part2_percent = p2Pct
+  splitModal.part1_points = Number((p1Pct / 5).toFixed(2))
+  splitModal.part2_points = Number((p2Pct / 5).toFixed(2))
+}
+
+const confirmSplitEval = async () => {
+  if (!splitModal.col) return
+  mutatingPlan.value = true
+  try {
+    await api.post('evaluation-plan-items', {
+      action: 'split_item',
+      item_id: splitModal.col.plan_item_id,
+      part1_title: splitModal.part1_title,
+      part2_title: splitModal.part2_title,
+      part1_percent: splitModal.part1_percent,
+      part2_percent: splitModal.part2_percent,
+      part1_points: splitModal.part1_points,
+      part2_points: splitModal.part2_points,
+      observation_text: splitModal.observation_text
+    })
+    splitModal.open = false
+    toast.success('Evaluación dividida y registrada en la bitácora.')
+    await loadGradebook()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'No se pudo dividir la evaluación.')
+  } finally {
+    mutatingPlan.value = false
+  }
+}
+
+// ==================== QUICK ADD / EDIT EVALUATION ====================
+const openAddEvalModal = () => {
+  const remPts = livePlanTotals.value.remainingPoints
+  const defaultPts = remPts >= 4 ? 4 : (remPts > 0 ? remPts : 4)
+  evalModal.mode = 'create'
+  evalModal.id = null
+  evalModal.displayLabel = `Evaluación ${plannedColumns.value.length + 1}`
+  evalModal.originalPoints = 0
+  evalModal.topic_competency = ''
+  evalModal.activity_name = ''
+  evalModal.max_points = isQualitative.value ? 0 : defaultPts
+  evalModal.weight_percent = isQualitative.value ? 0 : Number((defaultPts * 5).toFixed(2))
+  evalModal.evaluation_date = ''
+  evalModal.eval_status = 'programada'
+  evalModal.observation_note = ''
+  evalModal.open = true
+}
+
+const openEditEvalModal = (col: any) => {
+  evalModal.mode = 'edit'
+  evalModal.id = col.plan_item_id
+  evalModal.displayLabel = col.display_label
+  evalModal.originalPoints = Number(col.max_points || 0)
+  evalModal.topic_competency = col.topic_competency || ''
+  evalModal.activity_name = col.activity_name || ''
+  evalModal.max_points = Number(col.max_points || 0)
+  evalModal.weight_percent = Number(col.weight_percent || (col.max_points * 5) || 0)
+  evalModal.evaluation_date = col.evaluation_date ? String(col.evaluation_date).slice(0, 10) : ''
+  evalModal.eval_status = col.eval_status || 'programada'
+  evalModal.observation_note = col.observation_note || ''
+  evalModal.open = true
+}
+
+const applyEvalPreset = (pct: number, pts: number) => {
+  evalModal.weight_percent = pct
+  evalModal.max_points = pts
+}
+
+const syncEvalFromPercent = (raw: string) => {
+  const pct = Math.min(100, Math.max(0, Number(raw) || 0))
+  evalModal.weight_percent = pct
+  evalModal.max_points = Number((pct / 5).toFixed(2))
+}
+
+const syncEvalFromPoints = (raw: string) => {
+  const pts = Math.min(20, Math.max(0, Number(raw) || 0))
+  evalModal.max_points = pts
+  evalModal.weight_percent = Number((pts * 5).toFixed(2))
+}
+
+const saveEvalModal = async () => {
+  if (!evalModal.topic_competency.trim()) return
+  mutatingPlan.value = true
+  try {
+    if (evalModal.mode === 'create') {
+      await api.post('evaluation-plan-items', {
+        class_subject_id: Number(selectedClassSubjectId.value),
+        moment: activeMoment.value,
+        topic_competency: evalModal.topic_competency.trim(),
+        activity_name: evalModal.activity_name.trim(),
+        max_points: isQualitative.value ? 0 : Number(evalModal.max_points || 0),
+        weight_percent: isQualitative.value ? 0 : Number(evalModal.weight_percent || 0),
+        evaluation_date: evalModal.evaluation_date || null
+      })
+      toast.success('Evaluación agregada al plan y al registro lineal.')
+    } else if (evalModal.id) {
+      await api.patch(`evaluation-plan-items/${evalModal.id}`, {
+        topic_competency: evalModal.topic_competency.trim(),
+        activity_name: evalModal.activity_name.trim(),
+        max_points: isQualitative.value ? 0 : Number(evalModal.max_points || 0),
+        weight_percent: isQualitative.value ? 0 : Number(evalModal.weight_percent || 0),
+        evaluation_date: evalModal.evaluation_date || null,
+        eval_status: evalModal.eval_status,
+        observation_note: evalModal.observation_note.trim(),
+        log_observation: Boolean(evalModal.observation_note.trim())
+      })
+      toast.success('Evaluación actualizada correctamente.')
+    }
+    evalModal.open = false
+    await loadGradebook()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error guardando la evaluación.')
+  } finally {
+    mutatingPlan.value = false
+  }
+}
+
+const archivePlanItem = async () => {
+  if (!evalModal.id) return
+  mutatingPlan.value = true
+  try {
+    await api.delete(`evaluation-plan-items/${evalModal.id}`)
+    evalModal.open = false
+    toast.success('Evaluación desactivada del registro.')
+    await loadGradebook()
+  } catch (err: any) {
+    toast.error(err?.data?.message || 'No se pudo desactivar la evaluación.')
+  } finally {
+    mutatingPlan.value = false
+  }
+}
+
+const quickAddRasgosMppe = async () => {
+  mutatingPlan.value = true
+  try {
+    await api.post('evaluation-plan-items', {
+      class_subject_id: Number(selectedClassSubjectId.value),
+      moment: activeMoment.value,
+      topic_competency: 'Rasgos Personales y Formativos (Ser y Convivir)',
+      short_label: 'Rasgos MPPE',
+      activity_name: 'Responsabilidad, puntualidad, uniforme, participación y convivencia (8 indicadores × 0,25 pts)',
+      max_points: 2,
+      weight_percent: 10
+    })
+    toast.success('Rasgos MPPE (10% · 2 pts) agregados al registro.')
+    await loadGradebook()
+  } catch (err: any) {
+    toast.error(err?.data?.message || 'No se pudieron agregar los Rasgos MPPE.')
+  } finally {
+    mutatingPlan.value = false
+  }
+}
+
+// ==================== OBSERVATIONS (ENTER TO SAVE) ====================
+const submitObservation = async () => {
+  const text = obsForm.observation_text.trim()
+  if (!text || !selectedClassSubjectId.value) return
+  savingObs.value = true
+  try {
+    await api.post('gradebook-observations', {
+      class_subject_id: Number(selectedClassSubjectId.value),
+      moment: activeMoment.value,
+      plan_item_id: obsForm.plan_item_id ? Number(obsForm.plan_item_id) : null,
+      category: obsForm.category,
+      observation_text: text
+    })
+    obsForm.observation_text = ''
+    toast.success('Observación guardada en la base de datos.')
+    await loadGradebook()
+  } catch (err: any) {
+    toast.error(err?.data?.message || 'No se pudo guardar la observación.')
+  } finally {
+    savingObs.value = false
+  }
+}
+
+const archiveObservation = async (id: number) => {
+  try {
+    await api.delete(`gradebook-observations/${id}`)
+    toast.info('Observación desactivada.')
+    await loadGradebook()
+  } catch (err: any) {
+    toast.error(err?.data?.message || 'No se pudo desactivar la observación.')
+  }
+}
+
+// ==================== PDF STUDIO ====================
 const openSabanaStudio = () => {
   if (!selectedClassSubjectId.value) return
   sabanaStudioConfig.value = {
@@ -818,12 +1573,6 @@ const downloadSabanaVectorPdf = async () => {
   else toast.error('No se pudo generar la sábana PDF.')
 }
 
-const openSabanaPdf = () => {
-  showPdfModal.value = true
-}
-
-const triggerPrint = () => window.print()
-
 onMounted(async () => {
   if (isStaffOrTeacher.value) {
     try {
@@ -833,7 +1582,7 @@ onMounted(async () => {
         selectedClassSubjectId.value = classSubjects.value[0].id
         await loadGradebook()
       }
-    } catch (err) {
+    } catch (_) {
       toast.error('No se pudieron cargar las cátedras asignadas.')
     }
   } else {
@@ -847,19 +1596,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style>
-@media print {
-  @page { size: letter portrait; margin: 10mm; }
-  body * { visibility: hidden; }
-  #sabana-printable-sheet, #sabana-printable-sheet * { visibility: visible; }
-  #sabana-printable-sheet {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-}
-</style>

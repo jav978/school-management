@@ -77,6 +77,7 @@ require('./src/services/messages')(app)
 require('./src/services/events')(app)
 require('./src/services/announcements')(app)
 require('./src/services/notifications')(app)
+require('./src/services/birthdays')(app)
 
 // Settings, Uploads, Supplies & Feedback
 require('./src/services/institutions')(app)
