@@ -235,6 +235,7 @@
                     <ui-icon name="paperclip" size="sm" />
                   </button>
                   <NuxtLink
+                    v-if="videoExamsEnabled"
                     to="/video-exams"
                     class="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded"
                     title="Videoexámenes"
@@ -561,11 +562,13 @@ import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useVectorPdf } from '~/composables/useVectorPdf'
+import { useInstitution } from '~/composables/useInstitution'
 
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
 const { downloadingKey, downloadVectorPdf } = useVectorPdf()
+const { videoExamsEnabled } = useInstitution()
 const planStudioOpen = ref(false)
 const planStudioConfig = ref<any>(null)
 

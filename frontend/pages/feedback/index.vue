@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen pb-20 bg-slate-50/60 dark:bg-[#0c071e] text-slate-800 dark:text-slate-100 transition-colors">
+  <div class="min-h-screen pb-20 text-[var(--text-main)] transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-4">
       
       <!-- Top Header & Breadcrumb -->
@@ -36,7 +36,7 @@
           <button
             @click="openFeedback('general')"
             type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all cursor-pointer"
+            class="btn-primary px-4 py-2 text-xs"
           >
             <span><ui-icon name="star" size="sm" /></span>
             <span>Calificar la Plataforma</span>
@@ -55,7 +55,7 @@
         <!-- 4 TOP KPI CARDS -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <!-- KPI 1: Promedio General -->
-          <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
+          <div class="p-5 rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">
             <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="star" size="sm" /></div>
             <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Índice de Satisfacción</p>
             <div class="mt-2 flex items-baseline gap-2">
@@ -73,7 +73,7 @@
           </div>
 
           <!-- KPI 2: Total de Evaluaciones -->
-          <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
+          <div class="p-5 rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">
             <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="edit" size="sm" /></div>
             <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total de Evaluaciones</p>
             <div class="mt-2 flex items-baseline gap-2">
@@ -86,7 +86,7 @@
           </div>
 
           <!-- KPI 3: Tasa de Aprobación -->
-          <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
+          <div class="p-5 rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">
             <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="check" size="sm" /></div>
             <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aprobación Positiva (≥4<ui-icon name="info" size="xs" class="mr-1 align-text-bottom" />)</p>
             <div class="mt-2 flex items-baseline gap-2">
@@ -99,7 +99,7 @@
           </div>
 
           <!-- KPI 4: Representantes vs Personal -->
-          <div class="p-5 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs relative overflow-hidden">
+          <div class="p-5 rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">
             <div class="absolute -right-2 -bottom-2 text-6xl opacity-10 select-none"><ui-icon name="user" size="sm" /></div>
             <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Percepción Representantes</p>
             <div class="mt-2 flex items-baseline gap-2">
@@ -118,7 +118,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           
           <!-- HISTOGRAMA DE DISTRIBUCIÓN DE ESTRELLAS -->
-          <div class="p-6 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs">
+          <div class="p-6 rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-xs">
             <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 mb-4">
               <span><ui-icon name="reports" size="xs" class="mr-1 align-text-bottom" /> Distribución de Calificaciones</span>
             </h3>
@@ -149,7 +149,7 @@
           </div>
 
           <!-- DESGLOSE COMPARATIVO POR ROL -->
-          <div class="p-6 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs">
+          <div class="p-6 rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-xs">
             <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 mb-4">
               <span><ui-icon name="teachers" size="xs" class="mr-1 align-text-bottom" /> Percepción por Estamento Escolar</span>
             </h3>
@@ -222,7 +222,7 @@
         </div>
 
         <!-- STREAM DE OPINIONES Y COMENTARIOS -->
-        <div class="p-6 rounded-3xl bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 shadow-xs">
+        <div class="p-6 rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-xs">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/10 pb-4 mb-4">
             <div>
               <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">

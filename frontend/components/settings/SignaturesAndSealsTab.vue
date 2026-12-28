@@ -142,7 +142,7 @@
               </div>
 
               <!-- Signature Canvas Preview -->
-              <div class="h-20 w-full bg-white dark:bg-[#1a0f3d] rounded-xl border border-slate-200 dark:border-white/10 flex items-center justify-center p-2 relative overflow-hidden">
+              <div class="h-20 w-full bg-white dark:bg-[var(--bg-input)] rounded-xl border border-slate-200 dark:border-white/10 flex items-center justify-center p-2 relative overflow-hidden">
                 <!-- Custom Uploaded Signature -->
                 <img 
                   v-if="sig.signature_url" 
@@ -167,7 +167,7 @@
                 <input 
                   v-model="sig.name" 
                   type="text" 
-                  class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#1a0f3d] border border-slate-200 dark:border-white/10 rounded-lg text-slate-850 dark:text-white font-medium"
+                  class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[var(--bg-input)] border border-slate-200 dark:border-white/10 rounded-lg text-slate-850 dark:text-white font-medium"
                 />
               </div>
 
@@ -176,7 +176,7 @@
                 <input 
                   v-model="sig.title" 
                   type="text" 
-                  class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#1a0f3d] border border-slate-200 dark:border-white/10 rounded-lg text-slate-850 dark:text-white font-medium"
+                  class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[var(--bg-input)] border border-slate-200 dark:border-white/10 rounded-lg text-slate-850 dark:text-white font-medium"
                 />
               </div>
 
@@ -185,7 +185,7 @@
                 <input 
                   v-model="sig.id_card" 
                   type="text" 
-                  class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#1a0f3d] border border-slate-200 dark:border-white/10 rounded-lg text-slate-850 dark:text-white font-semibold uppercase"
+                  class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[var(--bg-input)] border border-slate-200 dark:border-white/10 rounded-lg text-slate-850 dark:text-white font-semibold uppercase"
                 />
               </div>
             </div>

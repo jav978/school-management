@@ -223,9 +223,9 @@ module.exports = function (app) {
       find: [],
       get: [],
       create: [],
-      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio')],
-      update: [restrictToRoles('admin', 'coordinator', 'control_estudio')],
-      remove: [restrictToRoles('admin', 'coordinator', 'control_estudio')]
+      patch: [restrictToRoles('admin', 'coordinator')],
+      update: [restrictToRoles('admin', 'coordinator')],
+      remove: [restrictToRoles('admin', 'coordinator')]
     }
   })
 }

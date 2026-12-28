@@ -1,116 +1,131 @@
 <template>
-  <div class="min-h-screen pb-20 bg-slate-50/60 dark:bg-[#0c071e] text-slate-800 dark:text-slate-100 transition-colors">
+  <div class="min-h-screen pb-20 text-[var(--text-main)] transition-colors">
     <!-- SCREEN ONLY: Main Interface Header -->
     <div class="print:hidden max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-4">
       <!-- Breadcrumb & Top Bar -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200/80 dark:border-white/10 pb-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[var(--border-color)] pb-5">
         <div>
-          <div class="flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-brand-gold uppercase tracking-wider mb-1">
+          <div class="flex items-center gap-2 text-xs font-semibold text-[var(--primary)] uppercase tracking-wider mb-1">
             <span>Gestión Académica</span>
             <span>•</span>
             <span>Listas de Útiles</span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <span>Listas Oficiales de Útiles Escolares  {{ activeList?.academic_year_name || '2026-2027' }}</span>
-            
+          <h1 class="text-2xl sm:text-3xl font-bold font-display text-[var(--text-heading)] tracking-tight flex items-center gap-2.5">
+            <span>Listas Oficiales de Útiles Escolares {{ activeList?.academic_year_name || institution.academic_year_label || '2026-2027' }}</span>
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            U. E. Colegio "Santa Luisa" 
+          <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+            {{ institution.name || 'U.E. Colegio "Santa Luisa"' }}
+            <span v-if="!canManage" class="ml-1.5 text-[11px] opacity-80">· Consulta, descarga PDF y envío de sugerencias a Coordinación</span>
           </p>
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex items-center flex-wrap gap-2.5">
-          <!-- Print / PDF Buttons -->
+        <div class="flex items-center flex-wrap gap-2">
+          <!-- Print / PDF Buttons (Available to all authorized viewers) -->
           <button
             @click="triggerPrint"
+            :disabled="!activeList"
             type="button"
-            class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-bold text-xs shadow-md hover:bg-slate-800 dark:hover:bg-slate-100 transition-all cursor-pointer active:scale-95"
+            data-testid="supplies-print-btn"
+            class="btn-secondary px-3.5 py-2 text-xs"
             title="Imprimir o Guardar como PDF Oficial"
           >
-            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
+            <ui-icon name="print" size="xs" />
             <span>Imprimir</span>
           </button>
 
           <button
             @click="downloadSuppliesPdf"
-            :disabled="isExporting"
+            :disabled="isExporting || !activeList"
             type="button"
-            class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+            data-testid="supplies-pdf-btn"
+            class="btn-primary px-3.5 py-2 text-xs"
             title="Descargar archivo PDF directamente"
           >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
+            <ui-icon name="download" size="xs" />
             <span>{{ isExporting ? 'Generando PDF...' : 'Descargar PDF' }}</span>
           </button>
 
-          <!-- Admin Actions -->
+          <!-- Non-manager Suggestion Shortcut (Docente Guía / Aula, Representante, Estudiante) -->
+          <button
+            v-if="!canManage && activeList && activeList.allow_suggestions !== false"
+            @click="scrollToSuggestions"
+            type="button"
+            data-testid="supplies-suggest-scroll-btn"
+            class="btn-secondary px-3.5 py-2 text-xs"
+            title="Enviar una sugerencia u observación a Coordinación"
+          >
+            <ui-icon name="message" size="xs" />
+            <span>Enviar Sugerencia</span>
+          </button>
+
+          <!-- Coordinator & Admin Actions ONLY -->
           <template v-if="canManage">
             <!-- Toggle Allow Suggestions switch -->
             <button
               v-if="activeList"
               @click="toggleAllowSuggestions"
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer"
-              :class="activeList.allow_suggestions
+              data-testid="supplies-toggle-suggestions-btn"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
+              :class="activeList.allow_suggestions !== false
                 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-                : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-white/10 hover:bg-slate-200'"
-              :title="activeList.allow_suggestions ? 'Buzón abierto para representantes. Clic para cerrarlo.' : 'Buzón cerrado. Clic para abrirlo.'"
+                : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)] hover:bg-[var(--bg-surface-hover)]'"
+              :title="activeList.allow_suggestions !== false ? 'Buzón abierto para docentes y representantes. Clic para cerrarlo.' : 'Buzón cerrado. Clic para abrirlo.'"
             >
-              <span class="w-2 h-2 rounded-full" :class="activeList.allow_suggestions ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'"></span>
-              <span>{{ activeList.allow_suggestions ? 'Buzón Abierto' : 'Buzón Cerrado' }}</span>
+              <span class="w-2 h-2 rounded-full" :class="activeList.allow_suggestions !== false ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+              <span>{{ activeList.allow_suggestions !== false ? 'Buzón Abierto' : 'Buzón Cerrado' }}</span>
             </button>
 
             <!-- View Suggestions with pending badge -->
             <button
+              v-if="activeList"
               @click="openSuggestionsModal"
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-brand-gold border border-amber-500/30 hover:bg-amber-500/20 font-bold text-xs transition-all cursor-pointer relative"
-              title="Ver sugerencias enviadas por representantes"
+              data-testid="supplies-suggestions-manage-btn"
+              class="btn-secondary px-3 py-2 text-xs"
+              title="Revisar sugerencias enviadas por docentes y representantes"
             >
-              <span><ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Sugerencias</span>
+              <ui-icon name="info" size="xs" />
+              <span>Sugerencias</span>
               <span
                 v-if="pendingSuggestionsCount > 0"
-                class="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 font-mono text-[10px] font-black"
+                class="px-1.5 py-0.5 rounded-full bg-[var(--primary)] text-white font-mono text-[10px] font-bold leading-none"
               >
                 {{ pendingSuggestionsCount }}
               </span>
             </button>
 
             <button
+              v-if="activeList"
               @click="openEditModal"
               type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/15 font-semibold text-xs transition-all cursor-pointer"
+              data-testid="supplies-edit-btn"
+              class="btn-secondary px-3.5 py-2 text-xs"
             >
-              <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
+              <ui-icon name="edit" size="xs" />
               <span>Editar Lista</span>
             </button>
 
             <button
+              v-if="activeList"
               @click="openCloneModal"
               type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/15 font-semibold text-xs transition-all cursor-pointer"
+              data-testid="supplies-clone-btn"
+              class="btn-secondary px-3.5 py-2 text-xs"
               title="Duplicar para otro año escolar"
             >
-              <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
-              </svg>
+              <ui-icon name="copy" size="xs" />
               <span>Clonar Lista</span>
             </button>
 
             <button
               @click="openCreateModal"
               type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+              data-testid="supplies-create-btn"
+              class="btn-primary px-3.5 py-2 text-xs"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
+              <ui-icon name="plus" size="xs" />
               <span>Nueva Lista</span>
             </button>
           </template>
@@ -120,34 +135,35 @@
       <!-- Education Levels & Grade Switcher -->
       <div class="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <!-- Level Tabs -->
-        <div class="inline-flex p-1 rounded-2xl bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs font-semibold">
+        <div class="inline-flex p-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] text-xs font-medium">
           <button
             v-for="level in levels"
             :key="level.id"
+            type="button"
             @click="selectedLevel = level.id"
             :class="[
               selectedLevel === level.id
-                ? 'bg-white dark:bg-amber-500 text-slate-900 dark:text-slate-950 shadow-sm font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[var(--primary)] text-white shadow-xs font-semibold'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-surface-hover)]'
             ]"
-            class="px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+            class="px-3.5 py-2 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
           >
             <ui-icon :name="level.icon" size="xs" />
             <span>{{ level.label }}</span>
           </button>
         </div>
 
-        <!-- Shopping Checklist Mode Switch for Parents -->
-        <div class="flex items-center gap-3 bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 px-3.5 py-2 rounded-xl">
-          <label class="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-brand-gold cursor-pointer select-none">
+        <!-- Shopping Checklist Mode Switch -->
+        <div class="flex items-center gap-3 bg-[var(--bg-surface)] border border-[var(--border-color)] px-3.5 py-2 rounded-xl">
+          <label class="flex items-center gap-2 text-xs font-medium text-[var(--text-main)] cursor-pointer select-none">
             <input
               type="checkbox"
               v-model="checklistMode"
-              class="rounded border-amber-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer"
+              class="rounded border-[var(--border-color)] accent-[var(--primary)] w-4 h-4 cursor-pointer"
             />
             <span>Modo Checklist de Compras</span>
           </label>
-          <span v-if="checklistMode" class="text-[11px] font-mono font-bold text-amber-700 dark:text-amber-300">
+          <span v-if="checklistMode" class="text-[11px] font-mono font-semibold text-[var(--primary)] tabular-nums">
             ({{ boughtCount }}/{{ activeItems.length }})
           </span>
         </div>
@@ -158,19 +174,20 @@
         <button
           v-for="list in filteredLists"
           :key="list.id"
+          type="button"
           @click="activeListId = list.id"
           :class="[
             activeListId === list.id
-              ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20 border-amber-500'
-              : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-amber-400'
+              ? 'bg-[var(--primary)] text-white font-semibold border-transparent shadow-xs'
+              : 'bg-[var(--bg-surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--primary)]'
           ]"
           class="px-4 py-2 rounded-xl border text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-2"
         >
           <span>{{ list.grade_name }}</span>
           <span
             :class="[
-              activeListId === list.id ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400',
-              'text-[10px] font-mono px-1.5 py-0.5 rounded-md font-bold'
+              activeListId === list.id ? 'bg-white/20 text-white' : 'bg-[var(--bg-alt)] text-[var(--text-muted)]',
+              'text-[10px] font-mono px-1.5 py-0.5 rounded-md font-semibold tabular-nums'
             ]"
           >
             {{ list.items?.length || 0 }} útiles
@@ -178,40 +195,45 @@
         </button>
       </div>
 
-      <!-- Parent Shopping Progress Bar -->
-      <div v-if="checklistMode && activeItems.length > 0" class="mt-4 p-4 rounded-2xl bg-white dark:bg-white/5 border border-amber-500/30 shadow-sm">
-        <div class="flex items-center justify-between text-xs font-semibold mb-2">
-          <span class="text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <span><ui-icon name="supplies" size="xs" class="mr-1 align-text-bottom" /> Progreso de compra escolar</span>
-            <span class="font-bold text-amber-600 dark:text-amber-400">({{ boughtPercentage }}%)</span>
+      <!-- Shopping Progress Bar -->
+      <div v-if="checklistMode && activeItems.length > 0" class="mt-4 p-4 rounded-xl surface-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-medium mb-2">
+          <span class="text-[var(--text-heading)] flex items-center gap-2">
+            <ui-icon name="supplies" size="xs" class="text-[var(--primary)]" />
+            <span>Progreso de compra escolar</span>
+            <span class="font-semibold text-[var(--primary)] tabular-nums">({{ boughtPercentage }}%)</span>
           </span>
           <div class="flex items-center gap-1.5">
             <button
+              type="button"
               @click="checklistFilter = 'all'"
-              :class="checklistFilter === 'all' ? 'bg-slate-200 dark:bg-white/20 font-bold' : 'text-slate-400'"
-              class="px-2 py-0.5 rounded text-[11px]"
+              :class="checklistFilter === 'all' ? 'bg-[var(--primary-soft)] text-[var(--primary)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
+              class="px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors"
             >
               Todos ({{ activeItems.length }})
             </button>
             <button
+              type="button"
               @click="checklistFilter = 'pending'"
-              :class="checklistFilter === 'pending' ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-400'"
-              class="px-2 py-0.5 rounded text-[11px]"
+              :class="checklistFilter === 'pending' ? 'bg-[var(--primary-soft)] text-[var(--primary)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
+              class="px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors"
             >
               Pendientes ({{ activeItems.length - boughtCount }})
             </button>
             <button
+              type="button"
               @click="checklistFilter = 'bought'"
-              :class="checklistFilter === 'bought' ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400'"
-              class="px-2 py-0.5 rounded text-[11px]"
+              :class="checklistFilter === 'bought' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
+              class="px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors"
             >
               Comprados ({{ boughtCount }})
             </button>
           </div>
         </div>
-        <div class="w-full bg-slate-100 dark:bg-white/10 rounded-full h-2.5 overflow-hidden">
+        <div class="w-full bg-[var(--bg-alt)] rounded-full h-2 overflow-hidden">
           <div
-            class="bg-gradient-to-r from-amber-500 to-emerald-500 h-2.5 rounded-full transition-all duration-500"
+            class="h-2 rounded-full transition-all duration-500"
+            style="background-color: var(--primary);"
             :style="{ width: `${boughtPercentage}%` }"
           ></div>
         </div>
@@ -222,27 +244,29 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 mt-4">
       <!-- Loading State -->
       <div v-if="loading" class="py-20 text-center">
-        <div class="inline-block w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 font-mono">Cargando lista oficial...</p>
+        <div class="inline-block w-8 h-8 border-2 border-[var(--border-color)] border-t-[var(--primary)] rounded-full animate-spin"></div>
+        <p class="text-xs text-[var(--text-muted)] mt-2 font-mono">Cargando lista oficial...</p>
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="!activeList" class="py-16 text-center bg-white dark:bg-white/5 rounded-3xl border border-slate-200 dark:border-white/10 p-8">
-        <div class="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl text-slate-600 dark:text-slate-300">
+      <div v-else-if="!activeList" class="py-16 text-center surface-card p-8">
+        <div class="w-12 h-12 rounded-xl bg-[var(--bg-alt)] border border-[var(--border-color)] flex items-center justify-center mx-auto mb-3 text-[var(--text-muted)]">
           <ui-icon name="planning" size="sm" />
         </div>
-        <h3 class="text-base font-bold text-slate-800 dark:text-white">No hay lista registrada para este grado</h3>
-        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Selecciona otro grado en las pestañas superiores o agrega una lista nueva.</p>
+        <h3 class="text-base font-semibold text-[var(--text-heading)]">No hay lista registrada para este nivel</h3>
+        <p class="text-xs text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
+          {{ canManage ? 'Selecciona otro nivel o crea una nueva lista oficial de útiles escolares.' : 'Selecciona otro nivel en las pestañas superiores para consultar su lista oficial.' }}
+        </p>
       </div>
 
       <!-- ACTIVE LIST CARD (Visual Preview on Screen + Official Print on Paper) -->
       <div
         v-else
-        class="bg-white dark:bg-[#140e2b] print:bg-white print:text-black rounded-3xl border border-slate-200 dark:border-white/10 print:border-none shadow-sm print:shadow-none p-6 sm:p-10 transition-all"
+        class="surface-card print:bg-white print:text-black print:border-none print:shadow-none p-6 sm:p-10 transition-all"
         id="printable-supply-list"
       >
         <!-- INSTITUTIONAL MEMBRETE (Standard Venezuelan School Official Header) -->
-        <div class="border-b-2 border-slate-900/80 dark:border-white/20 print:border-slate-900 pb-5 mb-6 text-center">
+        <div class="border-b-2 border-[var(--border-hover)] print:border-slate-900 pb-5 mb-6 text-center">
           <div class="flex items-center justify-between gap-4 mb-3">
             <!-- Left: National Coat of Arms / MPPE -->
             <div class="w-16 h-18 sm:w-20 sm:h-20 flex items-center justify-center flex-shrink-0">
@@ -251,29 +275,29 @@
 
             <!-- Center: Institutional Names -->
             <div class="flex-1 text-center px-1">
-              <p class="text-[11px] sm:text-xs tracking-wide uppercase font-sans text-slate-700 dark:text-slate-300 print:text-slate-800 font-semibold">
+              <p class="text-[11px] sm:text-xs tracking-wide uppercase font-sans text-[var(--text-main)] print:text-slate-800 font-semibold">
                 República Bolivariana de Venezuela
               </p>
-              <p class="text-[10px] sm:text-[11px] tracking-wide uppercase font-sans text-slate-600 dark:text-slate-400 print:text-slate-700 font-medium">
+              <p class="text-[10px] sm:text-[11px] tracking-wide uppercase font-sans text-[var(--text-muted)] print:text-slate-700 font-medium">
                 Ministerio del Poder Popular para la Educación
               </p>
-              <h2 class="text-lg sm:text-2xl font-black font-display text-slate-950 dark:text-white print:text-black tracking-tight mt-1">
-                U. E. COLEGIO "SANTA LUISA"
+              <h2 class="text-lg sm:text-2xl font-bold font-display text-[var(--text-heading)] print:text-black tracking-tight mt-1 uppercase">
+                {{ institution.name || 'U. E. COLEGIO "SANTA LUISA"' }}
               </h2>
             </div>
 
-            <!-- Right: Official Santa Luisa School Logo -->
+            <!-- Right: Official School Logo -->
             <div class="w-16 h-18 sm:w-20 sm:h-20 flex items-center justify-center flex-shrink-0">
-              <img src="/logocolegio.png" alt="Santa Luisa" class="max-w-full max-h-full object-contain" />
+              <img :src="resolvePhotoUrl(institution.logo_url) || '/logocolegio.png'" :alt="institution.name || 'Colegio'" class="max-w-full max-h-full object-contain" />
             </div>
           </div>
 
           <!-- Document Title & Grade Header -->
-          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-white/10 print:border-slate-300">
-            <h3 class="text-base sm:text-lg font-black tracking-wider uppercase text-slate-900 dark:text-white print:text-black">
+          <div class="mt-2 pt-2 border-t border-[var(--border-color)] print:border-slate-300">
+            <h3 class="text-base sm:text-lg font-bold tracking-wider uppercase text-[var(--text-heading)] print:text-black">
               {{ activeList.title || `LISTA ESCOLAR ${activeList.academic_year_name} - ${activeList.grade_name.toUpperCase()}` }}
             </h3>
-            <p class="text-xs font-bold text-amber-600 dark:text-brand-gold print:text-slate-700 uppercase tracking-widest mt-0.5">
+            <p class="text-xs font-semibold text-[var(--primary)] print:text-slate-700 uppercase tracking-widest mt-0.5">
               {{ activeList.grade_name }} • AÑO ESCOLAR {{ activeList.academic_year_name }}
             </p>
           </div>
@@ -515,31 +539,31 @@
         </div>
       </div>
 
-      <!-- REPRESENTATIVE OBSERVER SUGGESTIONS BOX (Screen Only) -->
-      <div class="mt-8 print:hidden">
+      <!-- SUGGESTIONS BOX FOR TEACHERS & PARENTS (Screen Only) -->
+      <div id="suggestions-box" class="mt-8 print:hidden">
         <!-- If suggestions are allowed for this list -->
         <div
-          v-if="activeList?.allow_suggestions"
-          class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#140c2b] border border-amber-500/30 shadow-sm transition-all"
+          v-if="activeList && activeList.allow_suggestions !== false"
+          class="p-6 sm:p-8 surface-card transition-all"
         >
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/10 pb-4 mb-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-4 mb-5">
             <div>
-              <div class="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-brand-gold uppercase tracking-wider mb-1">
-                <span><ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Buzón de Observaciones</span>
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] uppercase tracking-wider mb-1">
+                <span><ui-icon name="info" size="xs" class="mr-1 align-text-bottom" /> Buzón de Sugerencias</span>
                 <span>•</span>
-                <span>Canal Institucional de Representantes</span>
+                <span>Canal Directo hacia Coordinación</span>
               </div>
-              <h3 class="text-lg font-black font-display text-slate-900 dark:text-white tracking-tight">
+              <h3 class="text-lg font-bold font-display text-[var(--text-heading)] tracking-tight">
                 ¿Deseas proponer alguna sugerencia sobre esta lista?
               </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
-                Los textos y útiles se rigen por directrices pedagógicas del MPPE y la Dirección. Si tienes dudas sobre disponibilidad de libros o sugerencias de materiales alternativos, compártela aquí con la Coordinación.
+              <p class="text-xs text-[var(--text-muted)] mt-1 max-w-xl">
+                La elaboración y edición oficial de las listas de útiles corresponde a la Coordinación. Los docentes guía y representantes pueden enviar sugerencias para su revisión en consejo.
               </p>
             </div>
             
             <div class="flex-shrink-0">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold border border-emerald-500/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 <span>Recepción Abierta</span>
               </span>
             </div>
@@ -548,13 +572,13 @@
           <!-- Success Alert when sent -->
           <div
             v-if="suggestionSentSuccess"
-            class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between gap-3 mb-4"
+            class="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between gap-3 mb-4"
           >
             <div class="flex items-center gap-2">
-              <span class="text-base">✓</span>
-              <span><strong>¡Sugerencia registrada con éxito!</strong> La Coordinación revisará tu aporte para tomar decisiones informadas.</span>
+              <ui-icon name="check" size="xs" />
+              <span><strong>¡Sugerencia registrada con éxito!</strong> La Coordinación revisará tu aporte para su consideración.</span>
             </div>
-            <button @click="suggestionSentSuccess = false" class="text-xs font-bold hover:underline cursor-pointer">
+            <button type="button" @click="suggestionSentSuccess = false" class="text-xs font-semibold hover:underline cursor-pointer">
               Enviar otra
             </button>
           </div>
@@ -563,24 +587,24 @@
           <form v-else @submit.prevent="submitSuggestion" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">
                   Artículo o Texto en Cuestión (Opcional)
                 </label>
                 <input
                   v-model="suggestionForm.suggested_item_name"
                   type="text"
                   placeholder="ej. Libro de Física 3er Año o Libreta Cuadriculada"
-                  class="w-full px-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                  class="input-field text-xs"
                 />
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">
                   Categoría del Útil
                 </label>
                 <select
                   v-model="suggestionForm.suggested_category"
-                  class="w-full px-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white cursor-pointer"
+                  class="input-field text-xs cursor-pointer"
                 >
                   <option value="textbook">Texto Sugerido / Libro</option>
                   <option value="notebook">Libreta / Cuaderno</option>
@@ -592,29 +616,31 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">
                 Detalle de tu Sugerencia u Observación *
               </label>
               <textarea
+                ref="suggestionTextareaRef"
                 v-model="suggestionForm.suggestion_text"
                 required
                 rows="3"
-                placeholder="Indícanos si se encuentra agotado en librerías, si sugieres una edición alternativa o cualquier consulta para los docentes..."
-                class="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 resize-none"
+                placeholder="Indica si un material requiere ajuste, alternativa de edición o recomendación pedagógica para la Coordinación..."
+                class="input-field text-xs resize-none"
               ></textarea>
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <span class="text-[11px] text-slate-500 dark:text-slate-400">
-                Se enviará identificado como <strong class="text-slate-800 dark:text-slate-200">{{ currentUserName }}</strong> ({{ currentUserRoleLabel }}).
+              <span class="text-[11px] text-[var(--text-muted)]">
+                Se enviará identificado como <strong class="text-[var(--text-heading)]">{{ currentUserName }}</strong> ({{ currentUserRoleLabel }}).
               </span>
 
               <button
                 type="submit"
+                data-testid="supplies-submit-suggestion-btn"
                 :disabled="sendingSuggestion || !suggestionForm.suggestion_text.trim()"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                class="btn-primary px-5 py-2.5 text-xs"
               >
-                <span v-if="sendingSuggestion" class="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>
+                <span v-if="sendingSuggestion" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>Enviar Sugerencia a Coordinación</span>
               </button>
             </div>
@@ -623,49 +649,51 @@
 
         <!-- If suggestions are disabled for this list -->
         <div
-          v-else
-          class="p-5 rounded-2xl bg-slate-100/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center"
+          v-else-if="activeList"
+          class="p-5 surface-card text-center"
         >
-          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-            <span><ui-icon name="lock" size="sm" /></span>
-            <span>El buzón de sugerencias para esta lista de grado se encuentra cerrado por la Dirección. La lista es definitiva.</span>
+          <p class="text-xs font-medium text-[var(--text-muted)] flex items-center justify-center gap-2">
+            <ui-icon name="lock" size="sm" />
+            <span>El buzón de sugerencias para esta lista de grado se encuentra cerrado por la Coordinación. La lista es definitiva.</span>
           </p>
         </div>
       </div>
     </div>
 
-    <!-- MODAL: EDIT / CREATE SUPPLY LIST -->
+    <!-- MODAL: EDIT / CREATE SUPPLY LIST (Coordinator / Admin ONLY) -->
     <Teleport to="body">
       <div
-        v-if="isEditModalOpen"
-        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto"
+        v-if="isEditModalOpen && canManage"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs overflow-y-auto"
         @click.self="closeEditModal"
       >
-        <div class="bg-white dark:bg-[#150d30] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl p-6">
-          <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 pb-4 mb-4">
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+        <div class="modal-panel rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl p-6">
+          <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-4 mb-4">
+            <h3 class="text-lg font-bold text-[var(--text-heading)]">
               {{ modalForm.id ? 'Editar Lista de Útiles' : 'Crear Nueva Lista de Útiles' }}
             </h3>
-            <button @click="closeEditModal" class="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg">✕</button>
+            <button type="button" @click="closeEditModal" class="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] rounded-lg cursor-pointer">
+              <ui-icon name="x" size="sm" />
+            </button>
           </div>
 
           <form @submit.prevent="saveSupplyList" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nombre del Grado</label>
+                <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Nombre del Grado</label>
                 <input
                   v-model="modalForm.grade_name"
                   type="text"
                   required
                   placeholder="ej. Tercer Año"
-                  class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                  class="input-field text-xs"
                 />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nivel Educativo</label>
+                <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Nivel Educativo</label>
                 <select
                   v-model="modalForm.education_level"
-                  class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                  class="input-field text-xs"
                 >
                   <option value="preescolar">Educación Inicial (Preescolar)</option>
                   <option value="primaria">Educación Primaria (1º a 6º)</option>
@@ -675,47 +703,47 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Título de la Lista</label>
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Título de la Lista</label>
               <input
                 v-model="modalForm.title"
                 type="text"
                 required
                 placeholder="ej. LISTA ESCOLAR 2026-2027 - TERCER AÑO"
-                class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                class="input-field text-xs"
               />
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nota Institucional</label>
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Nota Institucional</label>
               <textarea
                 v-model="modalForm.general_notes"
                 rows="2"
-                class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                class="input-field text-xs"
                 placeholder="ej. TODOS LOS ÚTILES DEBEN ESTAR DEBIDAMENTE FORRADOS E IDENTIFICADOS"
               ></textarea>
             </div>
 
             <!-- Allow Suggestions toggle in modalForm -->
-            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+            <div class="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-alt)] border border-[var(--border-color)]">
               <div>
-                <p class="text-xs font-bold text-slate-900 dark:text-white">Buzón de Sugerencias para Representantes</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Permite que los padres envíen observaciones sobre textos o materiales de este grado</p>
+                <p class="text-xs font-semibold text-[var(--text-heading)]">Buzón de Sugerencias (Docentes y Representantes)</p>
+                <p class="text-[11px] text-[var(--text-muted)]">Permite recibir observaciones para revisión en consejo con Coordinación</p>
               </div>
               <input
                 type="checkbox"
                 v-model="modalForm.allow_suggestions"
-                class="w-4 h-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500 cursor-pointer"
+                class="w-4 h-4 rounded accent-[var(--primary)] cursor-pointer"
               />
             </div>
 
             <!-- Items Editor Table -->
-            <div class="border-t border-slate-200 dark:border-white/10 pt-3">
+            <div class="border-t border-[var(--border-color)] pt-3">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-slate-900 dark:text-white">Artículos de la Lista ({{ modalForm.items.length }})</span>
+                <span class="text-xs font-semibold text-[var(--text-heading)]">Artículos de la Lista ({{ modalForm.items.length }})</span>
                 <button
                   @click="addEmptyItem"
                   type="button"
-                  class="px-2.5 py-1 text-xs rounded-lg bg-amber-500/10 text-amber-600 dark:text-brand-gold font-bold hover:bg-amber-500/20"
+                  class="px-2.5 py-1 text-xs rounded-lg bg-[var(--primary-soft)] text-[var(--primary)] font-semibold hover:opacity-90 cursor-pointer"
                 >
                   + Agregar Artículo
                 </button>
@@ -725,9 +753,9 @@
                 <div
                   v-for="(it, idx) in modalForm.items"
                   :key="idx"
-                  class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs"
+                  class="flex items-center gap-2 p-2 rounded-xl bg-[var(--bg-alt)] border border-[var(--border-color)] text-xs"
                 >
-                  <select v-model="it.category" class="px-2 py-1 rounded bg-white dark:bg-slate-900 border text-[11px] w-28">
+                  <select v-model="it.category" class="px-2 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-[var(--text-main)] text-[11px] w-28">
                     <option value="textbook">Texto Sugerido</option>
                     <option value="notebook">Libreta / Cuaderno</option>
                     <option value="stationery">Útil / Papelería</option>
@@ -739,7 +767,7 @@
                     v-model="it.quantity"
                     type="text"
                     placeholder="Cant."
-                    class="w-16 px-2 py-1 rounded bg-white dark:bg-slate-900 border text-[11px]"
+                    class="w-16 px-2 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-[var(--text-main)] text-[11px]"
                   />
 
                   <input
@@ -747,41 +775,41 @@
                     type="text"
                     placeholder="Nombre del útil o libro"
                     required
-                    class="flex-1 px-2 py-1 rounded bg-white dark:bg-slate-900 border text-[11px]"
+                    class="flex-1 px-2 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-[var(--text-main)] text-[11px]"
                   />
 
                   <input
                     v-model="it.specification"
                     type="text"
                     placeholder="Editorial / Detalle"
-                    class="w-32 px-2 py-1 rounded bg-white dark:bg-slate-900 border text-[11px]"
+                    class="w-32 px-2 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-[var(--text-main)] text-[11px]"
                   />
 
                   <button
                     @click="removeItem(idx)"
                     type="button"
-                    class="p-1 text-rose-500 hover:bg-rose-50 rounded"
+                    class="p-1 text-rose-500 hover:bg-rose-500/10 rounded cursor-pointer"
                     title="Eliminar"
                   >
-                    ✕
+                    <ui-icon name="x" size="xs" />
                   </button>
                 </div>
               </div>
             </div>
 
             <!-- Footer Buttons -->
-            <div class="flex items-center justify-end gap-2 pt-4 border-t border-slate-200 dark:border-white/10">
+            <div class="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border-color)]">
               <button
                 @click="closeEditModal"
                 type="button"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"
+                class="btn-secondary px-4 py-2 text-xs"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 :disabled="saving"
-                class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-sm"
+                class="btn-primary px-5 py-2 text-xs"
               >
                 {{ saving ? 'Guardando...' : 'Guardar Lista' }}
               </button>
@@ -794,23 +822,23 @@
     <!-- MODAL: CLONE SUPPLY LIST -->
     <Teleport to="body">
       <div
-        v-if="isCloneModalOpen"
-        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs"
+        v-if="isCloneModalOpen && canManage"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs"
         @click.self="isCloneModalOpen = false"
       >
-        <div class="bg-white dark:bg-[#150d30] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-md p-6 shadow-2xl">
-          <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">Clonar Lista de Útiles</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            Duplica todos los artículos de <span class="font-bold text-amber-600">{{ activeList?.grade_name }}</span> para un nuevo año escolar en un solo clic.
+        <div class="modal-panel rounded-2xl w-full max-w-md p-6 shadow-2xl">
+          <h3 class="text-base font-bold text-[var(--text-heading)] mb-2">Clonar Lista de Útiles</h3>
+          <p class="text-xs text-[var(--text-muted)] mb-4">
+            Duplica todos los artículos de <span class="font-semibold text-[var(--primary)]">{{ activeList?.grade_name }}</span> para un nuevo año escolar en un solo clic.
           </p>
 
           <div class="space-y-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Año Escolar Destino</label>
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Año Escolar Destino</label>
               <input
                 v-model="cloneTargetYear"
                 type="text"
-                class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white font-mono"
+                class="input-field text-xs font-mono"
                 placeholder="ej. 2027-2028"
               />
             </div>
@@ -820,14 +848,14 @@
             <button
               @click="isCloneModalOpen = false"
               type="button"
-              class="px-3 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-xl"
+              class="btn-secondary px-3.5 py-2 text-xs"
             >
               Cancelar
             </button>
             <button
               @click="executeClone"
               :disabled="cloning"
-              class="px-4 py-2 text-xs font-bold bg-amber-500 text-slate-950 rounded-xl hover:bg-amber-400 shadow-sm"
+              class="btn-primary px-4 py-2 text-xs"
             >
               {{ cloning ? 'Clonando...' : 'Confirmar Clonación' }}
             </button>
@@ -836,30 +864,32 @@
       </div>
     </Teleport>
 
-    <!-- MODAL: ADMIN SUGGESTIONS REVIEW & 1-CLICK INCORPORATION -->
+    <!-- MODAL: COORDINATOR SUGGESTIONS REVIEW & 1-CLICK INCORPORATION -->
     <Teleport to="body">
       <div
-        v-if="isSuggestionsModalOpen"
-        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto"
+        v-if="isSuggestionsModalOpen && canManage"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs overflow-y-auto"
         @click.self="isSuggestionsModalOpen = false"
       >
-        <div class="bg-white dark:bg-[#150d30] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl p-6">
-          <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 pb-4 mb-4">
+        <div class="modal-panel rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl p-6">
+          <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-4 mb-4">
             <div>
-              <div class="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-brand-gold uppercase tracking-wider">
+              <div class="flex items-center gap-2 text-xs font-semibold text-[var(--primary)] uppercase tracking-wider">
                 <span>Gestión de Sugerencias</span>
                 <span>•</span>
                 <span>{{ activeList?.grade_name }}</span>
               </div>
-              <h3 class="text-lg font-black font-display text-slate-900 dark:text-white">
+              <h3 class="text-lg font-bold font-display text-[var(--text-heading)]">
                 Sugerencias y Observaciones Recibidas
               </h3>
             </div>
-            <button @click="isSuggestionsModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg cursor-pointer">✕</button>
+            <button type="button" @click="isSuggestionsModalOpen = false" class="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] rounded-lg cursor-pointer">
+              <ui-icon name="x" size="sm" />
+            </button>
           </div>
 
           <!-- Filter tabs -->
-          <div class="flex items-center gap-2 mb-4 border-b border-slate-200/60 dark:border-white/10 pb-3">
+          <div class="flex items-center gap-2 mb-4 border-b border-[var(--border-color)] pb-3">
             <button
               v-for="st in [
                 { id: 'all', label: 'Todas' },
@@ -868,9 +898,10 @@
                 { id: 'discarded', label: 'Descartadas' }
               ]"
               :key="st.id"
+              type="button"
               @click="suggestionsFilter = st.id"
-              :class="suggestionsFilter === st.id ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'"
-              class="px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer"
+              :class="suggestionsFilter === st.id ? 'bg-[var(--primary)] text-white font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
+              class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer"
             >
               {{ st.label }}
             </button>
@@ -979,10 +1010,15 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useToast } from '~/composables/useToast'
+import { useApi } from '~/composables/useApi'
+import { useInstitution } from '~/composables/useInstitution'
+import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
 const authStore = useAuthStore()
 const toast = useToast()
-const config = useRuntimeConfig()
+const api = useApi()
+const { institution } = useInstitution()
+const suggestionTextareaRef = ref(null)
 
 // State
 const loading = ref(true)
@@ -1034,10 +1070,21 @@ const levels = [
   { id: 'media_general', label: 'Media General', icon: 'students' }
 ]
 
+// Strictly Coordinator and Superusuario (Admin) can create, edit, clone or manage supply lists.
+// Homeroom / classroom teachers can ONLY view, print, download PDF, and submit suggestions.
 const canManage = computed(() => {
   const role = String(authStore.userRole || authStore.user?.role || '').toLowerCase().trim()
-  return ['admin', 'coordinator', 'control_estudio', 'teacher', 'director'].includes(role)
+  return ['admin', 'coordinator'].includes(role)
 })
+
+const scrollToSuggestions = () => {
+  if (!import.meta.client) return
+  const box = document.getElementById('suggestions-box')
+  if (box) {
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setTimeout(() => suggestionTextareaRef.value?.focus(), 350)
+  }
+}
 
 const pendingSuggestionsCount = computed(() => {
   return activeList.value?.suggestions_meta?.pending || 0
@@ -1068,17 +1115,28 @@ const currentUserRoleLabel = computed(() => {
   return roles[currentUserRole.value] || 'Representante'
 })
 
-// Fetch all supply lists from backend
+// Fetch all supply lists from backend (authenticated via useApi)
 const fetchSupplyLists = async () => {
   loading.value = true
   try {
-    const data = await $fetch(`${config.public.apiBase}/supply-lists`)
-    lists.value = Array.isArray(data) ? data : (data.data || [])
+    const data = await api.get('supply-lists', {}, { bypassCache: true })
+    lists.value = Array.isArray(data) ? data : (data?.data || [])
 
-    // Set default active list to 3er Año if available
+    // Ensure active level & active list match available records cleanly
     if (lists.value.length > 0) {
-      const thirdYear = lists.value.find(l => l.grade_level === 'secundaria_3')
-      activeListId.value = thirdYear ? thirdYear.id : lists.value[0].id
+      const inCurrent = lists.value.filter(l => l.education_level === selectedLevel.value)
+      if (inCurrent.length > 0) {
+        const currentStillExists = inCurrent.find(l => l.id === activeListId.value)
+        if (!currentStillExists) {
+          const thirdYear = inCurrent.find(l => l.grade_level === 'secundaria_3')
+          activeListId.value = thirdYear ? thirdYear.id : inCurrent[0].id
+        }
+      } else {
+        selectedLevel.value = lists.value[0].education_level || 'media_general'
+        activeListId.value = lists.value[0].id
+      }
+    } else {
+      activeListId.value = null
     }
   } catch (err) {
     console.error('Error fetching supply lists:', err)
@@ -1256,26 +1314,17 @@ const removeItem = (index) => {
 }
 
 const saveSupplyList = async () => {
+  if (!canManage.value) return
   saving.value = true
   try {
     const isEdit = Boolean(modalForm.value.id)
-    const url = isEdit
-      ? `${config.public.apiBase}/supply-lists/${modalForm.value.id}`
-      : `${config.public.apiBase}/supply-lists`
-
-    const method = isEdit ? 'PATCH' : 'POST'
-
-    const saved = await $fetch(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${authStore.token}`
-      },
-      body: modalForm.value
-    })
+    const saved = isEdit
+      ? await api.patch(`supply-lists/${modalForm.value.id}`, modalForm.value)
+      : await api.post('supply-lists', modalForm.value)
 
     toast.success(isEdit ? 'Lista actualizada con éxito' : 'Lista creada con éxito')
     await fetchSupplyLists()
-    activeListId.value = saved.id
+    if (saved?.id) activeListId.value = saved.id
     closeEditModal()
   } catch (err) {
     toast.error('Error al guardar lista', err.data?.message || err.message)
@@ -1285,27 +1334,22 @@ const saveSupplyList = async () => {
 }
 
 const openCloneModal = () => {
+  if (!canManage.value) return
   isCloneModalOpen.value = true
 }
 
 const executeClone = async () => {
-  if (!activeList.value) return
+  if (!activeList.value || !canManage.value) return
   cloning.value = true
   try {
-    const cloned = await $fetch(`${config.public.apiBase}/supply-lists`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${authStore.token}`
-      },
-      body: {
-        action: 'clone',
-        source_list_id: activeList.value.id,
-        target_academic_year: cloneTargetYear.value
-      }
+    const cloned = await api.post('supply-lists', {
+      action: 'clone',
+      source_list_id: activeList.value.id,
+      target_academic_year: cloneTargetYear.value
     })
     toast.success(`Lista clonada exitosamente para el año ${cloneTargetYear.value}`)
     await fetchSupplyLists()
-    activeListId.value = cloned.id
+    if (cloned?.id) activeListId.value = cloned.id
     isCloneModalOpen.value = false
   } catch (err) {
     toast.error('Error al clonar lista', err.data?.message || err.message)
@@ -1314,20 +1358,14 @@ const executeClone = async () => {
   }
 }
 
-// Admin Toggle: Allow Suggestions
+// Coordinator/Admin Toggle: Allow Suggestions
 const toggleAllowSuggestions = async () => {
-  if (!activeList.value) return
+  if (!activeList.value || !canManage.value) return
   const currentVal = activeList.value.allow_suggestions !== false
   const newVal = !currentVal
   try {
-    await $fetch(`${config.public.apiBase}/supply-lists/${activeList.value.id}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${authStore.token}`
-      },
-      body: {
-        allow_suggestions: newVal
-      }
+    await api.patch(`supply-lists/${activeList.value.id}`, {
+      allow_suggestions: newVal
     })
     activeList.value.allow_suggestions = newVal
     toast.success(newVal ? 'Buzón de sugerencias abierto para esta lista' : 'Buzón de sugerencias cerrado para esta lista')
@@ -1339,6 +1377,7 @@ const toggleAllowSuggestions = async () => {
 
 // Open Suggestions Management Modal
 const openSuggestionsModal = async () => {
+  if (!canManage.value) return
   isSuggestionsModalOpen.value = true
   await fetchSuggestions()
 }
@@ -1347,12 +1386,8 @@ const fetchSuggestions = async () => {
   if (!activeList.value) return
   loadingSuggestions.value = true
   try {
-    const data = await $fetch(`${config.public.apiBase}/supply-suggestions`, {
-      params: {
-        list_id: activeList.value.id
-      }
-    })
-    suggestionsList.value = Array.isArray(data) ? data : (data.data || [])
+    const data = await api.get('supply-suggestions', { list_id: activeList.value.id }, { bypassCache: true })
+    suggestionsList.value = Array.isArray(data) ? data : (data?.data || [])
   } catch (err) {
     console.error('Error fetching suggestions:', err)
   } finally {
@@ -1365,24 +1400,20 @@ const filteredSuggestions = computed(() => {
   return suggestionsList.value.filter(s => s.status === suggestionsFilter.value)
 })
 
-// Submit Suggestion as Parent
+// Submit Suggestion as Teacher / Parent / Student
 const submitSuggestion = async () => {
   if (!activeList.value || !suggestionForm.value.suggestion_text.trim()) return
   sendingSuggestion.value = true
   try {
-    await $fetch(`${config.public.apiBase}/supply-suggestions`, {
-      method: 'POST',
-      headers: authStore?.token ? { Authorization: `Bearer ${authStore.token}` } : {},
-      body: {
-        list_id: activeList.value.id,
-        suggested_item_name: suggestionForm.value.suggested_item_name,
-        suggested_category: suggestionForm.value.suggested_category,
-        suggestion_text: suggestionForm.value.suggestion_text,
-        user_name: currentUserName.value,
-        user_email: authStore?.user?.email || null,
-        user_role: currentUserRole.value,
-        user_id: authStore?.user?.id || null
-      }
+    await api.post('supply-suggestions', {
+      list_id: activeList.value.id,
+      suggested_item_name: suggestionForm.value.suggested_item_name,
+      suggested_category: suggestionForm.value.suggested_category,
+      suggestion_text: suggestionForm.value.suggestion_text,
+      user_name: currentUserName.value,
+      user_email: authStore?.user?.email || null,
+      user_role: currentUserRole.value,
+      user_id: authStore?.user?.id || null
     })
     suggestionSentSuccess.value = true
     suggestionForm.value = {
@@ -1404,16 +1435,11 @@ const submitSuggestion = async () => {
 
 // 1-Click Incorporation into Official Supply List
 const incorporateSuggestion = async (sug) => {
+  if (!canManage.value) return
   incorporatingId.value = sug.id
   try {
-    await $fetch(`${config.public.apiBase}/supply-suggestions/${sug.id}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${authStore.token}`
-      },
-      body: {
-        action: 'incorporate'
-      }
+    await api.patch(`supply-suggestions/${sug.id}`, {
+      action: 'incorporate'
     })
     toast.success('¡Artículo incorporado exitosamente a la lista oficial!')
     await fetchSupplyLists()
@@ -1428,15 +1454,10 @@ const incorporateSuggestion = async (sug) => {
 
 // Update Status
 const updateSuggestionStatus = async (sugId, newStatus) => {
+  if (!canManage.value) return
   try {
-    await $fetch(`${config.public.apiBase}/supply-suggestions/${sugId}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${authStore.token}`
-      },
-      body: {
-        status: newStatus
-      }
+    await api.patch(`supply-suggestions/${sugId}`, {
+      status: newStatus
     })
     toast.success(`Estado actualizado a ${newStatus}`)
     await fetchSuggestions()

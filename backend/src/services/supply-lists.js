@@ -284,10 +284,10 @@ module.exports = function (app) {
       all: [authenticateHook, assertTeacherSupplyAccess],
       find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
       get: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
-      create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      update: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      remove: [restrictToRoles('admin', 'coordinator', 'control_estudio')]
+      create: [restrictToRoles('admin', 'coordinator')],
+      update: [restrictToRoles('admin', 'coordinator')],
+      patch: [restrictToRoles('admin', 'coordinator')],
+      remove: [restrictToRoles('admin', 'coordinator')]
     }
   })
 }

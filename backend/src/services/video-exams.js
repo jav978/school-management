@@ -228,6 +228,20 @@ class VideoExamSubmissionsService {
   }
 }
 
+async function assertVideoExamsEnabled(context) {
+  if (!context.params?.provider) return context
+  const db = context.app.get('knexClient')
+  const inst = await db('school.institutions').where({ id: 1, is_deleted: false }).first()
+  let settings = inst?.settings || {}
+  if (typeof settings === 'string') {
+    try { settings = JSON.parse(settings) } catch (_) { settings = {} }
+  }
+  if (settings.video_exams_enabled !== true) {
+    throw new Forbidden('El módulo de Videoexámenes está deshabilitado en la configuración del CRM.')
+  }
+  return context
+}
+
 module.exports = function (app) {
   const db = app.get('knexClient')
   app.use('video-exams', new VideoExamsService(db))
@@ -235,7 +249,7 @@ module.exports = function (app) {
 
   app.service('video-exams').hooks({
     before: {
-      all: [authenticateHook],
+      all: [authenticateHook, assertVideoExamsEnabled],
       find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
       create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
       patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
@@ -245,7 +259,7 @@ module.exports = function (app) {
 
   app.service('video-exam-submissions').hooks({
     before: {
-      all: [authenticateHook],
+      all: [authenticateHook, assertVideoExamsEnabled],
       find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
       create: [restrictToRoles('admin', 'coordinator', 'teacher', 'student')],
       patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')]

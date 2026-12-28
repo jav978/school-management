@@ -20,6 +20,7 @@ export interface InstitutionSettings {
   hero_description?: string
   hero_highlights?: HeroHighlight[]
   footer_text?: string
+  video_exams_enabled?: boolean
   favicon_url?: string | null
   [key: string]: any
 }
@@ -57,6 +58,7 @@ export interface InstitutionData {
   hero_description: string
   hero_highlights: HeroHighlight[]
   footer_text: string
+  video_exams_enabled?: boolean
   signatures?: any[]
   settings?: InstitutionSettings
 }
@@ -117,6 +119,7 @@ export const useInstitution = () => {
       { icon: 'reports', title: 'Reportes PDF + QR', description: 'Indicadores en vivo, alertas tempranas y documentos verificables.' }
     ],
     footer_text: '© 2026 U.E. Colegio "Santa Luisa" — Caracas, Venezuela',
+    video_exams_enabled: false,
     signatures: [],
     website: null,
     email: 'contacto@santaluisa.edu.ve',
@@ -155,7 +158,12 @@ export const useInstitution = () => {
       hero_highlights: Array.isArray(res.hero_highlights) && res.hero_highlights.length === 3
         ? res.hero_highlights
         : institution.value.hero_highlights,
-      footer_text: res.footer_text || st.footer_text || `© ${new Date().getFullYear()} ${res.name || institution.value.name} — ${res.city_label || st.city_label || institution.value.city_label}`
+      footer_text: res.footer_text || st.footer_text || `© ${new Date().getFullYear()} ${res.name || institution.value.name} — ${res.city_label || st.city_label || institution.value.city_label}`,
+      video_exams_enabled: Boolean(res.video_exams_enabled === true || st.video_exams_enabled === true),
+      settings: {
+        ...st,
+        video_exams_enabled: Boolean(res.video_exams_enabled === true || st.video_exams_enabled === true)
+      }
     }
     applyInstitutionThemeToDom(institution.value)
   }
@@ -194,8 +202,11 @@ export const useInstitution = () => {
     }
   }
 
+  const videoExamsEnabled = computed(() => Boolean(institution.value?.video_exams_enabled === true || institution.value?.settings?.video_exams_enabled === true))
+
   return {
     institution,
+    videoExamsEnabled,
     loading,
     fetchInstitution,
     updateInstitution,

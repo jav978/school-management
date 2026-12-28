@@ -84,7 +84,7 @@ defineEmits(['close'])
 
 const authStore = useAuthStore()
 const { t } = useLanguage()
-const { institution, fetchInstitution } = useInstitution()
+const { institution, videoExamsEnabled, fetchInstitution } = useInstitution()
 
 onMounted(() => {
   fetchInstitution()
@@ -242,6 +242,7 @@ const visibleSections = computed(() => {
     .map(sec => ({
       ...sec,
       items: sec.items.filter(item => {
+        if (item.path === '/video-exams' && !videoExamsEnabled.value) return false
         if (role === 'admin') return true
         if (!item.roles.includes(role)) return false
         if (role === 'teacher') return teacherCanSeeItem(item)

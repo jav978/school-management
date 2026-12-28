@@ -314,7 +314,7 @@
               </span>
               <ui-icon name="chevronRight" size="xs" />
             </NuxtLink>
-            <NuxtLink to="/video-exams" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
+            <NuxtLink v-if="videoExamsEnabled" to="/video-exams" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-sm text-slate-700 dark:text-slate-200">
               <span class="inline-flex items-center gap-2.5">
                 <ui-icon name="video" size="sm" />
                 <span>Videoexámenes</span>
@@ -858,9 +858,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
+import { useInstitution } from '~/composables/useInstitution'
 
 const authStore = useAuthStore()
 const api = useApi()
+const { videoExamsEnabled } = useInstitution()
 
 const stats = ref<any>(null)
 const loading = ref(true)

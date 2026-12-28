@@ -1,4 +1,5 @@
 import { useAuthStore } from '~/stores/auth'
+import { useInstitution } from '~/composables/useInstitution'
 
 export default defineNuxtRouteMiddleware(async (to) => {
   const authStore = useAuthStore()
@@ -76,7 +77,16 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo(safeRedirect)
   }
 
-  // 4. Synchronized RBAC Matrix (matches Sidebar.vue & backend service hooks)
+  // 4. Feature Flag Gate: Optional Videoexámenes CRM module (disabled by default for ALL roles)
+  if (to.path.startsWith('/video-exams')) {
+    const { fetchInstitution, videoExamsEnabled } = useInstitution()
+    await fetchInstitution()
+    if (!videoExamsEnabled.value) {
+      return navigateTo('/dashboard')
+    }
+  }
+
+  // 5. Synchronized RBAC Matrix (matches Sidebar.vue & backend service hooks)
   const userRole = authStore.userRole || 'student'
   if (userRole === 'admin') return
 

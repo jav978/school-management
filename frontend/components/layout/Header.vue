@@ -29,7 +29,10 @@
             v-model="searchQuery"
             @focus="onDesktopSearchFocus"
             @keydown="handleSearchKeydown"
-            type="text"
+            type="search"
+            name="global_omnisearch"
+            autocomplete="off"
+            spellcheck="false"
             role="combobox"
             aria-autocomplete="list"
             :aria-expanded="isDesktopSearchFocused"
@@ -37,7 +40,7 @@
             :aria-activedescendant="activeResultId"
             data-testid="header-omnisearch-input"
             :placeholder="t('searchPlaceholder', 'Buscar estudiante, apellido, grado, cédula, materia...')"
-            class="w-full pl-9 pr-20 py-2 text-sm bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)] text-slate-900 dark:text-slate-100 placeholder-slate-400 transition-colors"
+            class="w-full pl-9 pr-20 py-2 text-sm bg-[var(--bg-input)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)] text-[var(--text-main)] placeholder-[var(--text-muted)] transition-colors"
           />
           <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
             <button
@@ -500,10 +503,13 @@
         <input
           id="header-mobile-omnisearch"
           v-model="searchQuery"
-          type="text"
+          type="search"
+          name="mobile_global_omnisearch"
+          autocomplete="off"
+          spellcheck="false"
           data-testid="header-mobile-omnisearch-input"
           :placeholder="t('searchPlaceholder', 'Buscar estudiantes, materias, cédulas...')"
-          class="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+          class="w-full pl-9 pr-10 py-2.5 text-sm bg-[var(--bg-input)] border border-[var(--border-color)] rounded-lg text-[var(--text-main)] placeholder-[var(--text-muted)]"
         />
         <button type="button" aria-label="Cerrar búsqueda" @click="isSearchMobileOpen = false" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 cursor-pointer">
           <ui-icon name="x" size="sm" />

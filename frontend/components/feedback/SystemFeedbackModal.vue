@@ -6,7 +6,7 @@
       @click.self="closeFeedback"
     >
       <div
-        class="bg-white dark:bg-[#140c2b] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl transition-all animate-scale-in"
+        class="modal-panel rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl transition-all animate-scale-in"
       >
         <!-- Top Institutional Accent Bar -->
         <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-emerald-500 to-amber-600"></div>
@@ -26,7 +26,7 @@
             <button
               @click="resetAndClose"
               type="button"
-              class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-xs font-bold shadow-md hover:bg-slate-800 dark:hover:bg-slate-100 transition-all cursor-pointer"
+              class="btn-primary px-5 py-2.5 text-xs"
             >
               Cerrar
             </button>

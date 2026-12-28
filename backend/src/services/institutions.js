@@ -47,6 +47,7 @@ function _enrichInstitution(inst) {
         { icon: 'reports', title: 'Reportes PDF + QR', description: 'Indicadores en vivo, alertas tempranas y documentos verificables.' }
       ]
   const footerText = settings.footer_text || `© ${new Date().getFullYear()} ${inst.name || 'Institución Educativa'} — ${cityLabel}`
+  const videoExamsEnabled = Boolean(settings.video_exams_enabled === true)
   const signatures = settings.signatures || [
     { role: 'Directora', name: inst.principal_name || 'Dirección General', title: 'Directora General', id_card: '', signature_url: null },
     { role: 'Control de Estudios', name: 'Coordinación de Control de Estudios', title: 'Control de Estudios', id_card: '', signature_url: null },
@@ -77,6 +78,7 @@ function _enrichInstitution(inst) {
     hero_description: heroDescription,
     hero_highlights: heroHighlights,
     footer_text: footerText,
+    video_exams_enabled: videoExamsEnabled,
     favicon_url: settings.favicon_url || inst.logo_url || null,
     signatures: signatures,
     settings: {
@@ -102,6 +104,7 @@ function _enrichInstitution(inst) {
       hero_description: heroDescription,
       hero_highlights: heroHighlights,
       footer_text: footerText,
+      video_exams_enabled: videoExamsEnabled,
       favicon_url: settings.favicon_url || inst.logo_url || null,
       signatures: signatures
     }
@@ -231,6 +234,7 @@ class InstitutionsService extends KnexService {
     if (data.hero_title !== undefined) mergedSettings.hero_title = String(data.hero_title).trim().slice(0, 220)
     if (data.hero_description !== undefined) mergedSettings.hero_description = String(data.hero_description).trim().slice(0, 500)
     if (data.footer_text !== undefined) mergedSettings.footer_text = String(data.footer_text).trim().slice(0, 200)
+    if (data.video_exams_enabled !== undefined) mergedSettings.video_exams_enabled = Boolean(data.video_exams_enabled)
     if (data.favicon_url !== undefined) mergedSettings.favicon_url = data.favicon_url ? String(data.favicon_url).trim() : null
     if (Array.isArray(data.hero_highlights) && data.hero_highlights.length === 3) {
       mergedSettings.hero_highlights = data.hero_highlights.map(h => ({

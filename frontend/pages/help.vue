@@ -112,7 +112,7 @@
                   <option value="grades-linear">Registro de Calificaciones Lineal</option>
                   <option value="eval-plan">Plan de Evaluación</option>
                   <option value="specialist-boletas">Boletas de Especialistas</option>
-                  <option value="video-exams">Videoexamen</option>
+                  <option v-if="videoExamsEnabled" value="video-exams">Videoexamen</option>
                   <option value="distinctions">Estudiantes Sobresalientes</option>
                   <option value="incidents">Incidencias y Convivencia</option>
                   <option value="communication">Comunicación</option>
@@ -158,10 +158,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useInstitution } from '~/composables/useInstitution'
 
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
+const { videoExamsEnabled } = useInstitution()
 
 const isAdmin = computed(() => ['admin', 'coordinator'].includes(authStore.userRole || ''))
 const videos = ref<any[]>([])
@@ -181,9 +183,12 @@ const form = ref({
 })
 
 const filteredVideos = computed(() => {
+  const base = videoExamsEnabled.value
+    ? videos.value
+    : videos.value.filter(v => v.module_key !== 'video-exams')
   const q = search.value.trim().toLowerCase()
-  if (!q) return videos.value
-  return videos.value.filter(v =>
+  if (!q) return base
+  return base.filter(v =>
     v.title?.toLowerCase().includes(q) ||
     v.description?.toLowerCase().includes(q) ||
     v.module_key?.toLowerCase().includes(q)

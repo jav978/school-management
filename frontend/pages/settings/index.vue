@@ -28,7 +28,7 @@
 
                 <!-- Mini Sidebar Header Mockup -->
                 <div class="p-3.5 bg-white dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 shadow-xs flex items-center gap-3">
-                  <div class="w-12 h-12 rounded-xl bg-white dark:bg-[#1a0f3d] p-1 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <div class="w-12 h-12 rounded-xl bg-white dark:bg-[var(--bg-surface)] p-1 border border-[var(--border-color)] shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
                     <img
                       :src="resolvePhotoUrl(form.logo_url) || '/logocolegio.png'"
                       alt="Logo preview"
@@ -49,7 +49,7 @@
               <!-- Logo controls -->
               <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
                 <div class="flex items-center gap-4">
-                  <div class="w-16 h-16 rounded-2xl bg-white dark:bg-[#1a0f3d] p-1.5 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <div class="w-16 h-16 rounded-2xl bg-white dark:bg-[var(--bg-surface)] p-1.5 border border-[var(--border-color)] shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
                     <img
                       :src="resolvePhotoUrl(form.logo_url) || '/logocolegio.png'"
                       alt="Logo de la Institución"
@@ -97,7 +97,7 @@
               <!-- Optional Secondary Federation / Network Logo (e.g. AVEC) for Multi-School CRM -->
               <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-50 dark:bg-[#0F172A] border border-slate-200/80 dark:border-white/10 rounded-2xl gap-4">
                 <div class="flex items-center gap-4 min-w-0">
-                  <div class="w-16 h-16 rounded-2xl bg-white dark:bg-[#1a0f3d] p-1.5 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <div class="w-16 h-16 rounded-2xl bg-white dark:bg-[var(--bg-surface)] p-1.5 border border-[var(--border-color)] shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
                     <img
                       v-if="form.federation_logo_url"
                       :src="resolvePhotoUrl(form.federation_logo_url)"
@@ -132,7 +132,7 @@
                     type="button"
                     @click="triggerFedLogoUpload"
                     :disabled="isUploadingFedLogo"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
+                    class="btn-primary px-3.5 py-2 text-xs"
                   >
                     <ui-icon name="upload" size="xs" />
                     <span>{{ isUploadingFedLogo ? 'Cargando...' : (form.federation_logo_url ? 'Cambiar Logo' : 'Subir Logo') }}</span>
@@ -401,6 +401,55 @@
             </div>
           </ui-card>
 
+          <!-- Card 4: Módulos Opcionales del CRM (Feature Flags) -->
+          <ui-card title="Módulos Opcionales del CRM">
+            <div class="space-y-4">
+              <p class="text-xs text-[var(--text-muted)]">
+                Activa o desactiva módulos avanzados de la plataforma para toda la comunidad educativa. Los módulos desactivados se ocultan del menú, accesos rápidos y rutas del servidor.
+              </p>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[var(--bg-alt)] border border-[var(--border-color)]">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] flex-shrink-0">
+                    <ui-icon name="video" size="sm" />
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <p class="text-sm font-semibold text-[var(--text-heading)]">Módulo de Videoexámenes</p>
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider border"
+                        :class="form.video_exams_enabled
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)]'"
+                      >
+                        {{ form.video_exams_enabled ? 'Habilitado' : 'Deshabilitado' }}
+                      </span>
+                    </div>
+                    <p class="text-xs text-[var(--text-muted)] mt-1 max-w-2xl">
+                      Permite evaluaciones grabadas en video por estudiantes y docentes. Desactivado por defecto para mantener un flujo académico más ágil; puede habilitarse en cualquier momento.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="form.video_exams_enabled"
+                  data-testid="toggle-video-exams-switch"
+                  @click="form.video_exams_enabled = !form.video_exams_enabled"
+                  :style="form.video_exams_enabled ? { backgroundColor: 'var(--primary)' } : {}"
+                  :class="form.video_exams_enabled ? '' : 'bg-slate-300 dark:bg-slate-700'"
+                  class="relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                >
+                  <span
+                    :class="form.video_exams_enabled ? 'translate-x-6' : 'translate-x-1'"
+                    class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
+                  />
+                </button>
+              </div>
+            </div>
+          </ui-card>
+
           <!-- Action bar -->
           <div class="flex items-center justify-end gap-3 pt-2">
             <button
@@ -579,7 +628,8 @@ const form = ref({
   hero_badge: 'Plataforma Académica y Administrativa',
   hero_title: '',
   hero_description: '',
-  footer_text: ''
+  footer_text: '',
+  video_exams_enabled: false
 })
 
 const brandPresets = [
@@ -650,6 +700,7 @@ const syncFormWithInstitution = () => {
       hero_title: inst.hero_title || st.hero_title || '',
       hero_description: inst.hero_description || st.hero_description || '',
       footer_text: inst.footer_text || st.footer_text || '',
+      video_exams_enabled: Boolean(inst.video_exams_enabled === true || st.video_exams_enabled === true),
       signatures: Array.isArray(inst.signatures) && inst.signatures.length > 0 ? inst.signatures : (st.signatures || [
         { role: 'Directora', name: 'Sor María Dolores Amaya', title: 'Directora General', id_card: 'V-6.241.890', signature_url: null },
         { role: 'Control de Estudios', name: 'Prof. Elena Vargas', title: 'Control de Estudios', id_card: 'V-11.458.789', signature_url: null },
@@ -797,7 +848,8 @@ const saveSettings = async () => {
       hero_badge: form.value.hero_badge,
       hero_title: form.value.hero_title,
       hero_description: form.value.hero_description,
-      footer_text: form.value.footer_text
+      footer_text: form.value.footer_text,
+      video_exams_enabled: Boolean(form.value.video_exams_enabled)
     })
     toast.success('La configuración institucional y el banner han sido actualizados con éxito.', 'Configuración Guardada')
   } catch (err) {

@@ -385,12 +385,31 @@ html[data-bg="technical_dots"].light {
   }
 }
 
-/* Harmonize legacy hardcoded dark panels inside Ember & Obsidian presets so NOTHING clashes */
+/* Harmonize legacy hardcoded dark panels & inputs inside ALL presets so NOTHING clashes */
+html.dark .dark\:bg-\[\#0c071e\],
+html.dark .dark\:bg-\[\#140e2b\],
+html.dark .dark\:bg-\[\#140c2b\],
+html.dark .dark\:bg-\[\#150d30\],
+html.dark .dark\:bg-\[\#1a0f3d\] {
+  background-color: var(--bg-surface) !important;
+}
+
 html[data-preset="ember"].dark .dark\:bg-\[\#111827\],
 html[data-preset="obsidian"].dark .dark\:bg-\[\#111827\],
 html[data-preset="ember"].dark .dark\:bg-slate-900,
 html[data-preset="obsidian"].dark .dark\:bg-slate-900 {
   background-color: var(--bg-surface) !important;
+}
+
+html[data-preset="ember"].dark .dark\:bg-\[\#0F172A\],
+html[data-preset="obsidian"].dark .dark\:bg-\[\#0F172A\],
+html[data-preset="ember"].dark .dark\:bg-\[\#0f172a\],
+html[data-preset="obsidian"].dark .dark\:bg-\[\#0f172a\],
+html[data-preset="ember"].dark .dark\:bg-slate-800\/80,
+html[data-preset="obsidian"].dark .dark\:bg-slate-800\/80,
+html[data-preset="ember"].dark .dark\:bg-slate-800\/60,
+html[data-preset="obsidian"].dark .dark\:bg-slate-800\/60 {
+  background-color: var(--bg-input) !important;
 }
 
 html[data-preset="ember"].dark .dark\:bg-\[\#0B1120\],
@@ -417,13 +436,23 @@ html[data-preset="obsidian"].dark .dark\:hover\:bg-slate-800:hover {
   background-color: var(--bg-surface-hover) !important;
 }
 
-/* Harmonize legacy hardcoded primary button colors across ALL 3 presets & Light/Dark layers */
+/* Ensure native <select> option popups inherit active theme surface & text */
+select option {
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+}
+
+/* Harmonize legacy hardcoded primary & monochrome CTA buttons across ALL 3 presets & Light/Dark layers */
 button.bg-blue-900,
 a.bg-blue-900,
 button.from-orange-500,
 a.from-orange-500,
 button.from-brand-primary,
-a.from-brand-primary {
+a.from-brand-primary,
+button.bg-slate-900.dark\:bg-slate-100,
+a.bg-slate-900.dark\:bg-slate-100,
+button.bg-slate-900.dark\:bg-white,
+a.bg-slate-900.dark\:bg-white {
   background-image: none !important;
   background-color: var(--primary) !important;
   border-color: transparent !important;
@@ -435,8 +464,13 @@ a.bg-blue-900:hover,
 button.from-orange-500:hover:not(:disabled),
 a.from-orange-500:hover,
 button.from-brand-primary:hover:not(:disabled),
-a.from-brand-primary:hover {
+a.from-brand-primary:hover,
+button.bg-slate-900.dark\:bg-slate-100:hover:not(:disabled),
+a.bg-slate-900.dark\:bg-slate-100:hover,
+button.bg-slate-900.dark\:bg-white:hover:not(:disabled),
+a.bg-slate-900.dark\:bg-white:hover {
   background-color: var(--primary-hover) !important;
+  color: #ffffff !important;
 }
 
 @layer components {

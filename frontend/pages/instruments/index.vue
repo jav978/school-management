@@ -81,16 +81,16 @@
       </div>
     </div>
 
-    <!-- Primary Tabs -->
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-      <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <!-- Primary Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
+      <div class="inline-flex p-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
         <button
           type="button"
           @click="activeMainTab = 'instruments'"
           :class="[
             activeMainTab === 'instruments'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold border border-slate-200/80 dark:border-slate-700'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent',
+              ? 'bg-[var(--primary)] text-white shadow-xs font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-surface-hover)]',
             'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm transition-colors cursor-pointer'
           ]"
         >
@@ -101,8 +101,8 @@
           @click="activeMainTab = 'catalog'"
           :class="[
             activeMainTab === 'catalog'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold border border-slate-200/80 dark:border-slate-700'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent',
+              ? 'bg-[var(--primary)] text-white shadow-xs font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-surface-hover)]',
             'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm transition-colors cursor-pointer'
           ]"
         >
@@ -124,24 +124,28 @@
       <!-- Filters -->
       <div class="surface-card p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div class="relative w-full sm:w-80">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
             v-model="searchQuery"
-            type="text"
+            type="search"
+            name="instruments_filter_query"
+            autocomplete="off"
+            spellcheck="false"
+            data-testid="instruments-search-input"
             placeholder="Buscar por título, materia o tema..."
-            class="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-900/15"
+            class="input-field pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl"
           />
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
-          <select v-model="filterInstrumentType" class="px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+          <select v-model="filterInstrumentType" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-auto">
             <option value="">Todos los instrumentos</option>
             <option v-for="opt in instrumentTypes" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
 
-          <select v-model="filterWorkMode" class="px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+          <select v-model="filterWorkMode" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-auto">
             <option value="">Individual y Grupal</option>
             <option value="individual">Solo Individual</option>
             <option value="grupal">Solo Grupal</option>
@@ -195,7 +199,7 @@
                   </span>
                   <span
                     v-if="item.grading_scale !== 'cualitativa_cpi'"
-                    class="px-2 py-0.5 rounded-md text-[11px] font-semibold font-mono tabular-nums bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
+                    class="px-2 py-0.5 rounded-md text-[11px] font-semibold font-mono tabular-nums bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/30"
                   >
                     {{ Number(item.weight_percent || Math.round((Number(item.max_points || 20) / 20) * 100)) }}% · {{ Number(item.max_points || 20) }} pts
                   </span>
@@ -243,7 +247,8 @@
                 type="button"
                 @click="downloadInstrumentPdf(item, 'sheet')"
                 :disabled="downloadingId === `${item.id}-sheet`"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 transition-colors cursor-pointer disabled:opacity-50"
+                data-testid="instrument-pdf-sheet-btn"
+                class="btn-primary px-3 py-1.5 text-xs"
               >
                 <ui-icon name="download" size="xs" />
                 <span>{{ downloadingId === `${item.id}-sheet` ? 'Generando...' : (item.work_mode === 'grupal' ? 'PDF Ficha Grupal' : 'PDF Ficha Estudiante') }}</span>
@@ -253,7 +258,8 @@
                 type="button"
                 @click="downloadInstrumentPdf(item, 'roster')"
                 :disabled="downloadingId === `${item.id}-roster`"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                data-testid="instrument-pdf-roster-btn"
+                class="btn-secondary px-3 py-1.5 text-xs"
                 title="Descargar sábana de evaluación con la nómina real de la sección"
               >
                 <ui-icon name="print" size="xs" />
@@ -294,14 +300,14 @@
     <div v-else class="space-y-4">
       <div class="surface-card p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div class="flex flex-wrap items-center gap-2">
-          <select v-model="catalogLevelFilter" class="px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+          <select v-model="catalogLevelFilter" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-auto">
             <option value="">Todos los niveles (Inicial, Primaria y Media)</option>
             <option value="inicial">Educación Inicial</option>
             <option value="primaria">Educación Primaria (1º–6º)</option>
             <option value="media_general">Educación Media General (1º–5º Año)</option>
           </select>
 
-          <select v-model="catalogTypeFilter" class="px-3 py-2 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+          <select v-model="catalogTypeFilter" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-auto">
             <option value="">Todos los instrumentos MPPE</option>
             <option v-for="opt in instrumentTypes" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
@@ -536,7 +542,7 @@
                     @click="setWeightPreset(preset.pct)"
                     :class="[
                       Number(builder.weight_percent) === preset.pct
-                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 font-semibold'
+                        ? 'bg-[var(--primary)] text-white border-transparent font-semibold'
                         : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700',
                       'px-2.5 py-1 rounded-lg text-[11px] border tabular-nums transition-colors cursor-pointer'
                     ]"
@@ -609,7 +615,7 @@
                       type="button"
                       @click="builder.work_mode = 'individual'"
                       :class="[
-                        builder.work_mode === 'individual' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold' : 'text-slate-600 dark:text-slate-300',
+                        builder.work_mode === 'individual' ? 'bg-[var(--primary)] text-white font-semibold' : 'text-[var(--text-muted)]',
                         'px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer'
                       ]"
                     >
@@ -619,7 +625,7 @@
                       type="button"
                       @click="builder.work_mode = 'grupal'"
                       :class="[
-                        builder.work_mode === 'grupal' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold' : 'text-slate-600 dark:text-slate-300',
+                        builder.work_mode === 'grupal' ? 'bg-[var(--primary)] text-white font-semibold' : 'text-[var(--text-muted)]',
                         'px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer'
                       ]"
                     >
