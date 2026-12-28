@@ -18,7 +18,7 @@ if (import.meta.client) {
 export const translations: Record<Language, Record<string, any>> = {
   es: {
     // Header & Global Navigation
-    searchPlaceholder: 'Buscar estudiantes, materias, cédulas...',
+    searchPlaceholder: 'Buscar por cédula, nombre, apellido, grado o materia...',
     dashboard: 'Panel Principal',
     admin: 'Administrador',
     logout: 'Cerrar sesión',

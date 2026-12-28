@@ -17,7 +17,7 @@
       </div>
 
       <!-- Center-Left: Omnisearch (Desktop / Tablet — Full Keyboard & A11y) -->
-      <div class="hidden sm:block flex-1 max-w-md mr-auto relative" ref="searchContainerRef">
+      <div class="hidden sm:block flex-1 max-w-lg mr-auto relative" ref="searchContainerRef">
         <label for="header-omnisearch" class="sr-only">Buscar en el sistema</label>
         <div class="relative w-full">
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -31,7 +31,9 @@
             @keydown="handleSearchKeydown"
             type="search"
             name="global_omnisearch"
-            autocomplete="off"
+            autocomplete="new-password"
+            data-lpignore="true"
+            data-form-type="other"
             spellcheck="false"
             role="combobox"
             aria-autocomplete="list"
@@ -39,7 +41,7 @@
             aria-controls="header-omnisearch-listbox"
             :aria-activedescendant="activeResultId"
             data-testid="header-omnisearch-input"
-            :placeholder="t('searchPlaceholder', 'Buscar estudiante, apellido, grado, cédula, materia...')"
+            :placeholder="t('searchPlaceholder', 'Buscar por cédula, nombre, apellido, grado o materia...')"
             class="w-full pl-9 pr-20 py-2 text-sm bg-[var(--bg-input)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)] text-[var(--text-main)] placeholder-[var(--text-muted)] transition-colors"
           />
           <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
@@ -665,9 +667,30 @@ const setActiveById = (id: string | number) => {
   if (idx >= 0) activeSearchIndex.value = idx
 }
 
-watch(searchQuery, () => {
+const sanitizeSearchValue = (raw: unknown) => {
+  const s = String(raw ?? '').trim().toLowerCase()
+  return s === 'null' || s === 'undefined' ? '' : String(raw ?? '')
+}
+
+watch(searchQuery, (val) => {
   activeSearchIndex.value = 0
+  const cleaned = sanitizeSearchValue(val)
+  if (cleaned !== val) {
+    searchQuery.value = cleaned
+  }
 })
+
+// Scrub literal "null"/"undefined" injected by browser autofill or session restore on refresh
+const scrubAutofilledNull = () => {
+  searchQuery.value = sanitizeSearchValue(searchQuery.value)
+  if (desktopSearchInputRef.value) {
+    const domVal = desktopSearchInputRef.value.value
+    if (sanitizeSearchValue(domVal) !== domVal) {
+      desktopSearchInputRef.value.value = ''
+      searchQuery.value = ''
+    }
+  }
+}
 
 const scrollActiveOptionIntoView = () => {
   nextTick(() => {
@@ -854,6 +877,9 @@ const handleGlobalClick = (e: MouseEvent) => {
 
 onMounted(() => {
   applyThemeToDom(colorMode.value)
+  scrubAutofilledNull()
+  setTimeout(scrubAutofilledNull, 120)
+  setTimeout(scrubAutofilledNull, 450)
   preloadIndex()
   fetchHeaderFeeds()
   window.addEventListener('click', handleGlobalClick)

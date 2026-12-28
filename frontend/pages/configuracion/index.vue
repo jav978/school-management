@@ -34,10 +34,12 @@
       </button>
     </div>
 
-    <div class="space-y-6 max-w-4xl">
-      <!-- 1. Apariencia, Paleta y Fondo -->
+    <div class="w-full space-y-6">
+      <!-- 1. Apariencia, Paleta y Fondo (Full Width) -->
       <ui-theme-switcher variant="panel" />
 
+      <!-- 2 & 3. Seguridad de Cuenta (2-Column Balanced Grid on Desktop) -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
       <!-- 2. Verificación en dos pasos con Bot de Telegram -->
       <section class="surface-card rounded-xl p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -235,6 +237,7 @@
           </div>
         </form>
       </section>
+      </div>
     </div>
   </div>
 </template>
