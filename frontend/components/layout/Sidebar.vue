@@ -113,6 +113,7 @@ const roleScopeLabel = computed(() => {
   if (r === 'admin') return 'Superusuario · Dirección'
   if (r === 'control_estudio') return 'Control de Estudios'
   if (r === 'coordinator') return 'Coordinación Académica'
+  if (r === 'staff') return 'Administración y Cobranzas'
   if (r === 'teacher') {
     if (caps.value?.homeroom_class?.grade_name) {
       return `Prof. Guía · ${caps.value.homeroom_class.grade_name}`
@@ -137,8 +138,8 @@ const navSections: NavSection[] = [
     id: 'community',
     title: 'Comunidad escolar',
     items: [
-      { path: '/students', key: 'students', fallback: 'Estudiantes', icon: 'students', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-      { path: '/parents', key: 'parents', fallback: 'Representantes', icon: 'parents', roles: ['admin', 'control_estudio', 'coordinator'] },
+      { path: '/students', key: 'students', fallback: 'Estudiantes', icon: 'students', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'staff'] },
+      { path: '/parents', key: 'parents', fallback: 'Representantes', icon: 'parents', roles: ['admin', 'control_estudio', 'coordinator', 'staff'] },
       { path: '/teachers', key: 'teachers', fallback: 'Docentes', icon: 'teachers', roles: ['admin', 'control_estudio', 'coordinator'] },
       { path: '/staff', key: 'staff', fallback: 'Personal y RRHH', icon: 'staff', roles: ['admin'] }
     ]

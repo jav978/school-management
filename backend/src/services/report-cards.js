@@ -3,42 +3,7 @@ const { BadRequest, NotFound } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { capturePreviousState, recordAuditLog } = require('../hooks/audit')
 const { scopeToOwnedStudents, verifyOwnedStudentResult } = require('../hooks/ownership')
-
-async function computeStudentSolvency(db, studentId, fallbackFlag = true) {
-  if (!studentId) return { is_solvent: Boolean(fallbackFlag), pending_balance: 0, overdue_fees_count: 0 }
-  try {
-    const overdue = await db('school.student_fees')
-      .where({ student_id: studentId, is_deleted: false })
-      .whereIn('status', ['pending', 'overdue', 'partial'])
-      .select('amount_due', 'amount_paid', 'status', 'due_date')
-
-    if (!overdue || overdue.length === 0) {
-      return { is_solvent: Boolean(fallbackFlag), pending_balance: 0, overdue_fees_count: 0 }
-    }
-
-    let pendingBalance = 0
-    let overdueCount = 0
-    const now = new Date()
-    for (const fee of overdue) {
-      const rem = Math.max(0, Number(fee.amount_due || 0) - Number(fee.amount_paid || 0))
-      if (rem > 0.01) {
-        pendingBalance += rem
-        if (fee.status === 'overdue' || (fee.due_date && new Date(fee.due_date) < now)) {
-          overdueCount++
-        }
-      }
-    }
-
-    const isSolvent = overdueCount === 0 && pendingBalance <= 0.01 && Boolean(fallbackFlag)
-    return {
-      is_solvent: isSolvent,
-      pending_balance: Number(pendingBalance.toFixed(2)),
-      overdue_fees_count: overdueCount
-    }
-  } catch (_) {
-    return { is_solvent: Boolean(fallbackFlag), pending_balance: 0, overdue_fees_count: 0 }
-  }
-}
+const { evaluateStudentSolvency, evaluateStudentsSolvencyMap } = require('../lib/solvency')
 
 class ReportCardsService extends KnexService {
   async find(params) {
@@ -83,20 +48,36 @@ class ReportCardsService extends KnexService {
     const role = params?.user?.role
     const enforceSolvency = ['parent', 'student'].includes(role)
 
-    const enriched = await Promise.all(rows.map(async (rc) => {
-      const solvency = await computeStudentSolvency(db, rc.student_id, rc.is_solvent !== false)
+    const studentIds = rows.map(rc => rc.student_id).filter(Boolean)
+    const solvMap = await evaluateStudentsSolvencyMap(db, studentIds)
+
+    const enriched = rows.map((rc) => {
+      const solvency = solvMap.get(Number(rc.student_id)) || {
+        is_solvent: rc.is_solvent !== false,
+        status: 'solvente',
+        pending_balance: 0,
+        overdue_balance: 0,
+        overdue_fees_count: 0,
+        lock_message: ''
+      }
       const blocked = enforceSolvency && !solvency.is_solvent
       return {
         ...rc,
         is_solvent: solvency.is_solvent,
+        solvency_status: solvency.status,
         pending_balance: solvency.pending_balance,
+        overdue_balance: solvency.overdue_balance,
         overdue_fees_count: solvency.overdue_fees_count,
         solvency_blocked: blocked,
+        solvency_message: blocked ? solvency.lock_message : '',
         can_download_official: !blocked,
-        // Mask official verification code for insolvent parent/student views (PRD Module 12)
+        // Mask grades, averages, and official verification code when insolvent (strict server-side lock)
+        subjects: blocked ? [] : rc.subjects,
+        final_average: blocked ? null : rc.final_average,
+        final_letter: blocked ? null : rc.final_letter,
         verification_code: blocked ? null : rc.verification_code
       }
-    }))
+    })
 
     if (Array.isArray(result)) return enriched
     return { ...result, data: enriched }
@@ -108,16 +89,22 @@ class ReportCardsService extends KnexService {
     if (!rc) throw new NotFound('Boleta no encontrada')
 
     const role = params?.user?.role
-    const solvency = await computeStudentSolvency(db, rc.student_id, rc.is_solvent !== false)
+    const solvency = await evaluateStudentSolvency(db, rc.student_id)
     const blocked = ['parent', 'student'].includes(role) && !solvency.is_solvent
 
     return {
       ...rc,
       is_solvent: solvency.is_solvent,
+      solvency_status: solvency.status,
       pending_balance: solvency.pending_balance,
+      overdue_balance: solvency.overdue_balance,
       overdue_fees_count: solvency.overdue_fees_count,
       solvency_blocked: blocked,
+      solvency_message: blocked ? solvency.lock_message : '',
       can_download_official: !blocked,
+      subjects: blocked ? [] : rc.subjects,
+      final_average: blocked ? null : rc.final_average,
+      final_letter: blocked ? null : rc.final_letter,
       verification_code: blocked ? null : rc.verification_code
     }
   }

@@ -53,11 +53,11 @@ module.exports = function (app) {
   app.service('fee-types').hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'staff', 'parent')],
-      get: [restrictToRoles('admin', 'staff', 'parent')],
-      create: [restrictToRoles('admin'), validateZod(feeTypeSchema)],
-      patch: [restrictToRoles('admin'), validateZod(feeTypeSchema), capturePreviousState('fee_types')],
-      remove: [restrictToRoles('admin'), capturePreviousState('fee_types')]
+      find: [restrictToRoles('admin', 'staff', 'parent', 'control_estudio')],
+      get: [restrictToRoles('admin', 'staff', 'parent', 'control_estudio')],
+      create: [restrictToRoles('admin', 'staff'), validateZod(feeTypeSchema)],
+      patch: [restrictToRoles('admin', 'staff'), validateZod(feeTypeSchema), capturePreviousState('fee_types')],
+      remove: [restrictToRoles('admin', 'staff'), capturePreviousState('fee_types')]
     },
     after: {
       create: [recordAuditLog('fee_types')],

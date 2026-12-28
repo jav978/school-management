@@ -1,6 +1,7 @@
 const { BadRequest, Forbidden, NotFound } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { getTeacherClassSubjects, computeQuantitativeMppeLetter } = require('../lib/teacher-scope')
+const { evaluateStudentsSolvencyMap, resolveOwnedStudentsWithMeta } = require('../lib/solvency')
 
 const QUALITATIVE_ACRONYMS = [
   { code: 'C', label: 'Consolidado', description: 'Alcanzó plenamente la competencia o indicador evaluado.', points_weight: 20 },
@@ -159,9 +160,133 @@ class LinearGradebookService {
     return cs
   }
 
+  async _findFamilyPortalGrades(user, query = {}) {
+    const moment = [1, 2, 3].includes(Number(query.moment)) ? Number(query.moment) : 1
+    const owned = await resolveOwnedStudentsWithMeta(this.db, user)
+    if (owned.length === 0) {
+      return {
+        portal_mode: true,
+        moment,
+        students: [],
+        active_student: null,
+        solvency: null,
+        solvency_blocked: false,
+        subjects: []
+      }
+    }
+
+    const solvMap = await evaluateStudentsSolvencyMap(this.db, owned.map(s => s.id))
+    const studentsWithSolv = owned.map(s => ({
+      ...s,
+      full_name: `${s.last_name || ''} ${s.first_name || ''}`.trim(),
+      solvency: solvMap.get(Number(s.id))
+    }))
+
+    const requestedStudentId = query.student_id ? Number(query.student_id) : null
+    const activeStudent = studentsWithSolv.find(s => Number(s.id) === requestedStudentId) || studentsWithSolv[0]
+    const solvency = activeStudent.solvency
+    const blocked = !solvency?.is_solvent
+
+    // STRICT SERVER-SIDE SOLVENCY LOCK: NEVER return grade scores when insolvent!
+    if (blocked) {
+      return {
+        portal_mode: true,
+        moment,
+        students: studentsWithSolv,
+        active_student: activeStudent,
+        solvency,
+        solvency_blocked: true,
+        solvency_message: solvency.lock_message,
+        subjects: []
+      }
+    }
+
+    // Fetch real grades from linear_gradebook for every class_subject of this student's class
+    const classSubjects = activeStudent.current_class_id
+      ? await this.db('school.class_subjects as cs')
+          .join('school.subjects as s', 's.id', 'cs.subject_id')
+          .leftJoin('school.teachers as t', 't.id', 'cs.teacher_id')
+          .where('cs.class_id', activeStudent.current_class_id)
+          .andWhere('cs.is_deleted', false)
+          .orderBy('s.name', 'asc')
+          .select(
+            'cs.id as class_subject_id',
+            's.name as subject_name',
+            's.code as subject_code',
+            this.db.raw("TRIM(CONCAT(t.first_name, ' ', t.last_name)) as teacher_name")
+          )
+      : []
+
+    const csIds = classSubjects.map(c => c.class_subject_id)
+    const [planItems, entries, summaries] = csIds.length > 0
+      ? await Promise.all([
+          this.db('school.evaluation_plan_items')
+            .whereIn('class_subject_id', csIds)
+            .andWhere({ moment, is_deleted: false })
+            .orderBy('slot_index', 'asc'),
+          this.db('school.linear_gradebook_entries')
+            .whereIn('class_subject_id', csIds)
+            .andWhere({ student_id: activeStudent.id, moment }),
+          this.db('school.linear_gradebook_summaries')
+            .whereIn('class_subject_id', csIds)
+            .andWhere({ student_id: activeStudent.id, moment })
+        ])
+      : [[], [], []]
+
+    const subjects = classSubjects.map(cs => {
+      const items = planItems.filter(p => Number(p.class_subject_id) === Number(cs.class_subject_id))
+      const stEntries = entries.filter(e => Number(e.class_subject_id) === Number(cs.class_subject_id))
+      const entryBySlot = new Map(stEntries.map(e => [Number(e.slot_index), e]))
+      const sum = summaries.find(s => Number(s.class_subject_id) === Number(cs.class_subject_id)) || null
+
+      const evaluations = items.map((it, idx) => {
+        const ent = entryBySlot.get(Number(it.slot_index))
+        return {
+          eval_number: idx + 1,
+          slot_index: Number(it.slot_index),
+          topic: it.topic_competency || it.short_label || `Evaluación ${idx + 1}`,
+          activity: it.activity_name || '',
+          weight_percent: Number(it.weight_percent || 0),
+          max_points: Number(it.max_points || 0),
+          evaluation_date: it.evaluation_date || null,
+          raw_value: ent?.raw_value || ''
+        }
+      })
+
+      return {
+        class_subject_id: cs.class_subject_id,
+        subject_name: cs.subject_name,
+        subject_code: cs.subject_code,
+        teacher_name: cs.teacher_name || 'Docente Titular',
+        grading_mode: activeStudent.grading_mode || 'quantitative',
+        evaluations,
+        accumulated_score: sum?.accumulated_score ?? null,
+        bonus_points: Number(sum?.bonus_points || 0),
+        adjustment_points: Number(sum?.adjustment_points || 0),
+        final_cohort_value: sum?.final_cohort_value || '',
+        mppe_literal: sum?.mppe_literal || '',
+        pedagogical_observation: sum?.pedagogical_observation || ''
+      }
+    })
+
+    return {
+      portal_mode: true,
+      moment,
+      students: studentsWithSolv,
+      active_student: activeStudent,
+      solvency,
+      solvency_blocked: false,
+      solvency_message: '',
+      subjects
+    }
+  }
+
   async find(params) {
     const query = params?.query || {}
     const user = params?.user
+    if (user && ['parent', 'student'].includes(user.role)) {
+      return this._findFamilyPortalGrades(user, query)
+    }
     const classSubjectId = Number(query.class_subject_id)
     const moment = [1, 2, 3].includes(Number(query.moment)) ? Number(query.moment) : 1
 
@@ -548,7 +673,7 @@ module.exports = function (app) {
   app.service('linear-gradebook').hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
+      find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
       create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')]
     }
   })

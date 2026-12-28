@@ -638,34 +638,139 @@
       </div>
     </template>
 
-    <!-- ==================== STUDENT / PARENT READ-ONLY VIEW ==================== -->
+    <!-- ==================== STUDENT / PARENT READ-ONLY VIEW (SOLVENCY-GATED) ==================== -->
     <template v-else>
-      <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div v-if="loadingStudentGrades" class="p-10 text-center text-xs text-slate-500">Cargando calificaciones...</div>
-        <div v-else-if="studentGrades.length === 0" class="p-10 text-center text-xs text-slate-500">
-          Aún no hay calificaciones registradas para mostrar.
+      <div class="space-y-4">
+        <!-- Multi-Child Selector & Moment Selector -->
+        <div class="surface-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-for="st in familyPortal.students"
+              :key="st.id"
+              type="button"
+              :data-testid="`family-student-tab-${st.id}`"
+              @click="selectFamilyStudent(st.id)"
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer"
+              :class="Number(familyPortal.active_student?.id) === Number(st.id)
+                ? 'bg-brand-primary text-white border-brand-primary'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
+            >
+              <span
+                class="w-2 h-2 rounded-full"
+                :class="st.solvency?.is_solvent ? 'bg-emerald-400' : 'bg-rose-400'"
+              />
+              <span>{{ st.full_name }}</span>
+              <span class="opacity-75 text-[10px]">({{ st.class_name || st.grade_name || 'Activo' }})</span>
+            </button>
+          </div>
+
+          <div class="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-lg gap-1 self-start sm:self-auto">
+            <button
+              v-for="m in [1, 2, 3]"
+              :key="m"
+              type="button"
+              @click="selectFamilyMoment(m)"
+              class="px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer"
+              :class="activeMoment === m
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'"
+            >
+              {{ momentLabel(m) }}
+            </button>
+          </div>
         </div>
-        <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th class="py-3 px-4">Evaluación / Materia</th>
-                <th class="py-3 px-4">Escala</th>
-                <th class="py-3 px-4 text-center">Calificación</th>
-                <th class="py-3 px-4">Observación</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-              <tr v-for="g in studentGrades" :key="g.id">
-                <td class="py-3 px-4 font-medium text-slate-900 dark:text-white">{{ g.exam_title || g.subject_name || 'Evaluación' }}</td>
-                <td class="py-3 px-4 text-xs text-slate-500">{{ g.grading_mode === 'qualitative' ? 'Cualitativa (C/P/I)' : 'Cuantitativa (1–20)' }}</td>
-                <td class="py-3 px-4 text-center font-bold text-slate-900 dark:text-white">
-                  {{ g.grading_mode === 'qualitative' ? `${g.qualitative_code || '-'} (${g.mppe_literal || '-'})` : `${g.marks_obtained ?? '-'} / 20` }}
-                </td>
-                <td class="py-3 px-4 text-xs text-slate-500">{{ g.pedagogical_observation || g.remarks || '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
+
+        <div v-if="loadingStudentGrades" class="surface-card p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+          <ui-icon name="loader" size="md" class="animate-spin" />
+          <span>Consultando solvencia y calificaciones del momento...</span>
+        </div>
+
+        <!-- STRICT SOLVENCY LOCK BANNER -->
+        <ui-solvency-lock-banner
+          v-else-if="familyPortal.solvency_blocked"
+          :student-name="familyPortal.active_student?.full_name"
+          :solvency="familyPortal.solvency"
+          :role="currentRole"
+          module-label="Calificaciones"
+        />
+
+        <!-- SOLVENT: REAL PER-SUBJECT EVALUATION BREAKDOWN -->
+        <div v-else-if="familyPortal.subjects.length === 0" class="surface-card p-10 text-center space-y-2">
+          <ui-icon name="grades" size="lg" class="text-slate-400 mx-auto" />
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            Aún no hay evaluaciones cargadas para {{ momentLabel(activeMoment) }}
+          </p>
+          <p class="text-xs text-slate-500">
+            Tu cuenta se encuentra solvente. Cuando los docentes publiquen las evaluaciones del momento, aparecerán automáticamente aquí.
+          </p>
+        </div>
+
+        <div v-else data-testid="family-grades-unlocked" class="space-y-4">
+          <div class="surface-card p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold">
+                <ui-icon name="check" size="xs" />
+                <span>Cuenta Solvente</span>
+              </span>
+              <span class="text-slate-600 dark:text-slate-300 font-medium">
+                {{ familyPortal.active_student?.full_name }} · {{ familyPortal.active_student?.class_name || familyPortal.active_student?.grade_name }}
+              </span>
+            </div>
+            <span class="text-slate-500">{{ familyPortal.subjects.length }} asignatura(s) · {{ momentLabel(activeMoment) }}</span>
+          </div>
+
+          <div
+            v-for="subj in familyPortal.subjects"
+            :key="subj.class_subject_id"
+            class="surface-card overflow-hidden"
+          >
+            <div class="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ subj.subject_name }}</h3>
+                <p class="text-[11px] text-slate-500">Docente: {{ subj.teacher_name }}</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span v-if="subj.accumulated_score !== null" class="font-mono text-slate-600 dark:text-slate-300">
+                  Acum: <strong>{{ subj.accumulated_score }}</strong>
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold tabular-nums">
+                  Definitiva: {{ subj.final_cohort_value || 'Pend.' }}
+                  <template v-if="subj.mppe_literal"> ({{ subj.mppe_literal }})</template>
+                </span>
+              </div>
+            </div>
+
+            <div v-if="subj.evaluations.length === 0" class="px-4 py-4 text-xs text-slate-500">
+              Sin evaluaciones planificadas registradas en este momento.
+            </div>
+            <div v-else class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="text-[10px] uppercase text-slate-500 border-b border-slate-100 dark:border-slate-800">
+                  <tr>
+                    <th class="py-2 px-4">Evaluación</th>
+                    <th class="py-2 px-3">Estrategia / Tema</th>
+                    <th class="py-2 px-3 text-center">Ponderación</th>
+                    <th class="py-2 px-4 text-center">Calificación</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tr v-for="ev in subj.evaluations" :key="ev.slot_index">
+                    <td class="py-2 px-4 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Eval. {{ ev.eval_number }}</td>
+                    <td class="py-2 px-3 text-slate-600 dark:text-slate-300">
+                      <span class="font-medium text-slate-800 dark:text-slate-100">{{ ev.topic }}</span>
+                      <span v-if="ev.activity" class="block text-[11px] text-slate-400">{{ ev.activity }}</span>
+                    </td>
+                    <td class="py-2 px-3 text-center font-mono text-slate-500">
+                      {{ subj.grading_mode === 'qualitative' ? 'Cualitativa' : `${ev.weight_percent}% (${ev.max_points}p)` }}
+                    </td>
+                    <td class="py-2 px-4 text-center font-bold font-mono text-slate-900 dark:text-white">
+                      {{ ev.raw_value || '—' }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </template>
@@ -1069,9 +1174,51 @@ const evalModal = reactive({
   observation_note: ''
 })
 
-// Student / parent view
-const studentGrades = ref<any[]>([])
+// Student / parent portal view (real solvency-gated linear gradebook)
 const loadingStudentGrades = ref(false)
+const selectedFamilyStudentId = ref<number | null>(null)
+const familyPortal = ref<any>({
+  students: [],
+  active_student: null,
+  solvency: null,
+  solvency_blocked: false,
+  solvency_message: '',
+  subjects: []
+})
+
+const loadFamilyPortalGrades = async () => {
+  loadingStudentGrades.value = true
+  try {
+    const qs = new URLSearchParams({ moment: String(activeMoment.value) })
+    if (selectedFamilyStudentId.value) qs.set('student_id', String(selectedFamilyStudentId.value))
+    const res: any = await api.get(`linear-gradebook?${qs.toString()}`, {}, { bypassCache: true })
+    familyPortal.value = {
+      students: res?.students || [],
+      active_student: res?.active_student || null,
+      solvency: res?.solvency || null,
+      solvency_blocked: Boolean(res?.solvency_blocked),
+      solvency_message: res?.solvency_message || '',
+      subjects: res?.subjects || []
+    }
+    if (!selectedFamilyStudentId.value && res?.active_student?.id) {
+      selectedFamilyStudentId.value = Number(res.active_student.id)
+    }
+  } catch (err: any) {
+    toast.error(err?.data?.message || 'No se pudieron consultar las calificaciones.')
+  } finally {
+    loadingStudentGrades.value = false
+  }
+}
+
+const selectFamilyStudent = (studentId: number) => {
+  selectedFamilyStudentId.value = Number(studentId)
+  loadFamilyPortalGrades()
+}
+
+const selectFamilyMoment = (m: number) => {
+  activeMoment.value = m
+  loadFamilyPortalGrades()
+}
 
 const isQualitative = computed(() => gradebook.value?.meta?.grading_mode === 'qualitative')
 
@@ -1665,13 +1812,7 @@ onMounted(async () => {
       toast.error('No se pudieron cargar las cátedras asignadas.')
     }
   } else {
-    loadingStudentGrades.value = true
-    try {
-      const res: any = await api.get('grades')
-      studentGrades.value = res?.data || res || []
-    } finally {
-      loadingStudentGrades.value = false
-    }
+    await loadFamilyPortalGrades()
   }
 })
 </script>

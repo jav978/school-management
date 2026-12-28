@@ -1,6 +1,7 @@
 const { authenticateHook } = require('../hooks/auth')
 const cache = require('../cache')
 const { resolveTeacherId, getTeacherClassSubjects, getTeacherCapabilities } = require('../lib/teacher-scope')
+const { evaluateStudentsSolvencyMap, getGraceDays } = require('../lib/solvency')
 
 class DashboardStatsService {
   constructor(app) {
@@ -205,13 +206,13 @@ class DashboardStatsService {
         db('school.schedules as s')
           .leftJoin('school.subjects as sub', 'sub.id', 's.subject_id')
           .leftJoin('school.teachers as t', 't.id', 's.teacher_id')
-          .leftJoin('school.rooms as r', 'r.id', 's.classroom_id')
           .where('s.is_deleted', false)
           .orderBy('s.start_time', 'asc')
           .limit(8)
-          .select('s.id', 's.day_of_week', 's.start_time', 's.end_time', 's.grade', 's.section', 'sub.name as subject_name', 't.first_name as teacher_first_name', 't.last_name as teacher_last_name', 'r.name as room_name'),
+          .select('s.id', 's.day_of_week', 's.start_time', 's.end_time', 's.grade', 's.section', 's.classroom_id as room_name', db.raw('COALESCE(sub.name, s.display_label) as subject_name'), 't.first_name as teacher_first_name', 't.last_name as teacher_last_name')
+          .catch(() => []),
         role === 'parent' && studentIds.length > 0
-          ? db('school.student_fees').whereIn('student_id', studentIds).where({ is_deleted: false }).select('id', 'amount_due', 'amount_paid', 'status', 'due_date').catch(() => [])
+          ? db('school.student_fees').whereIn('student_id', studentIds).where({ is_deleted: false }).select('id', 'amount as amount_due', 'paid_amount as amount_paid', 'status', 'due_date').catch(() => [])
           : [],
         db('school.exams')
           .where({ is_deleted: false, is_published: true })
@@ -219,6 +220,16 @@ class DashboardStatsService {
           .limit(6)
           .select('id', 'title', 'exam_type', 'exam_date', 'start_time', 'total_marks', 'status')
       ])
+
+      const solvMap = await evaluateStudentsSolvencyMap(db, studentIds)
+      const enrichedStudents = myStudents.map(st => ({
+        ...st,
+        solvency: solvMap.get(Number(st.id)) || { is_solvent: true, status: 'solvente', pending_balance: 0, overdue_balance: 0 }
+      }))
+      const solventIds = new Set(enrichedStudents.filter(s => s.solvency?.is_solvent).map(s => Number(s.id)))
+      const anyInsolvent = enrichedStudents.some(s => !s.solvency?.is_solvent)
+      // Mask recent_grades for any insolvent student!
+      const safeRecentGrades = anyInsolvent && solventIds.size === 0 ? [] : myGrades
 
       const payload = {
         generated_at: new Date().toISOString(),
@@ -228,14 +239,15 @@ class DashboardStatsService {
           term: currentTerm ? { id: currentTerm.id, name: currentTerm.name, term_type: currentTerm.term_type, start_date: currentTerm.start_date, end_date: currentTerm.end_date } : null
         },
         kpis: {
-          students_total: myStudents.length,
-          attendance_rate: 100
+          students_total: enrichedStudents.length,
+          attendance_rate: 100,
+          solvency_blocked_any: anyInsolvent
         },
         announcements,
         upcoming_exams: upcomingExams,
         personal: {
-          students: myStudents,
-          recent_grades: myGrades,
+          students: enrichedStudents,
+          recent_grades: safeRecentGrades,
           today_schedule: mySchedules,
           fees: myFees
         }
@@ -355,9 +367,41 @@ class DashboardStatsService {
     const canSeeHr = role === 'admin'
     const canSeeAudit = role === 'admin'
 
+    let solvencySummary = null
+    if (canSeeFinance) {
+      const activeStudentRows = await db('school.students').where({ is_deleted: false, status: 'active' }).select('id')
+      const graceDays = await getGraceDays(db)
+      const solvMap = await evaluateStudentsSolvencyMap(db, activeStudentRows.map(s => s.id), graceDays)
+      solvencySummary = {
+        grace_days: graceDays,
+        total: activeStudentRows.length,
+        solvent_count: 0,
+        moroso_count: 0,
+        grace_count: 0,
+        override_count: 0,
+        solvente: 0,
+        en_gracia: 0,
+        prorroga: 0,
+        exonerado: 0,
+        moroso: 0,
+        bloqueo_manual: 0,
+        overdue_balance_usd: 0
+      }
+      for (const s of solvMap.values()) {
+        if (s.is_solvent) solvencySummary.solvent_count++
+        else solvencySummary.moroso_count++
+        if (solvencySummary[s.status] !== undefined) solvencySummary[s.status]++
+        if (s.status === 'en_gracia') solvencySummary.grace_count++
+        if (s.override) solvencySummary.override_count++
+        solvencySummary.overdue_balance_usd += Number(s.overdue_balance || 0)
+      }
+      solvencySummary.overdue_balance_usd = Number(solvencySummary.overdue_balance_usd.toFixed(2))
+    }
+
     const payload = {
       generated_at: new Date().toISOString(),
       role,
+      ...(canSeeFinance ? { solvency_summary: solvencySummary } : {}),
       academic_context: {
         academic_year: currentYear ? { id: currentYear.id, name: currentYear.name, start_date: currentYear.start_date, end_date: currentYear.end_date } : null,
         term: currentTerm ? { id: currentTerm.id, name: currentTerm.name, term_type: currentTerm.term_type, start_date: currentTerm.start_date, end_date: currentTerm.end_date } : null,
@@ -379,7 +423,8 @@ class DashboardStatsService {
           total_revenue_usd: Number(totalRevenueUsd.toFixed(2)),
           pending_revenue_usd: Number(pendingAmountUsd.toFixed(2)),
           verified_payments_count: verifiedCount,
-          pending_payments_count: pendingCount
+          pending_payments_count: pendingCount,
+          solvency_summary: solvencySummary
         } : {})
       },
       demographics,

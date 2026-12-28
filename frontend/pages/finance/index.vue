@@ -8,31 +8,141 @@
           <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl text-slate-600 dark:text-slate-300">
             <ui-icon name="finance" size="sm" />
           </div>
-          <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
-            Finanzas y Tesorería
+          <h1 class="text-2xl sm:text-3xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
+            {{ isParent ? 'Estado de Cuenta y Pagos' : 'Finanzas, Cobranzas y Solvencia' }}
           </h1>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Gestión de ingresos, conciliación de pagos, transferencias y control de mensualidades
+          {{ isParent
+            ? 'Consulta tus cuotas pendientes, estado de solvencia y reporta comprobantes de pago para conciliación'
+            : 'Conciliación bancaria, semáforo de solvencia, emisión masiva de mensualidades y recibos oficiales A4' }}
         </p>
       </div>
 
       <!-- Action Button -->
       <div class="flex items-center gap-2.5">
-        <button 
-          v-if="canManage"
-          @click="openCreateModal($event)" 
+        <button
+          v-if="canRegisterPayment"
+          @click="openCreateModal($event)"
           type="button"
           data-testid="create-payment-btn"
-          class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 px-5 rounded-2xl text-xs sm:text-sm shadow-md shadow-orange-500/20 active:scale-[0.98] transition-all duration-200"
+          class="btn-primary text-xs sm:text-sm"
         >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Registrar Pago</span>
+          <ui-icon name="plus" size="sm" />
+          <span>{{ isParent ? 'Reportar Pago' : 'Registrar Pago' }}</span>
         </button>
       </div>
     </div>
+
+    <!-- Admin & Staff Navigation Tabs (4 Integrated Modules) -->
+    <div
+      v-if="isFinanceAdmin"
+      class="flex flex-wrap items-center gap-1.5 p-1.5 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl"
+    >
+      <button
+        v-for="tab in financeTabs"
+        :key="tab.id"
+        type="button"
+        :data-testid="`finance-tab-${tab.id}`"
+        @click="activeFinanceTab = tab.id"
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+        :class="activeFinanceTab === tab.id
+          ? 'bg-brand-primary text-white shadow-xs'
+          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+      >
+        <ui-icon :name="tab.icon" size="xs" />
+        <span>{{ tab.label }}</span>
+      </button>
+    </div>
+
+    <!-- Parent Account & Solvency Status Strip -->
+    <section
+      v-if="isParent"
+      data-testid="parent-solvency-strip"
+      class="surface-card p-5 space-y-4"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold font-display text-slate-900 dark:text-white">
+            Estado de Solvencia Familiar
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Al verificarse un pago en Administración, tus calificaciones y boletas se desbloquean de inmediato.
+          </p>
+        </div>
+        <button type="button" @click="loadParentPortalAccount" class="btn-secondary text-xs py-1.5 px-3">
+          <ui-icon name="refresh" size="xs" />
+          <span>Actualizar estado</span>
+        </button>
+      </div>
+
+      <div v-if="parentStudents.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div
+          v-for="st in parentStudents"
+          :key="st.id"
+          class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-3"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ st.full_name || `${st.first_name} ${st.last_name}` }}</p>
+            <p class="text-xs text-slate-500">{{ st.class_name || st.grade_name || 'Estudiante activo' }}</p>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <span
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+              :class="st.solvency?.is_solvent
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'"
+            >
+              {{ st.solvency?.is_solvent ? 'Solvente' : `En Mora ($${Number(st.solvency?.overdue_balance || 0).toFixed(2)})` }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="parentOpenFees.length > 0" class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="py-2.5 px-3">Estudiante</th>
+              <th class="py-2.5 px-3">Concepto</th>
+              <th class="py-2.5 px-3">Vencimiento</th>
+              <th class="py-2.5 px-3 text-right">Saldo Pendiente</th>
+              <th class="py-2.5 px-3 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="fee in parentOpenFees" :key="fee.id">
+              <td class="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">{{ fee.student_last_name }} {{ fee.student_first_name }}</td>
+              <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">{{ fee.fee_name || fee.notes || 'Mensualidad' }}</td>
+              <td class="py-2.5 px-3 font-mono text-slate-500">{{ String(fee.due_date || '').slice(0, 10) }}</td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold text-rose-600 dark:text-rose-400">
+                ${{ Math.max(0, Number(fee.amount_due || 0) - Number(fee.discount || 0) - Number(fee.amount_paid || 0)).toFixed(2) }}
+              </td>
+              <td class="py-2.5 px-3 text-right">
+                <button
+                  type="button"
+                  @click="openPaymentForStudentFee(fee, $event)"
+                  class="px-2.5 py-1 rounded-lg bg-brand-primary text-white text-[11px] font-semibold cursor-pointer"
+                >
+                  Reportar pago
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Mounted Solvency / Fees / Catalog Hub (for admin & staff) -->
+    <finance-solvency-and-fees-hub
+      v-if="isFinanceAdmin && activeFinanceTab !== 'payments'"
+      ref="solvencyHubRef"
+      :active-tab="activeFinanceTab"
+      @register-payment-for-student="openPaymentFromSolvencyRow"
+    />
+
+    <!-- Payments View (Shown on 'payments' tab for staff/admin, or always for parent) -->
+    <template v-if="!isFinanceAdmin || activeFinanceTab === 'payments'">
 
     <!-- 4 KPI Summary Cards - Standardized Glass Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -292,51 +402,63 @@
               <!-- Actions -->
               <td class="py-3.5 px-4 sm:px-6 text-right">
                 <div class="inline-flex items-center gap-1">
-                  <!-- Quick Verify if pending -->
+                  <!-- Official A4 PDF Receipt (Verified Payments) -->
                   <button
-                    v-if="p.status === 'pendiente'"
+                    v-if="p.status === 'verificado'"
+                    @click="downloadPaymentReceiptPdf(p)"
+                    :disabled="downloadingKey === `receipt_${p.id}`"
+                    type="button"
+                    data-testid="download-receipt-pdf-btn"
+                    class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Descargar Recibo Oficial A4 con QR"
+                  >
+                    <ui-icon :name="downloadingKey === `receipt_${p.id}` ? 'loader' : 'download'" size="xs" :class="downloadingKey === `receipt_${p.id}` ? 'animate-spin' : ''" />
+                    <span>PDF</span>
+                  </button>
+
+                  <!-- Quick Verify if pending (admin/staff only) -->
+                  <button
+                    v-if="isFinanceAdmin && p.status === 'pendiente'"
                     @click="updateStatus(p, 'verificado')"
                     type="button"
                     data-testid="approve-payment-btn"
-                    class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-bold transition-colors"
-                    title="Aprobar pago"
+                    class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-bold transition-colors cursor-pointer"
+                    title="Aprobar pago y desbloquear solvencia"
                   >
                     Aprobar
                   </button>
-                  <!-- Quick Reject if pending -->
+                  <!-- Quick Reject if pending (admin/staff only) -->
                   <button
-                    v-if="p.status === 'pendiente'"
+                    v-if="isFinanceAdmin && p.status === 'pendiente'"
                     @click="updateStatus(p, 'rechazado')"
                     type="button"
                     data-testid="reject-payment-btn"
-                    class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[11px] font-bold transition-colors"
+                    class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[11px] font-bold transition-colors cursor-pointer"
                     title="Rechazar pago"
                   >
                     Rechazar
                   </button>
 
                   <button
+                    v-if="isFinanceAdmin"
                     @click="openEditPaymentModal(p, $event)"
                     type="button"
                     data-testid="edit-payment-btn"
-                    class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     title="Editar datos del pago"
                   >
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                    </svg>
+                    <ui-icon name="edit" size="xs" />
                   </button>
 
                   <button
+                    v-if="userRole === 'admin'"
                     @click="promptDeletePayment(p, $event)"
                     type="button"
                     data-testid="delete-payment-btn"
-                    class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                    title="Eliminar registro"
+                    class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                    title="Desactivar registro (solo Administrador)"
                   >
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
+                    <ui-icon name="trash" size="xs" />
                   </button>
                 </div>
               </td>
@@ -403,47 +525,55 @@
 
           <div class="flex items-center gap-1.5">
             <button
+              v-if="p.status === 'verificado'"
+              @click="downloadPaymentReceiptPdf(p)"
+              type="button"
+              class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+            >
+              <ui-icon name="download" size="xs" />
+              <span>PDF</span>
+            </button>
+            <button
               v-if="p.receipt_image_url"
               @click="openReceiptViewer(p, $event)"
               type="button"
-              class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-orange-950/40 hover:text-orange-600 text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
+              class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
               title="Ver comprobante"
             >
               <span><ui-icon name="fileText" size="sm" /></span>
               <span>Recibo</span>
             </button>
             <button
-              v-if="p.status === 'pendiente'"
+              v-if="isFinanceAdmin && p.status === 'pendiente'"
               @click="updateStatus(p, 'verificado')"
               type="button"
-              class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-all shadow-xs"
+              class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
             >
               Aprobar
             </button>
             <button
+              v-if="isFinanceAdmin"
               @click="openEditPaymentModal(p, $event)"
               type="button"
-              class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               title="Editar datos del pago"
             >
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-              </svg>
+              <ui-icon name="edit" size="xs" />
             </button>
             <button
+              v-if="userRole === 'admin'"
               @click="promptDeletePayment(p, $event)"
               type="button"
-              class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-              title="Eliminar registro"
+              class="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+              title="Desactivar registro"
             >
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
+              <ui-icon name="trash" size="xs" />
             </button>
           </div>
         </div>
       </div>
     </div>
+    </template>
 
     <!-- Standardized Modal: Registrar / Editar Pago -->
     <Teleport to="body">
@@ -457,31 +587,47 @@
           :style="modalSpatialStyle"
         >
           <!-- Institutional Header Banner -->
-          <div class="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-brand-primary via-brand-purple to-brand-primary border-b border-brand-gold/30 text-white flex items-center justify-between">
+          <div class="flex-shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 text-slate-600 dark:text-slate-300">
+              <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 text-slate-700 dark:text-slate-200">
                 <ui-icon name="finance" size="sm" />
               </div>
               <div>
-                <h2 class="text-base sm:text-lg font-bold font-display text-white tracking-tight">
-                  {{ isEditingPayment ? 'Editar Registro de Pago' : 'Registrar Operación de Pago' }}
+                <h2 class="text-base sm:text-lg font-bold font-display text-slate-900 dark:text-white tracking-tight">
+                  {{ isEditingPayment ? 'Editar Registro de Pago' : (isParent ? 'Reportar Comprobante de Pago' : 'Registrar Operación de Pago') }}
                 </h2>
-                <p class="text-[11px] font-semibold text-brand-gold/90 uppercase tracking-wider">
-                  U.E SANTA LUISA • GESTIÓN DE COBRANZA Y CAJA CHICA
+                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {{ isParent ? 'Su pago será conciliado por Administración para liberar solvencia' : 'La verificación concilia cuotas vencidas y desbloquea solvencia automáticamente' }}
                 </p>
               </div>
             </div>
-            <button 
-              @click="closeModal" 
-              type="button" 
-              class="w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95"
+            <button
+              @click="closeModal"
+              type="button"
+              class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center transition-all cursor-pointer"
             >
-              ✕
+              <ui-icon name="close" size="sm" />
             </button>
           </div>
 
           <!-- Modal Scrollable Content -->
           <form @submit.prevent="submitPayment" class="p-6 space-y-4 overflow-y-auto flex-1">
+            <!-- Student Selector (Required to auto-reconcile student_fees & unlock solvency) -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Estudiante Asociado (Conciliación de Solvencia)
+              </label>
+              <select
+                v-model="form.student_id"
+                data-testid="payment-student-select"
+                class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-850 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
+              >
+                <option value="">-- Seleccionar estudiante --</option>
+                <option v-for="st in selectableStudents" :key="st.id" :value="st.id">
+                  {{ st.last_name }} {{ st.first_name }} ({{ st.class_name || st.grade_name || st.student_code || `#${st.id}` }})
+                </option>
+              </select>
+            </div>
             <!-- Payer Name & Last Name -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -758,12 +904,10 @@
               :disabled="isSubmitting"
               type="button"
               data-testid="submit-payment-btn"
-              class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold bg-gradient-to-r from-brand-primary to-brand-purple hover:from-brand-purple hover:to-brand-primary text-white rounded-xl shadow-md shadow-brand-primary/25 transition-all active:scale-[0.98] disabled:opacity-50 border border-brand-primary/30 cursor-pointer"
+              class="btn-primary text-xs sm:text-sm"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-              </svg>
-              <span>{{ isSubmitting ? 'Guardando...' : (isEditingPayment ? 'Guardar Cambios' : 'Registrar Pago') }}</span>
+              <ui-icon name="check" size="xs" />
+              <span>{{ isSubmitting ? 'Guardando...' : (isEditingPayment ? 'Guardar Cambios' : (isParent ? 'Enviar Reporte' : 'Registrar Pago')) }}</span>
             </button>
           </div>
         </div>
@@ -987,19 +1131,33 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
+import { useVectorPdf } from '~/composables/useVectorPdf'
 
 const authStore = useAuthStore()
 const api = useApi()
+const { downloadingKey, downloadVectorPdf } = useVectorPdf()
 
 const userRole = computed(() => authStore.userRole || authStore.user?.role || 'parent')
-const isStaff = computed(() => {
-  const r = userRole.value
-  return r === 'admin' || r === 'control_estudio' || r === 'coordinator'
-})
+const isFinanceAdmin = computed(() => ['admin', 'staff'].includes(userRole.value))
+const isStaff = computed(() => isFinanceAdmin.value)
+const isParent = computed(() => userRole.value === 'parent')
+const canManage = computed(() => isFinanceAdmin.value)
+const canRegisterPayment = computed(() => isFinanceAdmin.value || isParent.value)
 
-const canManage = computed(() => {
-  return isStaff.value
-})
+const financeTabs = [
+  { id: 'payments', label: 'Conciliación de Pagos', icon: 'finance' },
+  { id: 'solvency', label: 'Semáforo de Solvencia', icon: 'shield' },
+  { id: 'fees', label: 'Mensualidades y Cobro Masivo', icon: 'calendar' },
+  { id: 'catalog', label: 'Catálogo de Aranceles', icon: 'tag' }
+]
+const activeFinanceTab = ref('payments')
+const solvencyHubRef = ref(null)
+
+// Selectable students for payment-to-fee reconciliation
+const allStudents = ref([])
+const parentStudents = ref([])
+const parentOpenFees = ref([])
+const selectableStudents = computed(() => (isParent.value ? parentStudents.value : allStudents.value))
 
 // State
 const payments = ref([])
@@ -1031,6 +1189,7 @@ const modalSpatialStyle = computed(() => ({
 }))
 
 const form = ref({
+  student_id: '',
   payer_first_name: '',
   payer_last_name: '',
   payer_id_card: '',
@@ -1038,7 +1197,7 @@ const form = ref({
   payment_type: 'pago movil',
   bank_name: 'Banesco',
   reference_number: '',
-  amount: 75.00,
+  amount: 65.00,
   payment_date: new Date().toISOString().split('T')[0],
   status: isStaff.value ? 'verificado' : 'pendiente',
   receipt_image_url: '',
@@ -1151,6 +1310,7 @@ const openCreateModal = (event) => {
   const defaultLastName = u.last_name || (u.name ? u.name.split(' ').slice(1).join(' ') : '')
 
   form.value = {
+    student_id: isParent.value && parentStudents.value[0]?.id ? parentStudents.value[0].id : '',
     payer_first_name: defaultFirstName,
     payer_last_name: defaultLastName,
     payer_id_card: u.id_card || '',
@@ -1158,7 +1318,7 @@ const openCreateModal = (event) => {
     payment_type: 'pago movil',
     bank_name: 'Banesco',
     reference_number: `REF-${Date.now().toString().slice(-6)}`,
-    amount: 75.00,
+    amount: 65.00,
     payment_date: new Date().toISOString().split('T')[0],
     status: isStaff.value ? 'verificado' : 'pendiente',
     receipt_image_url: '',
@@ -1166,6 +1326,50 @@ const openCreateModal = (event) => {
     caller_role: userRole.value
   }
   isModalOpen.value = true
+}
+
+const openPaymentFromSolvencyRow = (row) => {
+  isEditingPayment.value = false
+  editingPaymentId.value = null
+  receiptFileName.value = ''
+  const pNameParts = String(row.parent?.full_name || row.full_name || '').trim().split(/\s+/)
+  form.value = {
+    student_id: row.student_id || '',
+    payer_first_name: pNameParts[0] || '',
+    payer_last_name: pNameParts.slice(1).join(' ') || pNameParts[0] || '',
+    payer_id_card: row.parent?.national_id || row.national_id || '',
+    payer_phone: row.parent?.phone || '',
+    payment_type: 'pago movil',
+    bank_name: 'Banesco',
+    reference_number: `REF-${Date.now().toString().slice(-6)}`,
+    amount: Number(row.overdue_balance || row.pending_balance || 65),
+    payment_date: new Date().toISOString().split('T')[0],
+    status: 'verificado',
+    receipt_image_url: '',
+    admin_notes: `Cancelación mensualidad - ${row.full_name}`,
+    caller_role: userRole.value
+  }
+  isModalOpen.value = true
+}
+
+const openPaymentForStudentFee = (fee, event) => {
+  captureTriggerOrigin(event)
+  openCreateModal(event)
+  const owed = Math.max(1, Number(fee.amount_due || 0) - Number(fee.discount || 0) - Number(fee.amount_paid || 0))
+  form.value.student_id = fee.student_id || ''
+  form.value.amount = Number(owed.toFixed(2))
+  form.value.admin_notes = `${fee.fee_name || 'Mensualidad'} - ${fee.student_last_name || ''} ${fee.student_first_name || ''}`.trim()
+}
+
+const downloadPaymentReceiptPdf = async (p) => {
+  const ok = await downloadVectorPdf(
+    `/reports-pdf/payment-receipt/${p.id}`,
+    {},
+    `Recibo_Pago_${p.id}.pdf`,
+    `receipt_${p.id}`
+  )
+  if (ok) showToast('Recibo oficial A4 descargado correctamente')
+  else showToast('No se pudo generar el recibo PDF')
 }
 
 const openEditPaymentModal = (payment, event) => {
@@ -1279,6 +1483,8 @@ const submitPayment = async () => {
       showToast('Pago registrado exitosamente')
     }
     await fetchPayments()
+    if (isParent.value) await loadParentPortalAccount()
+    if (solvencyHubRef.value?.loadRoster) await solvencyHubRef.value.loadRoster()
     closeModal()
   } catch (error) {
     console.error('Error submitting payment:', error)
@@ -1293,7 +1499,10 @@ const updateStatus = async (payment, newStatus) => {
   try {
     await api.service('payments').patch(payment.id, { status: newStatus })
     payment.status = newStatus
-    showToast(`Pago marcado como ${newStatus}`)
+    showToast(newStatus === 'verificado'
+      ? 'Pago verificado: cuotas conciliadas y solvencia actualizada automáticamente'
+      : `Pago marcado como ${newStatus}`)
+    if (solvencyHubRef.value?.loadRoster) await solvencyHubRef.value.loadRoster()
   } catch (error) {
     console.error('Error updating status:', error)
     showToast(error.message || 'Error al actualizar el estado')
@@ -1346,7 +1555,27 @@ const showToast = (msg) => {
   }, 3500)
 }
 
+const loadParentPortalAccount = async () => {
+  try {
+    const [statsRes, feesRes] = await Promise.all([
+      api.get('dashboard-stats', { _nocache: '1' }, { bypassCache: true }).catch(() => null),
+      api.get('student-fees?$limit=100').catch(() => ({ data: [] }))
+    ])
+    parentStudents.value = statsRes?.personal?.students || []
+    const allFees = feesRes?.data || feesRes || []
+    parentOpenFees.value = allFees.filter(f => ['pending', 'overdue', 'partial'].includes(f.status))
+  } catch (_) {}
+}
+
 onMounted(async () => {
   await fetchPayments()
+  if (isFinanceAdmin.value) {
+    try {
+      const stRes = await api.get('students?$limit=500')
+      allStudents.value = stRes?.data || stRes || []
+    } catch (_) {}
+  } else if (isParent.value) {
+    await loadParentPortalAccount()
+  }
 })
 </script>

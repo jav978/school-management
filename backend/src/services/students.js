@@ -435,8 +435,8 @@ module.exports = function (app) {
   service.hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('id')],
-      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'), scopeToOwnedStudents('id')],
+      find: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent', 'staff'), scopeToOwnedStudents('id')],
+      get: [restrictToRoles('admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent', 'staff'), scopeToOwnedStudents('id')],
       create: [restrictToRoles('admin', 'control_estudio')],
       update: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')],
       patch: [restrictToRoles('admin', 'control_estudio'), capturePreviousState('students')],

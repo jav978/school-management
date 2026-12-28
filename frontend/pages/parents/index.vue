@@ -800,7 +800,7 @@ const api = useApi()
 
 const canManage = computed(() => {
   const role = authStore.userRole || authStore.user?.role
-  return role === 'admin' || role === 'control_estudio' || role === 'coordinator' || true
+  return role === 'admin' || role === 'control_estudio' || role === 'coordinator'
 })
 
 // State

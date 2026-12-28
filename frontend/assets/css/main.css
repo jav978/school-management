@@ -417,6 +417,28 @@ html[data-preset="obsidian"].dark .dark\:hover\:bg-slate-800:hover {
   background-color: var(--bg-surface-hover) !important;
 }
 
+/* Harmonize legacy hardcoded primary button colors across ALL 3 presets & Light/Dark layers */
+button.bg-blue-900,
+a.bg-blue-900,
+button.from-orange-500,
+a.from-orange-500,
+button.from-brand-primary,
+a.from-brand-primary {
+  background-image: none !important;
+  background-color: var(--primary) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+button.bg-blue-900:hover:not(:disabled),
+a.bg-blue-900:hover,
+button.from-orange-500:hover:not(:disabled),
+a.from-orange-500:hover,
+button.from-brand-primary:hover:not(:disabled),
+a.from-brand-primary:hover {
+  background-color: var(--primary-hover) !important;
+}
+
 @layer components {
   /* Architectural surface panels with exclusive light-mode elevation */
   .glass-card,

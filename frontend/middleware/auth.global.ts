@@ -62,14 +62,18 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
 
-  // 3. Redirect authenticated users away from auth pages
+  // 3. Redirect authenticated users away from auth pages (preserving safe ?redirect= target on F5 reload)
   if (
     to.path === '/auth/login' ||
     to.path === '/auth/2fa-challenge' ||
     to.path === '/auth/change-password' ||
     to.path === '/auth/2fa-setup'
   ) {
-    return navigateTo('/dashboard')
+    const rawRedirect = typeof to.query.redirect === 'string' ? to.query.redirect : ''
+    const safeRedirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/auth/')
+      ? rawRedirect
+      : '/dashboard'
+    return navigateTo(safeRedirect)
   }
 
   // 4. Synchronized RBAC Matrix (matches Sidebar.vue & backend service hooks)
@@ -78,10 +82,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   const restrictedRoutes: Record<string, string[]> = {
     '/students/enrollment-form': ['admin', 'control_estudio'],
-    '/students': ['admin', 'control_estudio', 'coordinator', 'teacher'],
+    '/students': ['admin', 'control_estudio', 'coordinator', 'teacher', 'staff'],
     '/teachers': ['admin', 'control_estudio', 'coordinator'],
     '/staff': ['admin'],
-    '/parents': ['admin', 'control_estudio', 'coordinator'],
+    '/parents': ['admin', 'control_estudio', 'coordinator', 'staff'],
     '/classrooms': ['admin', 'control_estudio'],
     '/academic-years': ['admin', 'control_estudio'],
     '/planning': ['admin', 'coordinator', 'teacher'],

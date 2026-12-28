@@ -1107,7 +1107,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, computed, reactive, watch, onMounted, onUnmounted } from 'vue'
 import { useToast } from '~/composables/useToast'
 import { useAuthStore } from '~/stores/auth'
 import { useInstitution } from '~/composables/useInstitution'
@@ -1417,13 +1417,24 @@ const fetchStudents = async () => {
   }
 }
 
+const normalizeLocalSearch = (str) =>
+  String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+
 const filteredStudents = computed(() => {
+  const tokens = normalizeLocalSearch(search.value).split(' ').filter(Boolean)
   return students.value.filter(s => {
-    const q = search.value.toLowerCase().trim()
-    const matchesSearch = !q ||
-      s.full_name.toLowerCase().includes(q) ||
-      (s.student_id && s.student_id.toLowerCase().includes(q)) ||
-      (s.national_id && s.national_id.toLowerCase().includes(q))
+    let matchesSearch = true
+    if (tokens.length > 0) {
+      const hay = normalizeLocalSearch(
+        `${s.full_name || ''} ${s.first_name || ''} ${s.middle_name || ''} ${s.last_name || ''} ${s.student_id || ''} ${s.national_id || ''} ${s.grade || ''} ${s.class_name || ''}`
+      )
+      matchesSearch = tokens.every(tok => hay.includes(tok))
+    }
 
     const matchesGrade = !filterGrade.value || s.grade === filterGrade.value
     const matchesStatus = !filterStatus.value ||
@@ -1752,6 +1763,12 @@ const handleKeyDown = (e) => {
     else if (showDrawer.value) closeDrawer()
   }
 }
+
+watch(() => route.query.search, (nextSearch) => {
+  if (nextSearch !== undefined) {
+    search.value = String(nextSearch || '')
+  }
+})
 
 onMounted(() => {
   if (route.query.search) {

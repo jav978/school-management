@@ -495,6 +495,101 @@ module.exports = function (app) {
     }
   })
 
+  // Admin-only: Quick 1-click portal access activation for any existing Parent or Student
+  // Uses 2-segment path under /users/ so Feathers express.rest() does not treat it as /users/:id
+  app.post('/users/family/activate', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization || ''
+      if (!authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ message: 'Sesión requerida.' })
+      }
+      const token = authHeader.slice(7).trim()
+      const payload = await app.service('authentication').verifyAccessToken(token)
+      const db = app.get('knexClient')
+      const actor = await db('school.users').where({ id: payload.sub, is_active: true, is_deleted: false }).first()
+      if (!actor || actor.role !== 'admin') {
+        return res.status(403).json({ message: 'Solo el Administrador (Superusuario) puede habilitar accesos familiares.' })
+      }
+
+      const targetType = String(req.body?.target_type || '').toLowerCase()
+      const targetId = Number(req.body?.target_id)
+      const email = String(req.body?.email || '').trim().toLowerCase()
+      const tempPassword = String(req.body?.temporary_password || 'SantaLuisa2026*').trim()
+
+      if (!['parent', 'student'].includes(targetType) || !targetId) {
+        return res.status(400).json({ message: 'Debe seleccionar un representante o estudiante válido.' })
+      }
+      if (!email || !email.includes('@')) {
+        return res.status(400).json({ message: 'Debe ingresar un correo electrónico válido para el acceso.' })
+      }
+      if (tempPassword.length < 8) {
+        return res.status(400).json({ message: 'La contraseña temporal debe tener al menos 8 caracteres.' })
+      }
+
+      const table = targetType === 'parent' ? 'school.parents' : 'school.students'
+      const record = await db(table).where({ id: targetId, is_deleted: false }).first()
+      if (!record) return res.status(404).json({ message: 'Registro no encontrado.' })
+
+      const existingEmail = await db('school.users')
+        .whereRaw('LOWER(email) = ?', [email])
+        .andWhere('is_deleted', false)
+        .first()
+      if (existingEmail && Number(existingEmail.id) !== Number(record.user_id)) {
+        return res.status(409).json({ message: `El correo ${email} ya pertenece a otro usuario del sistema.` })
+      }
+
+      const bcrypt = require('bcryptjs')
+      const passwordHash = await bcrypt.hash(tempPassword, 10)
+      const baseUser = email.split('@')[0].replace(/[^a-z0-9_.-]/gi, '').slice(0, 28) || `${targetType}_${targetId}`
+      const username = `${baseUser}_${targetId}`
+
+      let userRow = null
+      if (record.user_id) {
+        const [upd] = await db('school.users')
+          .where({ id: record.user_id })
+          .update({
+            email,
+            password_hash: passwordHash,
+            must_change_password: true,
+            is_active: true,
+            status: 'active',
+            updated_at: db.fn.now()
+          })
+          .returning(['id', 'username', 'email', 'role', 'is_active', 'must_change_password'])
+        userRow = upd
+      } else {
+        const [ins] = await db('school.users')
+          .insert({
+            institution_id: actor.institution_id || 1,
+            username,
+            email,
+            password_hash: passwordHash,
+            role: targetType,
+            status: 'active',
+            is_active: true,
+            is_deleted: false,
+            must_change_password: true,
+            email_verified_at: db.fn.now(),
+            created_by: actor.id
+          })
+          .returning(['id', 'username', 'email', 'role', 'is_active', 'must_change_password'])
+        userRow = ins
+        const emailCol = targetType === 'parent' ? 'email_primary' : 'email_personal'
+        await db(table).where({ id: targetId }).update({ user_id: ins.id, [emailCol]: email, updated_at: db.fn.now() })
+      }
+
+      return res.json({
+        success: true,
+        user: userRow,
+        temporary_password: tempPassword,
+        linked_name: `${record.first_name || ''} ${record.last_name || ''}`.trim()
+      })
+    } catch (err) {
+      console.error('[activate-family-access] Error:', err)
+      return res.status(500).json({ message: err.message || 'Error activando el acceso familiar.' })
+    }
+  })
+
   const options = {
     Model: app.get('knexClient'),
     name: 'school.users',

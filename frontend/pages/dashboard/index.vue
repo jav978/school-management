@@ -169,6 +169,39 @@
       </section>
 
       <!-- Assigned Subjects & Dual Grading Mode Overview -->
+      <!-- Solvency Semaphore Strip (Admin & Staff ONLY — ZERO finance for Coordinator/Control de Estudios) -->
+      <section
+        v-if="canSeeFinance && stats.solvency_summary"
+        data-testid="dashboard-solvency-summary"
+        class="surface-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
+        <div class="space-y-0.5">
+          <h2 class="text-sm sm:text-base font-semibold font-display text-slate-900 dark:text-slate-50 flex items-center gap-2">
+            <ui-icon name="shield" size="sm" />
+            <span>Semáforo de Solvencia Institucional</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Control automático de acceso a calificaciones y boletas ({{ stats.solvency_summary.grace_days }} días de gracia)
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold tabular-nums">
+            Solventes: {{ stats.solvency_summary.solvente + stats.solvency_summary.exonerado }}
+          </span>
+          <span class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-semibold tabular-nums">
+            Gracia / Prórroga: {{ stats.solvency_summary.en_gracia + stats.solvency_summary.prorroga }}
+          </span>
+          <span class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-semibold tabular-nums">
+            Morosos / Bloq.: {{ stats.solvency_summary.moroso + stats.solvency_summary.bloqueo_manual }}
+          </span>
+          <NuxtLink to="/finance" class="btn-primary py-1.5 px-3 text-xs">
+            <span>Gestionar en Finanzas</span>
+            <ui-icon name="arrowRight" size="xs" />
+          </NuxtLink>
+        </div>
+      </section>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section class="lg:col-span-8 surface-card p-5 space-y-4">
           <div class="flex items-center justify-between gap-3">
@@ -458,6 +491,39 @@
         </NuxtLink>
       </section>
 
+      <!-- Solvency Semaphore Strip (Admin & Staff ONLY — ZERO finance for Coordinator/Control de Estudios) -->
+      <section
+        v-if="canSeeFinance && stats.solvency_summary"
+        data-testid="dashboard-solvency-summary"
+        class="surface-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
+        <div class="space-y-0.5">
+          <h2 class="text-sm sm:text-base font-semibold font-display text-slate-900 dark:text-slate-50 flex items-center gap-2">
+            <ui-icon name="shield" size="sm" />
+            <span>Semáforo de Solvencia Institucional</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Control automático de acceso a calificaciones y boletas ({{ stats.solvency_summary.grace_days }} días de gracia)
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold tabular-nums">
+            Solventes: {{ stats.solvency_summary.solvente + stats.solvency_summary.exonerado }}
+          </span>
+          <span class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-semibold tabular-nums">
+            Gracia / Prórroga: {{ stats.solvency_summary.en_gracia + stats.solvency_summary.prorroga }}
+          </span>
+          <span class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-semibold tabular-nums">
+            Morosos / Bloq.: {{ stats.solvency_summary.moroso + stats.solvency_summary.bloqueo_manual }}
+          </span>
+          <NuxtLink to="/finance" class="btn-primary py-1.5 px-3 text-xs">
+            <span>Gestionar en Finanzas</span>
+            <ui-icon name="arrowRight" size="xs" />
+          </NuxtLink>
+        </div>
+      </section>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div v-if="canSeeFinance" class="lg:col-span-8 flex flex-col gap-3">
           <ui-chart
@@ -482,10 +548,10 @@
           <div class="flex items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-semibold font-display text-slate-900 dark:text-slate-50">
-                Accesos operativos de Control de Estudios
+                {{ currentRole === 'coordinator' ? 'Accesos operativos de Coordinación Académica' : 'Accesos operativos de Control de Estudios' }}
               </h2>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Gestión de matrícula activa (419 estudiantes), horarios sin colisiones, materias y emisión oficial PDF
+                Gestión de matrícula activa, horarios sin colisiones, supervisión pedagógica y emisión oficial PDF
               </p>
             </div>
             <NuxtLink to="/reports" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
@@ -667,6 +733,36 @@
     <!-- 3. STUDENT / PARENT PERSONALIZED VIEW                               -->
     <!-- =================================================================== -->
     <template v-else-if="stats && isStudentOrParent">
+      <!-- Live Solvency Notice when any linked student is overdue/blocked -->
+      <section
+        v-if="anyChildInsolvent"
+        data-testid="dashboard-solvency-alert"
+        class="surface-card border-2 border-dashed border-amber-400/70 dark:border-amber-600/50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+            <ui-icon name="lock" size="sm" />
+          </div>
+          <div class="space-y-1 text-xs sm:text-sm">
+            <p class="font-bold text-slate-900 dark:text-white">
+              Consulta digital de calificaciones y boletas restringida por solvencia
+            </p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">
+              Para consultar notas mientras regulariza sus mensualidades, acuda a <strong>Control de Estudios</strong>.
+              Convivencia escolar, asistencia, horarios y tareas continúan totalmente habilitados.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <NuxtLink v-if="currentRole === 'parent'" to="/finance" class="btn-primary text-xs py-2 px-3.5">
+            Reportar pago
+          </NuxtLink>
+          <NuxtLink to="/behavior" class="btn-secondary text-xs py-2 px-3.5">
+            Convivencia
+          </NuxtLink>
+        </div>
+      </section>
+
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="surface-card p-5">
           <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Estudiantes vinculados</p>
@@ -700,8 +796,16 @@
             <h2 class="text-base font-semibold font-display">Calificaciones recientes</h2>
             <NuxtLink to="/grades" class="text-xs font-medium text-blue-900 dark:text-blue-400 hover:underline">Ver todas</NuxtLink>
           </div>
+          <div
+            v-if="allChildrenInsolvent"
+            class="p-5 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/50 text-center space-y-2 text-xs"
+          >
+            <ui-icon name="lock" size="md" class="text-amber-700 dark:text-amber-400 mx-auto" />
+            <p class="font-semibold text-slate-900 dark:text-white">Calificaciones restringidas por solvencia administrativa</p>
+            <p class="text-slate-600 dark:text-slate-300">Regulariza tu estado de cuenta o acude a Control de Estudios.</p>
+          </div>
           <ui-empty-state
-            v-if="!stats.personal?.recent_grades?.length"
+            v-else-if="!stats.personal?.recent_grades?.length"
             icon="grades"
             title="Sin calificaciones registradas"
             message="Las evaluaciones calificadas aparecerán automáticamente aquí."
@@ -787,8 +891,17 @@ const pageTitle = computed(() => {
   if (currentRole.value === 'teacher') return 'Panel Docente'
   if (currentRole.value === 'control_estudio') return 'Panel de Control de Estudios'
   if (currentRole.value === 'coordinator') return 'Panel de Coordinación Académica'
+  if (currentRole.value === 'staff') return 'Panel de Administración y Cobranzas'
   return 'Panel Institucional'
 })
+
+const personalStudents = computed(() => stats.value?.personal?.students || [])
+const anyChildInsolvent = computed(() =>
+  personalStudents.value.some((s: any) => s.solvency && s.solvency.is_solvent === false)
+)
+const allChildrenInsolvent = computed(() =>
+  personalStudents.value.length > 0 && personalStudents.value.every((s: any) => s.solvency && s.solvency.is_solvent === false)
+)
 
 const formattedCurrentDate = computed(() => {
   const now = new Date()

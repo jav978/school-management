@@ -10,6 +10,7 @@ const {
   qualitativeCodeToPoints,
   suggestMppeLiteralFromQualitative
 } = require('../lib/teacher-scope')
+const { evaluateStudentsSolvencyMap } = require('../lib/solvency')
 
 class GradesService extends KnexService {
   async find(params) {
@@ -91,16 +92,35 @@ class GradesService extends KnexService {
       }
     }
 
-    const data = await knexQuery.orderBy([
+    const rawData = await knexQuery.orderBy([
       { column: 'e.exam_date', order: 'desc' },
       { column: 's.last_name', order: 'asc' }
     ])
 
+    // Enforce solvency gate for parent & student roles (ZERO grade leakage in API!)
+    if (['parent', 'student'].includes(params?.user?.role)) {
+      const stIds = rawData.map(r => r.student_id).filter(Boolean)
+      const solvMap = await evaluateStudentsSolvencyMap(db, stIds)
+      const blockedAny = [...solvMap.values()].find(s => !s.is_solvent) || null
+      const visible = rawData.filter(r => {
+        const s = solvMap.get(Number(r.student_id))
+        return !s || s.is_solvent
+      })
+      return {
+        total: visible.length,
+        limit: 100,
+        skip: 0,
+        solvency_blocked: Boolean(blockedAny && visible.length === 0),
+        solvency: blockedAny,
+        data: visible
+      }
+    }
+
     return {
-      total: data.length,
+      total: rawData.length,
       limit: 100,
       skip: 0,
-      data
+      data: rawData
     }
   }
 

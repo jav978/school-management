@@ -16,96 +16,199 @@
         </div>
       </div>
 
-      <!-- Center-Left: Omnisearch (Desktop / Tablet) -->
+      <!-- Center-Left: Omnisearch (Desktop / Tablet — Full Keyboard & A11y) -->
       <div class="hidden sm:block flex-1 max-w-md mr-auto relative" ref="searchContainerRef">
         <label for="header-omnisearch" class="sr-only">Buscar en el sistema</label>
         <div class="relative w-full">
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <ui-icon name="search" size="sm" />
+            <ui-icon :name="searchLoading ? 'loader' : 'search'" size="sm" :class="searchLoading ? 'animate-spin' : ''" />
           </div>
           <input
             id="header-omnisearch"
             ref="desktopSearchInputRef"
             v-model="searchQuery"
-            @focus="isDesktopSearchFocused = true"
+            @focus="onDesktopSearchFocus"
+            @keydown="handleSearchKeydown"
             type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            :aria-expanded="isDesktopSearchFocused"
+            aria-controls="header-omnisearch-listbox"
+            :aria-activedescendant="activeResultId"
             data-testid="header-omnisearch-input"
-            :placeholder="t('searchPlaceholder', 'Buscar alumnos, cédulas, materias, módulos...')"
-            class="w-full pl-9 pr-14 py-2 text-sm bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 dark:focus:ring-blue-500/30 focus:border-blue-900 dark:focus:border-blue-500 text-slate-900 dark:text-slate-100 placeholder-slate-400 transition-colors"
+            :placeholder="t('searchPlaceholder', 'Buscar estudiante, apellido, grado, cédula, materia...')"
+            class="w-full pl-9 pr-20 py-2 text-sm bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)] text-slate-900 dark:text-slate-100 placeholder-slate-400 transition-colors"
           />
-          <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
-            <kbd class="hidden md:inline-block font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+          <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
+            <button
+              v-if="searchQuery.length > 0"
+              type="button"
+              aria-label="Limpiar búsqueda"
+              @mousedown.prevent="clearSearch"
+              class="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <ui-icon name="x" size="xs" />
+            </button>
+            <button
+              type="button"
+              tabindex="-1"
+              @mousedown.prevent="focusOmnisearch"
+              title="Atajo rápido: Ctrl + K"
+              class="hidden md:inline-flex items-center font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:border-[var(--primary)] cursor-pointer"
+            >
               Ctrl K
-            </kbd>
+            </button>
           </div>
         </div>
 
-        <!-- Omnisearch Results Popover -->
+        <!-- Omnisearch Results Popover (Keyboard-Navigable Listbox) -->
         <div
-          v-if="isDesktopSearchFocused && searchQuery.trim().length >= 1"
-          class="absolute top-full left-0 mt-1.5 w-full max-w-lg bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50 overflow-hidden"
+          v-if="isDesktopSearchFocused"
+          id="header-omnisearch-listbox"
+          role="listbox"
+          data-testid="header-omnisearch-results"
+          class="absolute top-full left-0 mt-1.5 w-full min-w-[360px] max-w-xl bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-2 z-50 overflow-hidden"
         >
           <div class="px-3.5 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span class="font-medium">Búsqueda rápida</span>
+            <span class="font-medium">{{ searchQuery.trim() ? 'Resultados globales' : 'Accesos rápidos' }}</span>
             <span class="tabular-nums font-medium">{{ searchResults.total }} resultado{{ searchResults.total !== 1 ? 's' : '' }}</span>
           </div>
 
-          <div class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 p-1.5">
-            <div v-if="searchResults.modules.length > 0" class="py-1">
-              <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Módulos</p>
+          <div ref="searchListboxRef" class="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 p-1.5">
+            <!-- Estudiantes -->
+            <div v-if="searchResults.students.length > 0" class="py-1">
+              <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Estudiantes ({{ searchResults.students.length }})
+              </p>
               <button
-                v-for="item in searchResults.modules"
+                v-for="item in searchResults.students"
                 :key="item.id"
+                :id="`omnisearch-opt-${item.id}`"
+                role="option"
+                :aria-selected="isFlatActive(item.id)"
+                data-testid="omnisearch-student-item"
                 type="button"
+                @mouseenter="setActiveById(item.id)"
                 @mousedown.prevent="handleSelectSearchResult(item)"
-                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                :class="isFlatActive(item.id)
+                  ? 'bg-[var(--primary-soft)] text-slate-900 dark:text-white ring-1 ring-[var(--primary)]/40'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'"
               >
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ item.subtitle }}</p>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <ui-icon name="students" size="sm" class="text-slate-400 flex-shrink-0" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">{{ item.subtitle }}</p>
+                  </div>
+                </div>
+                <span class="text-xs font-semibold text-[var(--primary)] flex-shrink-0">Ver</span>
+              </button>
+            </div>
+
+            <!-- Docentes -->
+            <div v-if="searchResults.teachers.length > 0" class="py-1">
+              <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Docentes ({{ searchResults.teachers.length }})
+              </p>
+              <button
+                v-for="item in searchResults.teachers"
+                :key="item.id"
+                :id="`omnisearch-opt-${item.id}`"
+                role="option"
+                :aria-selected="isFlatActive(item.id)"
+                data-testid="omnisearch-teacher-item"
+                type="button"
+                @mouseenter="setActiveById(item.id)"
+                @mousedown.prevent="handleSelectSearchResult(item)"
+                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                :class="isFlatActive(item.id)
+                  ? 'bg-[var(--primary-soft)] text-slate-900 dark:text-white ring-1 ring-[var(--primary)]/40'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'"
+              >
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <ui-icon name="teachers" size="sm" class="text-slate-400 flex-shrink-0" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ item.subtitle }}</p>
+                  </div>
+                </div>
+                <span class="text-xs font-semibold text-[var(--primary)] flex-shrink-0">Ver</span>
+              </button>
+            </div>
+
+            <!-- Materias -->
+            <div v-if="searchResults.subjects.length > 0" class="py-1">
+              <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Materias ({{ searchResults.subjects.length }})
+              </p>
+              <button
+                v-for="item in searchResults.subjects"
+                :key="item.id"
+                :id="`omnisearch-opt-${item.id}`"
+                role="option"
+                :aria-selected="isFlatActive(item.id)"
+                type="button"
+                @mouseenter="setActiveById(item.id)"
+                @mousedown.prevent="handleSelectSearchResult(item)"
+                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                :class="isFlatActive(item.id)
+                  ? 'bg-[var(--primary-soft)] text-slate-900 dark:text-white ring-1 ring-[var(--primary)]/40'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'"
+              >
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <ui-icon name="subjects" size="sm" class="text-slate-400 flex-shrink-0" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ item.subtitle }}</p>
+                  </div>
                 </div>
                 <ui-icon name="arrowRight" size="sm" class="text-slate-400 flex-shrink-0" />
               </button>
             </div>
 
-            <div v-if="searchResults.students.length > 0" class="py-1">
-              <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Estudiantes</p>
+            <!-- Módulos -->
+            <div v-if="searchResults.modules.length > 0" class="py-1">
+              <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Módulos</p>
               <button
-                v-for="item in searchResults.students"
+                v-for="item in searchResults.modules"
                 :key="item.id"
+                :id="`omnisearch-opt-${item.id}`"
+                role="option"
+                :aria-selected="isFlatActive(item.id)"
                 type="button"
+                @mouseenter="setActiveById(item.id)"
                 @mousedown.prevent="handleSelectSearchResult(item)"
-                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                :class="isFlatActive(item.id)
+                  ? 'bg-[var(--primary-soft)] text-slate-900 dark:text-white ring-1 ring-[var(--primary)]/40'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'"
               >
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">{{ item.subtitle }}</p>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <ui-icon :name="item.icon || 'dashboard'" size="sm" class="text-slate-400 flex-shrink-0" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ item.subtitle }}</p>
+                  </div>
                 </div>
-                <span class="text-xs font-medium text-blue-800 dark:text-blue-400">Ver</span>
-              </button>
-            </div>
-
-            <div v-if="searchResults.teachers.length > 0" class="py-1">
-              <p class="px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">Docentes</p>
-              <button
-                v-for="item in searchResults.teachers"
-                :key="item.id"
-                type="button"
-                @mousedown.prevent="handleSelectSearchResult(item)"
-                class="w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ item.subtitle }}</p>
-                </div>
-                <span class="text-xs font-medium text-blue-800 dark:text-blue-400">Ver</span>
+                <ui-icon name="arrowRight" size="sm" class="text-slate-400 flex-shrink-0" />
               </button>
             </div>
 
             <div v-if="searchResults.total === 0" class="p-5 text-center text-xs text-slate-500 dark:text-slate-400">
-              <p class="font-medium text-slate-700 dark:text-slate-200">Sin coincidencias para "{{ searchQuery }}"</p>
-              <p class="mt-0.5">Prueba buscando por nombre, cédula, materia o módulo.</p>
+              <p class="font-semibold text-slate-700 dark:text-slate-200">Sin coincidencias para "{{ searchQuery }}"</p>
+              <p class="mt-0.5">Prueba buscando por nombre, apellido, grado (ej. 3er Año), cédula o materia.</p>
             </div>
+          </div>
+
+          <!-- Keyboard Shortcuts Legend -->
+          <div class="px-3.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+            <div class="flex items-center gap-3">
+              <span><kbd class="px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[10px]">↑↓</kbd> Navegar</span>
+              <span><kbd class="px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[10px]">↵</kbd> Abrir</span>
+              <span><kbd class="px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[10px]">Esc</kbd> Cerrar</span>
+            </div>
+            <span class="hidden sm:inline font-mono text-[10px]">Sin acentos · Multipalabra</span>
           </div>
         </div>
       </div>
@@ -292,7 +395,7 @@
             @click="setActiveStudent(student.key)"
             class="px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer"
             :class="activeStudentKey === student.key
-              ? 'bg-blue-900 text-white dark:bg-blue-600'
+              ? 'bg-[var(--primary)] text-white'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'"
           >
             {{ student.first_name }}
@@ -308,7 +411,7 @@
             class="flex items-center gap-2.5 p-1 sm:px-2 sm:py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             title="Menú de usuario"
           >
-            <div class="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 bg-blue-900 dark:bg-blue-600 flex items-center justify-center text-white font-semibold text-xs select-none flex-shrink-0">
+            <div class="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 bg-[var(--primary)] flex items-center justify-center text-white font-semibold text-xs select-none flex-shrink-0">
               <img
                 v-if="userAvatarUrl && !avatarError"
                 :src="userAvatarUrl"
@@ -460,7 +563,7 @@
         @click="setActiveStudent(student.key)"
         class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex-shrink-0"
         :class="activeStudentKey === student.key
-          ? 'bg-blue-900 text-white dark:bg-blue-600'
+          ? 'bg-[var(--primary)] text-white'
           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'"
       >
         {{ student.first_name }}
@@ -470,7 +573,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useLanguage } from '~/composables/useLanguage'
 import { useInstitution } from '~/composables/useInstitution'
@@ -488,11 +591,13 @@ const api = useApi()
 const { t, currentLang, setLanguage } = useLanguage()
 const { institution } = useInstitution()
 const { representedStudents, activeStudentKey, setActiveStudent } = useActiveStudent()
-const { searchQuery, searchResults, preloadIndex, selectResult } = useOmnisearch()
+const { searchQuery, searchResults, isLoading: searchLoading, preloadIndex, selectResult } = useOmnisearch()
 const { openFeedback } = useFeedback()
 
 const isDesktopSearchFocused = ref(false)
 const isSearchMobileOpen = ref(false)
+const activeSearchIndex = ref(0)
+const searchListboxRef = ref<HTMLElement | null>(null)
 const isLangOpen = ref(false)
 const isMessagesOpen = ref(false)
 const isNotificationsOpen = ref(false)
@@ -540,9 +645,87 @@ const formatShortDate = (iso?: string) => {
   return d.toLocaleDateString('es-VE', { day: '2-digit', month: 'short' })
 }
 
+const activeResultItem = computed(() => searchResults.value.flat[activeSearchIndex.value] || null)
+const activeResultId = computed(() => (activeResultItem.value ? `omnisearch-opt-${activeResultItem.value.id}` : undefined))
+
+const isFlatActive = (id: string | number) => activeResultItem.value?.id === id
+
+const setActiveById = (id: string | number) => {
+  const idx = searchResults.value.flat.findIndex(item => item.id === id)
+  if (idx >= 0) activeSearchIndex.value = idx
+}
+
+watch(searchQuery, () => {
+  activeSearchIndex.value = 0
+})
+
+const scrollActiveOptionIntoView = () => {
+  nextTick(() => {
+    const id = activeResultId.value
+    if (!id) return
+    const el = document.getElementById(id)
+    if (el) el.scrollIntoView({ block: 'nearest' })
+  })
+}
+
+const focusOmnisearch = () => {
+  isDesktopSearchFocused.value = true
+  preloadIndex()
+  // Focus synchronously inside user gesture, with nextTick fallback
+  if (desktopSearchInputRef.value) {
+    desktopSearchInputRef.value.focus()
+    desktopSearchInputRef.value.select()
+  }
+  nextTick(() => {
+    desktopSearchInputRef.value?.focus()
+  })
+}
+
+const onDesktopSearchFocus = () => {
+  isDesktopSearchFocused.value = true
+  activeSearchIndex.value = 0
+  preloadIndex()
+}
+
+const clearSearch = () => {
+  searchQuery.value = ''
+  activeSearchIndex.value = 0
+  desktopSearchInputRef.value?.focus()
+}
+
+const handleSearchKeydown = (e: KeyboardEvent) => {
+  const list = searchResults.value.flat || []
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    isDesktopSearchFocused.value = true
+    if (list.length > 0) {
+      activeSearchIndex.value = (activeSearchIndex.value + 1) % list.length
+      scrollActiveOptionIntoView()
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    isDesktopSearchFocused.value = true
+    if (list.length > 0) {
+      activeSearchIndex.value = (activeSearchIndex.value - 1 + list.length) % list.length
+      scrollActiveOptionIntoView()
+    }
+  } else if (e.key === 'Enter') {
+    if (isDesktopSearchFocused.value && list.length > 0) {
+      e.preventDefault()
+      const chosen = list[activeSearchIndex.value] || list[0]
+      if (chosen) handleSelectSearchResult(chosen)
+    }
+  } else if (e.key === 'Escape') {
+    e.preventDefault()
+    isDesktopSearchFocused.value = false
+    desktopSearchInputRef.value?.blur()
+  }
+}
+
 const handleSelectSearchResult = (item: any) => {
   isDesktopSearchFocused.value = false
   isSearchMobileOpen.value = false
+  activeSearchIndex.value = 0
   if (typeof selectResult === 'function') {
     selectResult(item)
   } else if (item?.path) {
@@ -551,13 +734,20 @@ const handleSelectSearchResult = (item: any) => {
 }
 
 const handleGlobalKeydown = (e: KeyboardEvent) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+  const keyLower = (e.key || '').toLowerCase()
+  const isCtrlK = (e.metaKey || e.ctrlKey) && (keyLower === 'k' || e.code === 'KeyK')
+  const tag = (document.activeElement?.tagName || '').toUpperCase()
+  const isTypingField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || (document.activeElement as HTMLElement)?.isContentEditable
+  const isSlashShortcut = !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '/' && !isTypingField
+
+  if (isCtrlK || isSlashShortcut) {
     e.preventDefault()
+    e.stopPropagation()
     if (window.innerWidth >= 640) {
-      isDesktopSearchFocused.value = true
-      desktopSearchInputRef.value?.focus()
+      focusOmnisearch()
     } else {
       isSearchMobileOpen.value = true
+      preloadIndex()
     }
   } else if (e.key === 'Escape') {
     isDesktopSearchFocused.value = false
@@ -599,6 +789,7 @@ const currentRole = computed(() => authStore.userRole || authStore.user?.role ||
 const userRoleName = computed(() => {
   const map: Record<string, string> = {
     admin: 'Administrador',
+    staff: 'Administración y Cobranzas',
     teacher: 'Docente',
     coordinator: 'Coordinación',
     control_estudio: 'Control de Estudios',
@@ -656,11 +847,11 @@ onMounted(() => {
   preloadIndex()
   fetchHeaderFeeds()
   window.addEventListener('click', handleGlobalClick)
-  window.addEventListener('keydown', handleGlobalKeydown)
+  document.addEventListener('keydown', handleGlobalKeydown, true)
 })
 
 onUnmounted(() => {
   window.removeEventListener('click', handleGlobalClick)
-  window.removeEventListener('keydown', handleGlobalKeydown)
+  document.removeEventListener('keydown', handleGlobalKeydown, true)
 })
 </script>

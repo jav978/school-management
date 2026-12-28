@@ -136,15 +136,14 @@
             <span>{{ isSolvent ? 'Solvente' : 'No Solvente' }}</span>
           </span>
 
-          <button 
+          <NuxtLink
             v-if="canManage"
-            @click="toggleSolvency"
-            type="button"
-            class="px-2.5 py-1 text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-300 rounded-xl transition-all cursor-pointer"
-            title="Alternar estado de solvencia (Control Administrativo)"
+            to="/finance"
+            class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-300 rounded-lg transition-all cursor-pointer"
+            title="Gestionar solvencia y prórrogas en Finanzas"
           >
-            {{ isSolvent ? 'Simular Insolvencia' : 'Conceder Solvencia' }}
-          </button>
+            Gestionar Solvencia
+          </NuxtLink>
 
           <!-- Edit and Delete Buttons for active report card (Admin only) -->
           <div v-if="canManage && activeReportCard && activeReportCard.id" class="flex items-center gap-1.5 ml-1">
@@ -190,49 +189,15 @@
       <p class="text-xs text-slate-400 mt-1">Presiona "Emitir Nueva Boleta" para crear una evaluación formal.</p>
     </div>
 
-    <!-- SI EL REPRESENTANTE NO ESTÁ SOLVENTE: RESTRICCIÓN ADMINISTRATIVA -->
-    <div v-else-if="!isSolvent" class="bg-white dark:bg-[#111827] border-2 border-dashed border-amber-400/50 dark:border-amber-500/40 rounded-3xl p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-xl space-y-6 animate-fade-in print:hidden">
-      <div class="w-20 h-20 rounded-3xl flex items-center justify-center mx-auto text-4xl text-slate-600 dark:text-slate-300">
-        <ui-icon name="lock" size="sm" />
-      </div>
-
-      <div>
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-brand-gold border border-amber-300 dark:border-amber-700/50 mb-3">
-          Restricción Administrativa • Pendiente de Solvencia
-        </span>
-        <h2 class="text-xl sm:text-2xl font-black font-display text-slate-900 dark:text-white">
-          Boletín de Calificaciones No Disponible
-        </h2>
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed max-w-lg mx-auto">
-          Estimado Representante de <strong class="text-slate-900 dark:text-white">{{ activeReportCard?.student_name }}</strong>:
-          Para poder visualizar, descargar o imprimir la boleta de calificaciones en el sistema, es requisito indispensable encontrarse <strong>solvente con las mensualidades y compromisos administrativos</strong> de la U.E Santa Luisa.
-        </p>
-      </div>
-
-      <div class="p-4 bg-slate-50 dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto text-left space-y-2">
-        <p class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-          <span><ui-icon name="building" size="sm" /></span> ¿Cómo consultar su boleta?
-        </p>
-        <p>• Acérquese a la oficina de <strong>Control de Estudios o Administración</strong> del plantel para revisar su estado de cuenta.</p>
-        <p>• Si ya realizó su pago, registre su comprobante en el módulo de <strong>Tesorería y Finanzas</strong> para su oportuna conciliación.</p>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <NuxtLink 
-          to="/finance"
-          class="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2"
-        >
-          <span><ui-icon name="finance" size="xs" class="mr-1 align-text-bottom" /> Ir a Tesorería y Pagos</span>
-        </NuxtLink>
-        <button 
-          @click="toggleSolvency"
-          type="button"
-          class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all cursor-pointer"
-        >
-          <span><ui-icon name="sliders" size="xs" class="mr-1 align-text-bottom" /> Conceder Solvencia (Administrador)</span>
-        </button>
-      </div>
-    </div>
+    <!-- SI EL REPRESENTANTE / ESTUDIANTE NO ESTÁ SOLVENTE: RESTRICCIÓN ADMINISTRATIVA REAL -->
+    <ui-solvency-lock-banner
+      v-else-if="!isSolvent"
+      :student-name="activeReportCard?.student_name"
+      :solvency="activeReportCard?.solvency"
+      :role="currentRole"
+      module-label="Boletas de Calificaciones"
+      class="print:hidden"
+    />
 
     <!-- SI ESTÁ SOLVENTE: RENDERIZA LOS MODELOS DE BOLETA -->
     <div v-else id="boleta-printable-card" class="space-y-6">
@@ -699,30 +664,10 @@ const studentSolvencyMap = ref({})
 
 const isSolvent = computed(() => {
   if (!activeReportCard.value) return false
-  const cardId = activeReportCard.value.id
-  if (studentSolvencyMap.value[cardId] !== undefined) {
-    return studentSolvencyMap.value[cardId]
-  }
-
-  // Solvency rule for student and parent persona:
-  // Lapso 1: Solvent (visible and printable)
-  // Lapso 2: Insolvent (administrative restriction banner active)
-  if (isStudentOrParent.value) {
-    const period = (activeReportCard.value.period || '').toLowerCase()
-    if (period.includes('2') || period.includes('segundo') || period.includes('2do')) {
-      return false
-    }
-    return true
-  }
-
+  if (activeReportCard.value.solvency_blocked === true) return false
+  if (activeReportCard.value.solvency && activeReportCard.value.solvency.is_solvent === false) return false
   return activeReportCard.value.is_solvent !== false
 })
-
-const toggleSolvency = () => {
-  if (!activeReportCard.value) return
-  const cardId = activeReportCard.value.id
-  studentSolvencyMap.value[cardId] = !isSolvent.value
-}
 
 const modalForm = ref({
   student_id: 1,
@@ -738,77 +683,24 @@ const fetchReportCards = async () => {
   loading.value = true
   try {
     const [rcRes, stdRes] = await Promise.all([
-      api.get('report-cards'),
-      api.get('students')
+      api.get('report-cards', {}, { bypassCache: true }),
+      api.get('students').catch(() => ({ data: [] }))
     ])
 
-    students.value = stdRes.data || stdRes || []
-    const rawCards = rcRes.data || rcRes || []
+    students.value = stdRes?.data || stdRes || []
+    const rawCards = rcRes?.data || rcRes || []
 
     reportCards.value = rawCards
       .filter(rc => !rc.is_deleted && rc.status !== 'anulada')
       .map(rc => {
-        const std = students.value.find(s => s.id === rc.student_id)
+        const std = students.value.find(s => Number(s.id) === Number(rc.student_id))
         return {
           ...rc,
-          student_name: std ? `${std.first_name} ${std.last_name}` : 'Estudiante U.E Santa Luisa',
-          student_code: std?.student_id || 'STU-001',
-          grade_level: std?.grade || '1er Año A'
+          student_name: rc.student_name || (std ? `${std.first_name} ${std.last_name}` : `Estudiante #${rc.student_id}`),
+          student_code: rc.student_code || std?.student_id || '—',
+          grade_level: rc.grade_level || std?.grade || 'U.E. Santa Luisa'
         }
       })
-
-    if (reportCards.value.length === 0) {
-      reportCards.value = [
-        {
-          id: 1,
-          student_id: 1,
-          student_name: 'Gabriel Martínez',
-          student_code: 'SL-2026-301',
-          grade_level: '3er Año - Sección U',
-          academic_year: '2025-2026',
-          period: '1er Lapso',
-          education_level: 'media',
-          final_average: 18.4,
-          final_letter: 'A',
-          is_solvent: true,
-          verification_code: 'SL-BOL-2026-001',
-          status: 'emitida',
-          issue_date: '2026-12-18',
-          teacher_observations: 'Excelente desempeño académico, compromiso y perseverancia en todas las áreas de formación.',
-          subject_grades: JSON.stringify([
-            { subject_name: 'Matemática', score: 19, letter: 'A', observations: 'Excelente dominio de polinomios' },
-            { subject_name: 'Física Teórica', score: 18, letter: 'A', observations: 'Destacada participación en laboratorio' },
-            { subject_name: 'Castellano y Literatura', score: 17, letter: 'A', observations: 'Notable capacidad de redacción y análisis' },
-            { subject_name: 'Biología Celular', score: 20, letter: 'A', observations: 'Rendimiento sobresaliente' },
-            { subject_name: 'Química General', score: 18, letter: 'A', observations: 'Muy buen desenvolvimiento experimental' },
-            { subject_name: 'Inglés Instrumental', score: 19, letter: 'A', observations: 'Fluidez y comprensión cabal' }
-          ])
-        },
-        {
-          id: 2,
-          student_id: 1,
-          student_name: 'Gabriel Martínez',
-          student_code: 'SL-2026-301',
-          grade_level: '3er Año - Sección U',
-          academic_year: '2025-2026',
-          period: '2do Lapso',
-          education_level: 'media',
-          final_average: 17.9,
-          final_letter: 'A',
-          is_solvent: false,
-          verification_code: 'SL-BOL-2026-002',
-          status: 'emitida',
-          issue_date: '2027-04-10',
-          teacher_observations: 'Buen desempeño general con oportunidad de mejora en participación grupal.',
-          subject_grades: JSON.stringify([
-            { subject_name: 'Matemática', score: 18, letter: 'A', observations: 'Buen desempeño' },
-            { subject_name: 'Física Teórica', score: 17, letter: 'A', observations: 'Aprobado sobresaliente' },
-            { subject_name: 'Castellano y Literatura', score: 18, letter: 'A', observations: 'Excelente' },
-            { subject_name: 'Biología Celular', score: 19, letter: 'A', observations: 'Excelente' }
-          ])
-        }
-      ]
-    }
 
     if (reportCards.value.length > 0 && !selectedReportCardId.value) {
       selectedReportCardId.value = reportCards.value[0].id
@@ -821,68 +713,7 @@ const fetchReportCards = async () => {
 }
 
 const activeReportCard = computed(() => {
-  if (isParent.value && activeStudent.value) {
-    const studentName = isCarlos.value ? 'Carlos' : 'María'
-    const match = reportCards.value.find(rc => rc.student_name.toLowerCase().includes(studentName.toLowerCase()))
-    if (match) return match
-
-    // If no exact match in fetched data, dynamically generate the official report card for this child
-    if (isMaria.value) {
-      return {
-        id: 99,
-        student_id: 2,
-        student_name: 'María Johnson Vásquez',
-        student_code: 'SL-2026-102',
-        grade_level: '1° Primaria - Sección U',
-        academic_year: '2025-2026',
-        period: '1er Lapso',
-        education_level: 'primaria',
-        final_average: 19.1,
-        final_letter: 'A',
-        is_solvent: true,
-        verification_code: 'SL-BOL-2026-089',
-        status: 'emitida',
-        issue_date: '2026-12-18',
-        teacher_observations: 'Excelente desenvolvimiento, lectoescritura avanzada, compañerismo y destacada creatividad.',
-        subject_grades: [
-          { subject_name: 'Lengua y Literatura', score: 19, letter: 'A', observations: 'Excelente fluidez lectora y caligrafía' },
-          { subject_name: 'Matemática y Pensamiento Lógico', score: 20, letter: 'A', observations: 'Habilidad sobresaliente en cálculo inicial' },
-          { subject_name: 'Ciencias Naturales y Salud', score: 19, letter: 'A', observations: 'Muy participativa en proyectos ecológicos' },
-          { subject_name: 'Identidad, Ciudadanía y Soberanía', score: 18, letter: 'A', observations: 'Sentido de pertenencia y buenos valores' },
-          { subject_name: 'Educación Física y Deporte', score: 20, letter: 'A', observations: 'Coordinación motriz excelente' },
-          { subject_name: 'Artes Plásticas y Música', score: 19, letter: 'A', observations: 'Gran sensibilidad y talento artístico' }
-        ]
-      }
-    } else {
-      return {
-        id: 1,
-        student_id: 1,
-        student_name: 'Carlos Johnson Vásquez',
-        student_code: 'SL-2026-301',
-        grade_level: '3er Año - Sección U',
-        academic_year: '2025-2026',
-        period: '1er Lapso',
-        education_level: 'media',
-        final_average: 18.4,
-        final_letter: 'A',
-        is_solvent: true,
-        verification_code: 'SL-BOL-2026-042',
-        status: 'emitida',
-        issue_date: '2026-12-18',
-        teacher_observations: 'Excelente desempeño académico, liderazgo estudiantil y disciplina en las ciencias exactas.',
-        subject_grades: [
-          { subject_name: 'Matemática', score: 19, letter: 'A', observations: 'Excelente dominio de polinomios' },
-          { subject_name: 'Física Teórica', score: 18, letter: 'A', observations: 'Destacada participación en laboratorio' },
-          { subject_name: 'Castellano y Literatura', score: 17, letter: 'A', observations: 'Notable capacidad de redacción y análisis' },
-          { subject_name: 'Biología Celular', score: 20, letter: 'A', observations: 'Rendimiento sobresaliente' },
-          { subject_name: 'Química General', score: 18, letter: 'A', observations: 'Muy buen desenvolvimiento experimental' },
-          { subject_name: 'Inglés Instrumental', score: 19, letter: 'A', observations: 'Fluidez y comprensión cabal' }
-        ]
-      }
-    }
-  }
-
-  return reportCards.value.find(rc => rc.id === selectedReportCardId.value) || reportCards.value[0]
+  return reportCards.value.find(rc => rc.id === selectedReportCardId.value) || reportCards.value[0] || null
 })
 
 const gradesList = computed(() => {
@@ -928,6 +759,7 @@ const buildBoletaPdfPayload = () => {
     subjects = []
   }
   return {
+    student_id: rc.student_id,
     model: selectedModel.value || 'moderna',
     title: `BOLETÍN INFORMATIVO DE CALIFICACIONES — ${(rc.period || '1er Momento').toUpperCase()}`,
     subtitle: `Año Escolar ${rc.academic_year || '2026-2027'} · Escala Oficial MPPE`,

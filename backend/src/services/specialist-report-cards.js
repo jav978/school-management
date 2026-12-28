@@ -1,6 +1,7 @@
 const { BadRequest, Forbidden, NotFound } = require('@feathersjs/errors')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { resolveTeacherId, getTeacherClassSubjects, getTeacherCapabilities } = require('../lib/teacher-scope')
+const { evaluateStudentsSolvencyMap } = require('../lib/solvency')
 
 async function assertTeacherSpecialistBoletaAccess(context) {
   if (!context.params?.provider) return context
@@ -88,7 +89,28 @@ class SpecialistReportCardsService {
     if (query.class_id) q = q.where('src.class_id', Number(query.class_id))
     if (query.specialist_area) q = q.whereILike('src.specialist_area', `%${query.specialist_area}%`)
 
-    const data = await q.orderBy('src.updated_at', 'desc').orderBy('src.id', 'desc')
+    const rawRows = await q.orderBy('src.updated_at', 'desc').orderBy('src.id', 'desc')
+    const enforceSolvency = ['parent', 'student'].includes(user?.role)
+    if (!enforceSolvency) {
+      return { total: rawRows.length, data: rawRows }
+    }
+
+    const stIds = rawRows.map(r => r.student_id).filter(Boolean)
+    const solvMap = await evaluateStudentsSolvencyMap(this.db, stIds)
+    const data = rawRows.map(r => {
+      const solv = solvMap.get(Number(r.student_id))
+      const blocked = solv ? !solv.is_solvent : false
+      return {
+        ...r,
+        solvency_blocked: blocked,
+        solvency: solv || null,
+        competencies_snapshot: blocked ? [] : r.competencies_snapshot,
+        final_literal: blocked ? null : r.final_literal,
+        qualitative_summary: blocked ? null : r.qualitative_summary,
+        attachment_id: blocked ? null : r.attachment_id,
+        attachment_external_url: blocked ? null : r.attachment_external_url
+      }
+    })
     return { total: data.length, data }
   }
 

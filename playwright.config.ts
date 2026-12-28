@@ -15,11 +15,12 @@ export default defineConfig({
     baseURL: 'http://localhost:3001',
     headless: !process.env.HEADED && !process.env.SLOWMO,
     launchOptions: {
+      executablePath: process.env.PW_EXECUTABLE_PATH || (require('fs').existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined),
       slowMo: process.env.SLOWMO ? parseInt(process.env.SLOWMO, 10) : 0,
     },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: 'off',
     viewport: { width: 1280, height: 720 }
   },
   projects: [

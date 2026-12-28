@@ -164,8 +164,8 @@ class PaymentsService extends KnexService {
 
       for (const fee of openFees) {
         if (remaining <= 0.009) break
-        const due = Number(fee.amount_due || 0)
-        const paid = Number(fee.amount_paid || 0)
+        const due = Math.max(0, Number(fee.amount || 0) - Number(fee.discount_amount || 0))
+        const paid = Number(fee.paid_amount || 0)
         const owed = Math.max(0, due - paid)
         if (owed <= 0.009) continue
 
@@ -175,9 +175,10 @@ class PaymentsService extends KnexService {
         await db('school.student_fees')
           .where({ id: fee.id })
           .update({
-            amount_paid: nextPaid,
+            paid_amount: nextPaid,
+            is_paid: nextStatus === 'paid',
             status: nextStatus,
-            paid_date: nextStatus === 'paid' ? new Date().toISOString().split('T')[0] : fee.paid_date,
+            paid_at: nextStatus === 'paid' ? new Date() : fee.paid_at,
             updated_at: new Date()
           })
         remaining = Number((remaining - apply).toFixed(2))

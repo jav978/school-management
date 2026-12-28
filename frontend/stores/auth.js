@@ -2,7 +2,10 @@ import { defineStore } from 'pinia'
 import { clearApiCache } from '~/composables/useApi'
 
 function isHttpsContext() {
-  return process.env.NODE_ENV === 'production' || (import.meta.client && window.location.protocol === 'https:')
+  if (import.meta.client) {
+    return window.location.protocol === 'https:'
+  }
+  return process.env.NODE_ENV === 'production' && !process.env.LOCAL_TEST
 }
 
 export const useAuthStore = defineStore('auth', {
@@ -378,12 +381,21 @@ export const useAuthStore = defineStore('auth', {
 
       try {
         const config = useRuntimeConfig()
+        const reqHeaders = {
+          Authorization: `Bearer ${token}`
+        }
+        // Preserve the real browser User-Agent during Nuxt SSR reload so device-bound JWT verification succeeds
+        if (import.meta.server) {
+          try {
+            const incoming = useRequestHeaders(['user-agent', 'x-forwarded-for'])
+            if (incoming?.['user-agent']) reqHeaders['user-agent'] = incoming['user-agent']
+            if (incoming?.['x-forwarded-for']) reqHeaders['x-forwarded-for'] = incoming['x-forwarded-for']
+          } catch (_) {}
+        }
         const response = await $fetch(`${config.public.apiBase}/authentication`, {
           method: 'GET',
           timeout: 10000,
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          headers: reqHeaders
         })
 
         if (response && response.authenticated && response.user) {

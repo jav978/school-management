@@ -3,6 +3,7 @@ const path = require('path')
 const crypto = require('crypto')
 const PDFDocument = require('pdfkit')
 const QRCode = require('qrcode')
+const { evaluateStudentSolvency } = require('../lib/solvency')
 
 const LOGO_COLEGIO = path.resolve(__dirname, '../../assets/logocolegio.png')
 const LOGO_MPPE = path.resolve(__dirname, '../../assets/logomppe.png')
@@ -1457,6 +1458,32 @@ module.exports = function (app) {
       const db = app.get('knexClient')
       const inst = await getInstitutionMeta(db)
 
+      // STRICT SERVER-SIDE SOLVENCY GATE for parent / student boleta PDF downloads
+      if (['parent', 'student'].includes(user.role)) {
+        let targetStudentId = body.student_id ? Number(body.student_id) : null
+        if (user.role === 'student') {
+          const st = await db('school.students').where({ user_id: user.id, is_deleted: false }).first()
+          targetStudentId = st?.id || null
+        } else if (user.role === 'parent') {
+          const parent = await db('school.parents').where({ user_id: user.id, is_deleted: false }).first()
+          const links = parent ? await db('school.student_parents').where({ parent_id: parent.id }).select('student_id') : []
+          const allowed = links.map(l => Number(l.student_id))
+          if (!targetStudentId || !allowed.includes(targetStudentId)) {
+            targetStudentId = allowed[0] || null
+          }
+        }
+        if (targetStudentId) {
+          const solv = await evaluateStudentSolvency(db, targetStudentId)
+          if (!solv.is_solvent) {
+            return res.status(403).json({
+              error: solv.lock_message,
+              solvency_blocked: true,
+              solvency: solv
+            })
+          }
+        }
+      }
+
       const model = ['moderna', 'clasica', 'compacta'].includes(body.model) ? body.model : 'moderna'
       const studentName = String(body.student_name || 'Estudiante').trim()
       const studentId = String(body.student_code || body.national_id || '—').trim()
@@ -1657,6 +1684,32 @@ module.exports = function (app) {
       const db = app.get('knexClient')
       const inst = await getInstitutionMeta(db)
 
+      // STRICT SERVER-SIDE SOLVENCY GATE for parent / student boleta PDF downloads
+      if (['parent', 'student'].includes(user.role)) {
+        let targetStudentId = body.student_id ? Number(body.student_id) : null
+        if (user.role === 'student') {
+          const st = await db('school.students').where({ user_id: user.id, is_deleted: false }).first()
+          targetStudentId = st?.id || null
+        } else if (user.role === 'parent') {
+          const parent = await db('school.parents').where({ user_id: user.id, is_deleted: false }).first()
+          const links = parent ? await db('school.student_parents').where({ parent_id: parent.id }).select('student_id') : []
+          const allowed = links.map(l => Number(l.student_id))
+          if (!targetStudentId || !allowed.includes(targetStudentId)) {
+            targetStudentId = allowed[0] || null
+          }
+        }
+        if (targetStudentId) {
+          const solv = await evaluateStudentSolvency(db, targetStudentId)
+          if (!solv.is_solvent) {
+            return res.status(403).json({
+              error: solv.lock_message,
+              solvency_blocked: true,
+              solvency: solv
+            })
+          }
+        }
+      }
+
       const template = ['classic', 'modern_gold', 'academic'].includes(body.template) ? body.template : 'classic'
       const recipient = String(body.student_name || body.recipient_name || 'Estudiante Distinguido').trim()
       const title = String(body.title || 'DIPLOMA DE HONOR AL MÉRITO ACADÉMICO').trim()
@@ -1774,6 +1827,111 @@ module.exports = function (app) {
       console.error('[PDF /certificate] Error:', err)
       if (!res.headersSent) {
         return res.status(err.code || 500).json({ error: err.message || 'Error generando el diploma PDF.' })
+      }
+    }
+  })
+
+  // 8. OFFICIAL A4 PAYMENT RECEIPT PDF (+ QR) — Admin, Administrativo (staff), and owning Parent
+  app.get('/reports-pdf/payment-receipt/:id', async (req, res) => {
+    try {
+      const user = await authenticateExpressRequest(app, req)
+      if (!user) return res.status(401).json({ error: 'Sesión requerida.' })
+      if (!['admin', 'staff', 'parent'].includes(user.role)) {
+        return res.status(403).json({ error: 'No autorizado para descargar recibos de pago.' })
+      }
+      const db = app.get('knexClient')
+      const payment = await db('school.payments').where({ id: req.params.id }).first()
+      if (!payment || payment.is_deleted) {
+        return res.status(404).json({ error: 'Pago no encontrado.' })
+      }
+
+      // Ownership check for parent
+      if (user.role === 'parent') {
+        const parent = await db('school.parents').where({ user_id: user.id, is_deleted: false }).first()
+        const links = parent ? await db('school.student_parents').where({ parent_id: parent.id }).select('student_id') : []
+        const ownedIds = links.map(l => Number(l.student_id))
+        if (!payment.student_id || !ownedIds.includes(Number(payment.student_id))) {
+          return res.status(403).json({ error: 'Solo puede descargar recibos de sus representados.' })
+        }
+      }
+
+      const inst = await getInstitutionMeta(db)
+      const student = payment.student_id
+        ? await db('school.students as s')
+            .leftJoin('school.classes as c', 'c.id', 's.current_class_id')
+            .where('s.id', payment.student_id)
+            .select('s.first_name', 's.last_name', 's.student_id as student_code', 's.national_id', 'c.name as class_name')
+            .first()
+        : null
+
+      const vCode = makeVerificationCode('SL-REC')
+      const qrBuffer = await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`)
+      await recordDocumentVerification(db, {
+        code: vCode,
+        docType: 'Recibo Oficial de Pago',
+        title: `RECIBO DE PAGO #${payment.id}`,
+        recipientName: `${payment.payer_first_name || ''} ${payment.payer_last_name || ''}`.trim(),
+        details: `Monto: $${Number(payment.amount || 0).toFixed(2)} ${payment.currency || 'USD'} · Ref: ${payment.reference_number} · Estado: ${payment.status}`,
+        user
+      })
+
+      return await sendPdfDocument(res, `Recibo_Pago_${payment.id}.pdf`, () => {
+        const doc = new PDFDocument({
+          size: 'A4',
+          layout: 'portrait',
+          margins: { top: 28, bottom: 28, left: 28, right: 28 },
+          info: { Title: `Recibo de Pago #${payment.id} — ${inst.name}` }
+        })
+        const margin = doc.page.margins.left
+        const usableW = doc.page.width - margin * 2
+        let y = drawInstitutionalHeader(doc, {
+          title: `COMPROBANTE OFICIAL DE PAGO — ${payment.id}`,
+          subtitle: `Administración y Tesorería Escolar  ·  Estado: ${String(payment.status || 'pendiente').toUpperCase()}`,
+          rightTop: `Ref: ${payment.reference_number || '—'}`,
+          rightBottom: `Emitido: ${fmtNowVE()}`,
+          qrBuffer,
+          verificationCode: vCode,
+          includeMppeLogo: true,
+          inst
+        })
+
+        const rows = [
+          ['Pagador / Representante:', `${payment.payer_first_name || ''} ${payment.payer_last_name || ''}`.trim()],
+          ['Cédula de Identidad:', payment.payer_id_card || '—'],
+          ['Estudiante Beneficiario:', student ? `${student.last_name} ${student.first_name} (${student.student_code || '—'} · ${student.class_name || '—'})` : 'Pago general / Sin asignar'],
+          ['Fecha del Pago:', fmtDateVE(payment.payment_date || payment.created_at)],
+          ['Método / Banco:', `${String(payment.payment_type || 'transferencia').toUpperCase()}  ·  ${payment.bank_origin || '—'}`],
+          ['Número de Referencia:', payment.reference_number || '—'],
+          ['Monto Pagado:', `$${Number(payment.amount || 0).toFixed(2)} ${payment.currency || 'USD'}${payment.amount_bs ? `  (Bs. ${Number(payment.amount_bs).toLocaleString('es-VE', { minimumFractionDigits: 2 })})` : ''}`],
+          ['Estado de Conciliación:', String(payment.status || 'pendiente').toUpperCase()],
+          ['Observaciones:', payment.notes || 'Sin observaciones adicionales.']
+        ]
+
+        rows.forEach(([lbl, val], idx) => {
+          const rh = 24
+          const bg = idx % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF'
+          doc.rect(margin, y, 165, rh).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+          doc.rect(margin + 165, y, usableW - 165, rh).fillAndStroke(bg, PALETTE.border)
+          doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8).text(lbl, margin + 8, y + 7.5, { width: 149, lineBreak: false })
+          doc.fillColor(PALETTE.ink).font(idx === 6 || idx === 7 ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.2)
+            .text(String(val), margin + 173, y + 7.5, { width: usableW - 181, ellipsis: true, lineBreak: false })
+          y += rh
+        })
+
+        drawFooterSignatures(doc, {
+          leftName: 'Departamento de Administración',
+          leftLabel: 'Tesorería y Cobranzas',
+          rightName: inst.principal,
+          rightLabel: 'Dirección General / Sello',
+          footerNote: `Verificación Digital QR: ${vCode}  ·  ${inst.name} (RIF ${inst.rif})`
+        })
+
+        return doc
+      })
+    } catch (err) {
+      console.error('[PDF /payment-receipt] Error:', err)
+      if (!res.headersSent) {
+        return res.status(500).json({ error: err.message || 'Error generando recibo PDF.' })
       }
     }
   })

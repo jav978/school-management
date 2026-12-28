@@ -18,7 +18,7 @@ const authLimiter = rateLimit({
 // General API limiter to protect against DDoS / high concurrent flooding
 const apiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minuto
-  max: 300, // 300 peticiones por minuto por IP
+  max: process.env.NODE_ENV === 'production' ? 600 : 2000, // Soporta red escolar NAT (múltiples usuarios misma IP) y pruebas E2E
   standardHeaders: true,
   legacyHeaders: false,
   message: {

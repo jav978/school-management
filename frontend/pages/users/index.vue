@@ -11,7 +11,16 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          data-testid="open-family-activation-btn"
+          @click="openFamilyModal"
+          class="btn-secondary min-h-[40px] text-xs sm:text-sm"
+        >
+          <ui-icon name="userCheck" size="sm" />
+          <span>Activar acceso familiar</span>
+        </button>
         <button
           type="button"
           @click="showPolicies = !showPolicies"
@@ -628,6 +637,153 @@
         </div>
       </div>
     </Teleport>
+
+    <!-- Modal 4: 1-Click Family Portal Access Activation (Parents & Students) -->
+    <Teleport to="body">
+      <div
+        v-if="familyModal.open"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Activar acceso al portal familiar"
+        class="fixed inset-0 z-[105] flex items-center justify-center p-4 bg-slate-950/70"
+        @click.self="familyModal.open = false"
+      >
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900 dark:text-slate-50">
+                Activar Acceso al Portal (Representante / Estudiante)
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Habilita credenciales desde la nómina real con cambio de clave obligatorio
+              </p>
+            </div>
+            <button type="button" @click="familyModal.open = false" class="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+              <ui-icon name="close" size="sm" />
+            </button>
+          </div>
+
+          <div v-if="familyModal.result" class="p-6 space-y-4">
+            <div class="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs">
+              Acceso activado y vinculado correctamente a <strong>{{ familyModal.result.linked_name }}</strong>.
+            </div>
+            <div class="p-4 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Correo de acceso:</span>
+                <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">{{ familyModal.result.user?.email }}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Clave temporal:</span>
+                <span class="font-mono font-semibold text-brand-primary">{{ familyModal.result.temporary_password }}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Rol asignado:</span>
+                <span class="font-semibold text-slate-900 dark:text-slate-100">{{ formatRole(familyModal.result.user?.role) }}</span>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" @click="copyFamilyCreds" class="btn-secondary text-xs">
+                <ui-icon name="copy" size="xs" />
+                <span>Copiar credenciales</span>
+              </button>
+              <button type="button" @click="familyModal.open = false" class="btn-primary text-xs">
+                Listo
+              </button>
+            </div>
+          </div>
+
+          <form v-else @submit.prevent="submitFamilyActivation" class="p-6 space-y-4 overflow-y-auto text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                @click="switchFamilyTargetType('parent')"
+                class="py-2 px-3 rounded-lg border font-semibold cursor-pointer transition-all"
+                :class="familyModal.target_type === 'parent'
+                  ? 'bg-brand-primary text-white border-brand-primary'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+              >
+                Representante ({{ familyParents.length }})
+              </button>
+              <button
+                type="button"
+                @click="switchFamilyTargetType('student')"
+                class="py-2 px-3 rounded-lg border font-semibold cursor-pointer transition-all"
+                :class="familyModal.target_type === 'student'
+                  ? 'bg-brand-primary text-white border-brand-primary'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+              >
+                Estudiante ({{ familyStudents.length }})
+              </button>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Buscar en nómina</label>
+              <input
+                v-model.trim="familyModal.search"
+                type="search"
+                placeholder="Filtrar por nombre, apellido o cédula..."
+                class="input-field text-xs min-h-[38px]"
+              />
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Seleccionar {{ familyModal.target_type === 'parent' ? 'Representante' : 'Estudiante' }} *
+              </label>
+              <select
+                v-model="familyModal.target_id"
+                @change="onFamilyRecordSelect"
+                required
+                data-testid="family-target-select"
+                class="input-field text-xs min-h-[38px]"
+              >
+                <option value="" disabled>Seleccione una persona...</option>
+                <option v-for="item in filteredFamilyOptions" :key="item.id" :value="item.id">
+                  {{ item.last_name }} {{ item.first_name }} ({{ item.national_id || item.student_id || `#${item.id}` }}){{ item.user_id ? ' · Ya tiene cuenta' : '' }}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Correo electrónico de acceso *</label>
+              <input
+                v-model.trim="familyModal.email"
+                type="email"
+                required
+                data-testid="family-email-input"
+                placeholder="correo@ejemplo.com"
+                class="input-field text-xs min-h-[38px]"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-700 dark:text-slate-300">Contraseña temporal *</label>
+                <button type="button" @click="familyModal.temporary_password = generateStrongPassword()" class="text-brand-primary hover:underline font-medium cursor-pointer">
+                  Generar segura
+                </button>
+              </div>
+              <input
+                v-model.trim="familyModal.temporary_password"
+                type="text"
+                required
+                minlength="8"
+                data-testid="family-password-input"
+                class="input-field text-xs font-mono min-h-[38px]"
+              />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" @click="familyModal.open = false" class="btn-secondary text-xs">Cancelar</button>
+              <button type="submit" :disabled="familyModal.saving" data-testid="family-activate-submit-btn" class="btn-primary text-xs">
+                <ui-icon v-if="familyModal.saving" name="loader" size="xs" class="animate-spin" />
+                <span>{{ familyModal.saving ? 'Activando...' : 'Activar Acceso' }}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -679,6 +835,95 @@ const copiedCreds = ref(false)
 // Reset 2FA Modal
 const isReset2FAModalOpen = ref(false)
 const resetting2FA = ref(false)
+
+// 1-Click Family Portal Activation Modal
+const familyParents = ref<any[]>([])
+const familyStudents = ref<any[]>([])
+const familyModal = ref({
+  open: false,
+  target_type: 'parent' as 'parent' | 'student',
+  target_id: '' as any,
+  search: '',
+  email: '',
+  temporary_password: 'SantaLuisa2026*',
+  saving: false,
+  result: null as any
+})
+
+const filteredFamilyOptions = computed(() => {
+  const list = familyModal.value.target_type === 'parent' ? familyParents.value : familyStudents.value
+  const q = familyModal.value.search.toLowerCase()
+  const filtered = !q
+    ? list
+    : list.filter(it =>
+        `${it.last_name || ''} ${it.first_name || ''} ${it.national_id || ''} ${it.student_id || ''}`
+          .toLowerCase()
+          .includes(q)
+      )
+  return filtered.slice(0, 120)
+})
+
+const openFamilyModal = async () => {
+  familyModal.value.result = null
+  familyModal.value.search = ''
+  familyModal.value.target_id = ''
+  familyModal.value.email = ''
+  familyModal.value.temporary_password = 'SantaLuisa2026*'
+  familyModal.value.open = true
+  if (familyParents.value.length === 0 || familyStudents.value.length === 0) {
+    try {
+      const [pRes, sRes]: any = await Promise.all([
+        api.get('parents?$limit=500').catch(() => ({ data: [] })),
+        api.get('students?$limit=500').catch(() => ({ data: [] }))
+      ])
+      familyParents.value = pRes?.data || pRes || []
+      familyStudents.value = sRes?.data || sRes || []
+    } catch (_) {}
+  }
+}
+
+const switchFamilyTargetType = (type: 'parent' | 'student') => {
+  familyModal.value.target_type = type
+  familyModal.value.target_id = ''
+  familyModal.value.email = ''
+}
+
+const onFamilyRecordSelect = () => {
+  const list = familyModal.value.target_type === 'parent' ? familyParents.value : familyStudents.value
+  const found = list.find(it => Number(it.id) === Number(familyModal.value.target_id))
+  if (found) {
+    familyModal.value.email = found.email_primary || found.email_personal || found.email || ''
+  }
+}
+
+const submitFamilyActivation = async () => {
+  familyModal.value.saving = true
+  try {
+    const res: any = await api.post('users/family/activate', {
+      target_type: familyModal.value.target_type,
+      target_id: Number(familyModal.value.target_id),
+      email: familyModal.value.email,
+      temporary_password: familyModal.value.temporary_password
+    })
+    familyModal.value.result = res
+    toast.success(`Acceso activado para ${res.linked_name}`)
+    await fetchData()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error activando acceso familiar')
+  } finally {
+    familyModal.value.saving = false
+  }
+}
+
+const copyFamilyCreds = async () => {
+  const r = familyModal.value.result
+  if (!r) return
+  const txt = `Acceso U.E. Colegio "Santa Luisa"\nUsuario: ${r.linked_name}\nCorreo: ${r.user?.email}\nClave temporal: ${r.temporary_password}`
+  try {
+    await navigator.clipboard.writeText(txt)
+    toast.success('Credenciales copiadas al portapapeles')
+  } catch (_) {}
+}
 
 const generateStrongPassword = () => {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ'

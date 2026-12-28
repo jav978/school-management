@@ -46,8 +46,18 @@
       />
     </div>
 
+    <!-- Solvency Lock Banner when all family specialist boletas are blocked -->
+    <ui-solvency-lock-banner
+      v-if="hasBlockedBoletas && unlockedBoletasCount === 0"
+      :student-name="firstBlockedStudentName"
+      :solvency="firstBlockedSolvency"
+      :role="authStore.userRole || 'parent'"
+      module-label="Boletas de Especialistas"
+      class="print:hidden"
+    />
+
     <!-- List -->
-    <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden print:hidden">
+    <div v-else class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden print:hidden">
       <div v-if="loading" class="p-10 text-center text-xs text-slate-500">Cargando boletas de especialistas...</div>
       <div v-else-if="boletas.length === 0" class="p-12 text-center">
         <ui-icon name="boletas" size="xl" class="text-slate-400 mx-auto mb-2" />
@@ -65,7 +75,10 @@
               <span class="px-2 py-0.5 rounded text-[10px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400">
                 {{ b.class_name || b.grade_name || 'Primaria / Inicial' }}
               </span>
-              <span v-if="b.final_literal" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+              <span v-if="b.solvency_blocked" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                Restringida por Solvencia
+              </span>
+              <span v-else-if="b.final_literal" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
                 Literal {{ b.final_literal }}
               </span>
               <span class="text-[10px] font-semibold uppercase" :class="b.status === 'publicada' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'">
@@ -88,8 +101,15 @@
           </div>
 
           <div class="flex items-center gap-1.5 flex-shrink-0">
+            <NuxtLink
+              v-if="b.solvency_blocked && authStore.userRole === 'parent'"
+              to="/finance"
+              class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-primary text-white"
+            >
+              Regularizar Pago
+            </NuxtLink>
             <button
-              v-if="b.attachment_id"
+              v-if="!b.solvency_blocked && b.attachment_id"
               type="button"
               @click="downloadAttachment(b.attachment_id)"
               class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
@@ -98,7 +118,7 @@
               <span>Archivo</span>
             </button>
             <button
-              v-if="parseCompetencies(b.competencies_snapshot).length > 0"
+              v-if="!b.solvency_blocked && parseCompetencies(b.competencies_snapshot).length > 0"
               type="button"
               @click="openPrintPreview(b)"
               class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
@@ -317,6 +337,14 @@ const toast = useToast()
 
 const canManage = computed(() => ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(authStore.userRole || ''))
 const boletas = ref<any[]>([])
+const hasBlockedBoletas = computed(() => boletas.value.some(b => b.solvency_blocked === true))
+const unlockedBoletasCount = computed(() => boletas.value.filter(b => !b.solvency_blocked).length)
+const firstBlockedBoleta = computed(() => boletas.value.find(b => b.solvency_blocked === true) || null)
+const firstBlockedStudentName = computed(() => {
+  const b = firstBlockedBoleta.value
+  return b ? `${b.student_last_name || ''} ${b.student_first_name || ''}`.trim() : ''
+})
+const firstBlockedSolvency = computed(() => firstBlockedBoleta.value?.solvency || null)
 const classSubjects = ref<any[]>([])
 const students = ref<any[]>([])
 const loading = ref(true)
