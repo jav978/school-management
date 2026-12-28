@@ -18,15 +18,14 @@
 
     <!-- Main Split Responsive Container -->
     <div class="app-content flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[100dvh] w-full max-w-full">
-      <!-- Left Institutional Identity Column (Desktop — synced with active Theme Preset) -->
+      <!-- Left Institutional Identity Column (Desktop — instant CSS light/dark switch + active Theme Preset) -->
       <aside
-        class="hidden lg:flex lg:col-span-6 xl:col-span-7 text-slate-100 relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-[var(--border-color)]"
-        :style="{ backgroundColor: leftHeroBg }"
+        data-testid="login-hero-panel"
+        class="login-hero-panel hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden flex-col justify-between p-10 xl:p-14 border-r border-[var(--border-color)] transition-colors duration-200"
       >
         <!-- Subtle Architectural Grid Lines + Corner Arc -->
         <div
-          class="absolute inset-0 opacity-[0.06] pointer-events-none"
-          style="background-image: linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px); background-size: 36px 36px;"
+          class="login-hero-grid absolute inset-0 pointer-events-none"
           aria-hidden="true"
         />
         <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -43,14 +42,14 @@
 
         <!-- Top Institutional Brand -->
         <div class="relative z-10 flex items-center gap-3.5 min-w-0">
-          <div class="w-12 h-12 rounded-xl bg-white p-1.5 flex items-center justify-center border border-white/20 flex-shrink-0">
+          <div class="w-12 h-12 rounded-xl bg-white p-1.5 flex items-center justify-center border border-slate-200 dark:border-white/20 flex-shrink-0">
             <img :src="brandLogo" :alt="`Logo ${brandName}`" class="w-full h-full object-contain" />
           </div>
           <div class="min-w-0">
-            <p class="font-display font-semibold text-base text-white leading-tight truncate">
+            <p class="font-display font-semibold text-base text-[var(--text-heading)] leading-tight truncate">
               {{ brandName }}
             </p>
-            <p class="text-xs text-slate-300 mt-0.5 truncate">
+            <p class="text-xs text-[var(--text-muted)] mt-0.5 truncate">
               {{ brandCity }} · {{ institution.system_subtitle || 'Gestión Escolar' }}
             </p>
           </div>
@@ -62,11 +61,11 @@
             {{ institution.hero_badge || 'Plataforma Académica y Administrativa' }}
           </p>
 
-          <h2 class="text-3xl xl:text-4xl font-semibold font-display text-white leading-tight tracking-tight">
+          <h2 class="text-3xl xl:text-4xl font-semibold font-display text-[var(--text-heading)] leading-tight tracking-tight">
             {{ institution.hero_title || 'Gestión escolar ágil, trazable y en tiempo real para toda la comunidad educativa' }}
           </h2>
 
-          <p class="text-sm xl:text-base text-slate-300 leading-relaxed">
+          <p class="text-sm xl:text-base text-[var(--text-muted)] leading-relaxed">
             {{ institution.hero_description || 'Centraliza matrícula, planificación, calificaciones, asistencia diaria, control de solvencia y emisión oficial de boletas con verificación QR.' }}
           </p>
 
@@ -75,19 +74,22 @@
             <div
               v-for="(pillar, idx) in heroHighlights"
               :key="idx"
-              class="p-4 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5"
+              class="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-alt)]/70 space-y-1.5"
             >
-              <ui-icon :name="pillar.icon || 'grades'" size="md" class="text-slate-300" />
-              <p class="text-sm font-semibold text-white">{{ pillar.title }}</p>
-              <p class="text-xs text-slate-300 leading-relaxed">{{ pillar.description }}</p>
+              <ui-icon :name="pillar.icon || 'grades'" size="md" class="text-[var(--primary)]" />
+              <p class="text-sm font-semibold text-[var(--text-heading)]">{{ pillar.title }}</p>
+              <p class="text-xs text-[var(--text-muted)] leading-relaxed">{{ pillar.description }}</p>
             </div>
           </div>
         </div>
 
         <!-- Bottom Institutional Attribution -->
-        <div class="relative z-10 flex items-center justify-between gap-4 text-xs text-slate-400 border-t border-white/10 pt-5">
+        <div class="relative z-10 flex items-center justify-between gap-4 text-xs text-[var(--text-muted)] border-t border-[var(--border-color)] pt-5">
           <span class="truncate">{{ footerText }}</span>
-          <NuxtLink to="/verificar-boleta" class="text-slate-200 hover:text-white transition-colors inline-flex items-center gap-1.5 flex-shrink-0">
+          <NuxtLink
+            to="/verificar-boleta"
+            class="text-[var(--text-main)] hover:text-[var(--primary)] transition-colors inline-flex items-center gap-1.5 flex-shrink-0"
+          >
             <ui-icon name="shield" size="xs" />
             <span>Verificación pública de documentos</span>
           </NuxtLink>
@@ -304,7 +306,7 @@ definePageMeta({
 
 const authStore = useAuthStore()
 const { institution, fetchInstitution } = useInstitution()
-const { preset } = useThemeSystem()
+const { mode, preset } = useThemeSystem()
 const route = useRoute()
 
 const email = ref('')
@@ -316,7 +318,10 @@ const loadingMessage = ref('Verificando credenciales')
 const loadingSubmessage = ref('Conectando con el servidor institucional')
 const loadingProgress = ref(28)
 
+const isDarkMode = computed(() => mode.value === 'dark')
+
 const leftHeroBg = computed(() => {
+  if (!isDarkMode.value) return '#FFFFFF'
   if (preset.value === 'ember') return '#181818'
   if (preset.value === 'obsidian') return '#0e1411'
   return institution.value?.secondary_color || '#0F1E46'

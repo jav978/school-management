@@ -570,7 +570,7 @@ a.bg-slate-900.dark\:bg-white:hover {
     padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
   }
 
-  /* Consistent Table Surfaces */
+  /* Consistent Table Surfaces (excluding printable white-paper boleta cards) */
   table thead tr {
     background-color: var(--bg-alt);
     border-bottom: 1px solid var(--border-color);
@@ -578,6 +578,40 @@ a.bg-slate-900.dark\:bg-white:hover {
 
   table tbody tr:hover {
     background-color: var(--bg-surface-hover);
+  }
+
+  .boleta-paper table thead tr {
+    background-color: #f1f5f9;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .boleta-paper.boleta-themed table thead tr {
+    background-color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  .boleta-paper table tbody tr:hover {
+    background-color: #f8fafc;
+  }
+
+  /* Login Hero Panel: instant white surface in light mode, themed dark surface in dark mode */
+  .login-hero-panel {
+    background-color: #ffffff;
+  }
+  html.dark .login-hero-panel,
+  html[data-theme="dark"] .login-hero-panel {
+    background-color: var(--bg-surface);
+  }
+  .login-hero-grid {
+    background-image:
+      linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
+    background-size: 36px 36px;
+    opacity: 0.55;
+  }
+  html.dark .login-hero-grid,
+  html[data-theme="dark"] .login-hero-grid {
+    opacity: 0.35;
   }
 
   .touch-tap-target {

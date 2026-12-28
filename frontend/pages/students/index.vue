@@ -43,15 +43,15 @@
       </div>
     </div>
 
-    <!-- Teacher Read-Only Notice -->
+    <!-- Teacher Read-Only Notice (Theme-Coherent) -->
     <div
       v-if="isTeacher"
-      class="rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-300"
+      class="surface-card rounded-xl px-4 py-3 border-l-2 border-l-[var(--primary)] flex items-start gap-3 text-xs text-[var(--text-muted)]"
     >
-      <ui-icon name="info" size="sm" class="text-slate-500 dark:text-slate-400 flex-shrink-0 mt-0.5" />
+      <ui-icon name="info" size="sm" class="text-[var(--primary)] flex-shrink-0 mt-0.5" />
       <p class="leading-relaxed">
-        <strong class="font-semibold text-slate-800 dark:text-slate-100">Vista académica de solo lectura:</strong>
-        Solo visualiza a los estudiantes de los grados y secciones donde imparte clases o ejerce jefatura. Para modificar datos personales, fichas o contactos, el representante debe acudir a <strong>Control de Estudios</strong> o <strong>Administración</strong>.
+        <strong class="font-semibold text-[var(--text-heading)]">Vista académica de solo lectura:</strong>
+        Solo visualiza a los estudiantes de los grados y secciones donde imparte clases o ejerce jefatura. Para modificar datos personales, fichas o contactos, el representante debe acudir a <strong class="text-[var(--text-heading)]">Control de Estudios</strong> o <strong class="text-[var(--text-heading)]">Administración</strong>.
       </p>
     </div>
 

@@ -70,15 +70,30 @@ test.describe.serial('Mobile Theme Redesign, Profile Studio, 5-Min Idle Auto-Log
     const loginOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
     expect(loginOverflow).toBe(false)
 
-    // Login & check mobile dashboard header
+    // Verify desktop login left hero panel turns white in light mode (before logging in)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'light')
+      localStorage.setItem('school-theme', 'light')
+    })
+    await page.reload({ waitUntil: 'networkidle' })
+    const heroBg = await page.getByTestId('login-hero-panel').evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(heroBg).toBe('rgb(255, 255, 255)')
+
+    // Switch back to mobile viewport & login
+    await page.setViewportSize({ width: 390, height: 844 })
     await uiLogin(page, TEACHER_EMAIL, TEACHER_PASS)
     await expect(page.getByTestId('theme-mode-toggle')).toBeVisible()
     await expect(page.getByTestId('theme-switcher-popover')).toHaveCount(0)
     const dashOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
     expect(dashOverflow).toBe(false)
 
-    // Navigate to /profile -> full inline Appearance Studio works cleanly on mobile with zero overflow
+    // Navigate to /profile -> clean personal profile ONLY (no appearance studio)
     await page.goto(`${APP_BASE}/profile`, { waitUntil: 'networkidle' })
+    await expect(page.getByTestId('profile-appearance-panel')).toHaveCount(0)
+
+    // Navigate to /configuracion -> full inline Appearance Studio, 2FA & Password work cleanly on mobile with zero overflow
+    await page.goto(`${APP_BASE}/configuracion`, { waitUntil: 'networkidle' })
     const panel = page.getByTestId('profile-appearance-panel')
     await expect(panel).toBeVisible()
     await page.getByTestId('theme-preset-obsidian').click()

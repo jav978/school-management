@@ -447,13 +447,17 @@
             </div>
 
             <div class="py-1">
-              <NuxtLink to="/profile" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+              <NuxtLink to="/profile" data-testid="user-menu-profile" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
                 <ui-icon name="user" size="sm" class="text-slate-400" />
-                <span>Mi perfil</span>
+                <span>Perfil</span>
+              </NuxtLink>
+              <NuxtLink to="/configuracion" data-testid="user-menu-configuracion" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+                <ui-icon name="settings" size="sm" class="text-slate-400" />
+                <span>Configuración</span>
               </NuxtLink>
               <NuxtLink v-if="['admin', 'coordinator'].includes(currentRole)" to="/settings" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
-                <ui-icon name="settings" size="sm" class="text-slate-400" />
-                <span>{{ t('settings', 'Configuración') }}</span>
+                <ui-icon name="shield" size="sm" class="text-slate-400" />
+                <span>Configuración CRM</span>
               </NuxtLink>
               <NuxtLink to="/documentation" @click="isProfileOpen = false" class="flex items-center gap-2.5 px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
                 <ui-icon name="documentation" size="sm" class="text-slate-400" />

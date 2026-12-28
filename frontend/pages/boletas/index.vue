@@ -235,14 +235,14 @@
       <!-- MODELO 1: MODERNA -->
       <div 
         v-if="selectedModel === 'moderna'"
-        class="bg-white text-slate-900 p-8 sm:p-10 rounded-3xl border border-slate-200 shadow-xl max-w-4xl mx-auto print:shadow-none print:border-none print:p-0"
+        class="boleta-paper boleta-themed bg-white text-slate-900 p-6 sm:p-10 rounded-3xl border border-slate-200 border-t-4 border-t-[var(--primary)] shadow-xl max-w-4xl mx-auto print:shadow-none print:border-none print:p-0"
       >
         <!-- Institutional Header -->
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b pb-6 mb-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-6 mb-6">
           <div class="flex items-center gap-4">
             <img src="/logocolegio.png" alt="U.E Santa Luisa" class="w-16 h-16 object-contain" />
             <div>
-              <span class="text-[10px] font-bold uppercase tracking-widest text-orange-600 block">República Bolivariana de Venezuela • MPPE</span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-[var(--primary)] block">República Bolivariana de Venezuela • MPPE</span>
               <h1 class="text-xl font-black font-display tracking-tight text-slate-900 leading-tight">U.E Colegio "Santa Luisa"</h1>
               <p class="text-xs text-slate-500">Boletín Informativo de Calificaciones • {{ activeReportCard.period }}</p>
               <p class="text-[10px] text-slate-400 font-mono mt-0.5">Código DEA: S0098D0101 • RIF: J-31562801-5</p>
@@ -252,14 +252,14 @@
           <div class="flex items-center gap-3">
             <img src="/logomppe.png" alt="MPPE" class="h-12 object-contain hidden sm:block" />
             <!-- Dynamic QR Code -->
-            <div class="flex items-center gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
+            <div class="flex items-center gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
               <ui-qr-code 
                 :value="getVerificationUrl(activeReportCard.verification_code)"
                 :size="64"
               />
               <div class="text-[10px] leading-tight">
                 <p class="font-bold text-slate-800">Verificación Oficial:</p>
-                <p class="font-mono text-orange-600 font-bold mt-0.5">{{ activeReportCard.verification_code }}</p>
+                <p class="font-mono text-[var(--primary)] font-bold mt-0.5">{{ activeReportCard.verification_code }}</p>
                 <p class="text-slate-400 mt-0.5">Escanea para validar</p>
               </div>
             </div>
@@ -289,7 +289,7 @@
         <!-- Subject Grades Table -->
         <div class="overflow-x-auto rounded-2xl border border-slate-200 mb-6">
           <table class="w-full text-left text-xs">
-            <thead class="bg-slate-100 text-slate-700 uppercase tracking-wider font-bold">
+            <thead class="text-white uppercase tracking-wider font-bold">
               <tr>
                 <th class="p-3">{{ isQualitativeBoleta ? 'Área de Aprendizaje / Especialista' : 'Asignatura / Área de Formación' }}</th>
                 <th class="p-3 text-center">{{ isQualitativeBoleta ? 'Nivel (C / P / I)' : 'Escala Numérica (1-20)' }}</th>
@@ -319,11 +319,11 @@
               {{ isQualitativeBoleta ? 'Desempeño Global de Lapso:' : 'Promedio General de Lapso:' }}
             </span>
             <div class="flex items-baseline justify-center md:justify-start gap-2 mt-1">
-              <span class="text-3xl sm:text-4xl font-black font-display text-slate-900">
+              <span class="text-3xl sm:text-4xl font-black font-display text-[var(--primary)]">
                 {{ isQualitativeBoleta ? qualitativeGlobalLabel : activeReportCard.final_average }}
               </span>
               <span v-if="!isQualitativeBoleta" class="text-sm font-bold text-slate-600">/ 20 pts</span>
-              <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold text-xs ml-1">
+              <span class="px-2 py-0.5 rounded bg-[var(--primary)] text-white font-bold text-xs ml-1">
                 Literal: {{ activeReportCard.final_letter || 'A' }}
               </span>
             </div>
@@ -354,7 +354,7 @@
       <!-- MODELO 2: CLÁSICA INSTITUCIONAL (Formato Tradicional) -->
       <div 
         v-else-if="selectedModel === 'clasica'"
-        class="bg-white text-slate-900 p-8 rounded-xl border-2 border-slate-800 max-w-4xl mx-auto font-serif print:border-none print:p-0"
+        class="boleta-paper bg-white text-slate-900 p-8 rounded-xl border-2 border-slate-800 max-w-4xl mx-auto font-serif print:border-none print:p-0"
       >
         <!-- Header Formal -->
         <div class="flex items-center justify-between border-b-2 border-slate-800 pb-4 mb-4">
@@ -440,7 +440,7 @@
       <!-- MODELO 3: COMPACTA -->
       <div 
         v-else-if="selectedModel === 'compacta'"
-        class="bg-white text-slate-900 p-6 rounded-2xl border border-slate-300 max-w-2xl mx-auto text-xs print:border-none print:p-0"
+        class="boleta-paper bg-white text-slate-900 p-6 rounded-2xl border border-slate-300 border-t-4 border-t-[var(--primary)] max-w-2xl mx-auto text-xs print:border-none print:p-0"
       >
         <div class="flex items-center justify-between border-b pb-3 mb-3">
           <div class="flex items-center gap-3">
