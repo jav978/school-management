@@ -73,6 +73,7 @@ class ReportCardsService extends KnexService {
         can_download_official: !blocked,
         // Mask grades, averages, and official verification code when insolvent (strict server-side lock)
         subjects: blocked ? [] : rc.subjects,
+        subject_grades: blocked ? '[]' : rc.subject_grades,
         final_average: blocked ? null : rc.final_average,
         final_letter: blocked ? null : rc.final_letter,
         verification_code: blocked ? null : rc.verification_code
@@ -103,6 +104,7 @@ class ReportCardsService extends KnexService {
       solvency_message: blocked ? solvency.lock_message : '',
       can_download_official: !blocked,
       subjects: blocked ? [] : rc.subjects,
+      subject_grades: blocked ? '[]' : rc.subject_grades,
       final_average: blocked ? null : rc.final_average,
       final_letter: blocked ? null : rc.final_letter,
       verification_code: blocked ? null : rc.verification_code
@@ -137,7 +139,7 @@ module.exports = function (app) {
   const options = {
     Model: app.get('knexClient'),
     name: 'school.report_cards',
-    paginate: { default: 20, max: 100 }
+    paginate: { default: 50, max: 600 }
   }
 
   app.use('report-cards', new ReportCardsService(options))

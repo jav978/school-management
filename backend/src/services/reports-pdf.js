@@ -1567,13 +1567,14 @@ module.exports = function (app) {
         }
         y += cardH + 10
 
+        const isQualitative = educationLevel === 'primaria' || educationLevel === 'preescolar'
         // Subjects Grades Table
         const cols = [
           { label: '#', w: 22, align: 'center' },
-          { label: 'ÁREA DE FORMACIÓN / ASIGNATURA', w: 218, align: 'left' },
-          { label: 'NOTA (1–20)', w: 64, align: 'center' },
-          { label: 'LITERAL', w: 54, align: 'center' },
-          { label: 'APRECIACIÓN / OBSERVACIÓN PEDAGÓGICA', w: usableW - 358, align: 'left' }
+          { label: isQualitative ? 'ÁREA DE APRENDIZAJE / ESPECIALISTA' : 'ÁREA DE FORMACIÓN / ASIGNATURA', w: 206, align: 'left' },
+          { label: isQualitative ? 'NIVEL (C / P / I)' : 'NOTA (1–20)', w: 78, align: 'center' },
+          { label: 'LITERAL', w: 50, align: 'center' },
+          { label: 'APRECIACIÓN / OBSERVACIÓN PEDAGÓGICA', w: usableW - 356, align: 'left' }
         ]
 
         doc.rect(margin, y, usableW, 21).fill(accent)
@@ -1616,10 +1617,10 @@ module.exports = function (app) {
         doc.roundedRect(margin, y, usableW, 34, 4).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
         const kpiW = usableW / 4
         const kpis = [
-          ['PROMEDIO GENERAL', `${finalAvg} / 20`],
+          [isQualitative ? 'DESEMPEÑO GLOBAL' : 'PROMEDIO GENERAL', isQualitative ? (finalLetter === 'A' ? 'CONSOLIDADO' : finalLetter === 'B' ? 'EN PROCESO' : 'INICIADO') : `${finalAvg} / 20`],
           ['LITERAL MPPE', finalLetter],
           ['ASISTENCIA', attendancePct],
-          ['ESTADO DE SOLVENCIA', 'VERIFICADO · EMITIDA']
+          ['ESTADO DE SOLVENCIA', 'SOLVENTE · EMITIDA']
         ]
         kpis.forEach(([lbl, val], i) => {
           const kx = margin + i * kpiW
@@ -1933,6 +1934,542 @@ module.exports = function (app) {
       if (!res.headersSent) {
         return res.status(500).json({ error: err.message || 'Error generando recibo PDF.' })
       }
+    }
+  })
+
+  // ===========================================================================
+  // SPECIALIST DESCRIPTIVE REPORT CARDS (Inicial & 1er a 6to Grado · A4 PDF + QR)
+  // 1) Individual: GET /reports-pdf/specialist-boleta/:id
+  // 2) Batch by grade (half = 2/page or single = 1/page): GET /reports-pdf/specialist-boletas-batch
+  // 3) Consolidated grade sheet (Sábana): GET /reports-pdf/specialist-boletas-sabana
+  // ===========================================================================
+  const { evaluateStudentsSolvencyMap } = require('../lib/solvency')
+
+  function parseCompSnap(val) {
+    if (Array.isArray(val)) return val
+    if (typeof val === 'string') {
+      try { const p = JSON.parse(val); return Array.isArray(p) ? p : [] } catch (_) { return [] }
+    }
+    return []
+  }
+
+  function statusBadgeColors(qualStatus) {
+    const s = String(qualStatus || '').toLowerCase()
+    if (s.startsWith('consolid')) return { label: 'CONSOLIDADO (C)', bg: '#DCFCE7', border: '#16A34A', text: '#166534' }
+    if (s.startsWith('inic')) return { label: 'INICIADO (I)', bg: '#FEF3C7', border: '#D97706', text: '#92400E' }
+    return { label: 'EN PROCESO (P)', bg: '#DBEAFE', border: '#2563EB', text: '#1E40AF' }
+  }
+
+  function drawFullPageSpecialistReport(doc, { rec, inst, qrBuffer, vCode }) {
+    const margin = doc.page.margins.left
+    const usableW = doc.page.width - margin * 2
+    const momentLabel = rec.moment === 1 ? 'I PERÍODO (1ER MOMENTO)' : rec.moment === 2 ? 'II PERÍODO (2DO MOMENTO)' : 'III PERÍODO (3ER MOMENTO)'
+    const teacherName = `${rec.teacher_first_name || ''} ${rec.teacher_last_name || ''}`.trim() || 'Profesor Especialista'
+    const studentName = `${rec.student_last_name || ''} ${rec.student_first_name || ''}`.trim() || 'Estudiante'
+    const badge = statusBadgeColors(rec.qualitative_status)
+
+    let y = drawInstitutionalHeader(doc, {
+      title: `INFORME DESCRIPTIVO DE ESPECIALISTA — ÁREA: ${String(rec.specialist_area || 'COMPUTACIÓN').toUpperCase()}`,
+      subtitle: `${rec.class_name || rec.grade_name || 'Educación Básica'}  ·  ${momentLabel}  ·  Año Escolar ${inst.academicYear || '2026-2027'}`,
+      rightTop: `Literal: ${rec.final_literal || '—'}`,
+      rightBottom: `Emitido: ${fmtNowVE()}`,
+      qrBuffer,
+      verificationCode: vCode,
+      includeMppeLogo: true,
+      inst
+    })
+
+    // Student Identity & Achievement Card
+    doc.roundedRect(margin, y, usableW, 56, 4).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+    doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(7)
+      .text('ESTUDIANTE:', margin + 10, y + 8, { lineBreak: false })
+      .text('GRADO / SECCIÓN:', margin + 10, y + 24, { lineBreak: false })
+      .text('DOCENTE ESPECIALISTA:', margin + 10, y + 40, { lineBreak: false })
+    doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8.8)
+      .text(studentName.toUpperCase(), margin + 105, y + 7, { width: usableW - 255, ellipsis: true, lineBreak: false })
+    doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8.2)
+      .text(`${rec.class_name || rec.grade_name || '—'}  ·  Cód: ${rec.student_code || '—'}`, margin + 105, y + 23.5, { width: usableW - 255, lineBreak: false })
+      .text(`${teacherName}  ·  Área: ${rec.specialist_area || 'Computación'}`, margin + 105, y + 39.5, { width: usableW - 255, lineBreak: false })
+
+    // Status Pill on Right
+    const pillW = 132
+    const pillX = margin + usableW - pillW - 10
+    doc.roundedRect(pillX, y + 12, pillW, 32, 4).fillAndStroke(badge.bg, badge.border)
+    doc.fillColor(badge.text).font('Helvetica-Bold').fontSize(8.2)
+      .text(badge.label, pillX + 4, y + 18, { width: pillW - 8, align: 'center', lineBreak: false })
+    doc.fillColor(badge.text).font('Helvetica').fontSize(7)
+      .text(`Literal MPPE: ${rec.final_literal || '—'}`, pillX + 4, y + 31, { width: pillW - 8, align: 'center', lineBreak: false })
+
+    y += 68
+
+    // Descriptive Summary Block
+    doc.fillColor(PALETTE.headerBg).font('Helvetica-Bold').fontSize(8.8)
+      .text('APRECIACIÓN DESCRIPTIVA Y COMPETENCIAS DEL PERÍODO', margin, y)
+    y += 14
+
+    const summaryText = String(rec.qualitative_summary || rec.observations || 'Sin descripción registrada.').replace(/\*+\s*$/, '').trim()
+    const summaryH = Math.max(76, doc.heightOfString(summaryText, { width: usableW - 20, font: 'Helvetica', size: 9, lineGap: 2.5 }) + 20)
+    doc.roundedRect(margin, y, usableW, summaryH, 4).fillAndStroke('#FFFFFF', PALETTE.borderStrong)
+    doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(9)
+      .text(summaryText, margin + 10, y + 10, { width: usableW - 20, align: 'justify', lineGap: 2.5 })
+    y += summaryH + 14
+
+    // Competencies Evaluation Checklist (2-column compact table)
+    const comps = parseCompSnap(rec.competencies_snapshot)
+    if (comps.length > 0 && y < doc.page.height - 140) {
+      doc.fillColor(PALETTE.headerBg).font('Helvetica-Bold').fontSize(8.5)
+        .text(`INDICADORES DE EVALUACIÓN CUALITATIVA (${comps.length} COMPETENCIAS · C = Consolidado · P = En Proceso · I = Iniciado)`, margin, y)
+      y += 13
+
+      const half = Math.ceil(comps.length / 2)
+      const colW = (usableW - 10) / 2
+      const startTableY = y
+
+      for (let side = 0; side < 2; side++) {
+        const slice = side === 0 ? comps.slice(0, half) : comps.slice(half)
+        const cx = margin + side * (colW + 10)
+        let cy = startTableY
+
+        doc.rect(cx, cy, colW, 17).fillAndStroke(PALETTE.headerBg, PALETTE.headerBg)
+        doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7)
+          .text('Cód', cx + 4, cy + 5, { width: 24, lineBreak: false })
+          .text('Competencia / Indicador', cx + 28, cy + 5, { width: colW - 64, lineBreak: false })
+          .text('Est.', cx + colW - 32, cy + 5, { width: 28, align: 'center', lineBreak: false })
+        cy += 17
+
+        for (let i = 0; i < slice.length; i++) {
+          const item = slice[i]
+          const label = String(item.competency || item.label || '').trim()
+          const rowH = Math.max(18, Math.min(34, doc.heightOfString(label, { width: colW - 66, font: 'Helvetica', size: 6.8 }) + 7))
+          if (cy + rowH > doc.page.height - 96) break
+          const bg = i % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF'
+          doc.rect(cx, cy, colW, rowH).fillAndStroke(bg, PALETTE.border)
+          doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(6.8)
+            .text(item.code || `C${i + 1}`, cx + 4, cy + 4, { width: 24, lineBreak: false })
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(6.8)
+            .text(label, cx + 28, cy + 3.5, { width: colW - 66, height: rowH - 5, ellipsis: true })
+          const val = String(item.value || 'P').toUpperCase()
+          const vColor = val === 'C' ? '#166534' : val === 'I' ? '#B45309' : '#1E40AF'
+          doc.fillColor(vColor).font('Helvetica-Bold').fontSize(7.5)
+            .text(val, cx + colW - 32, cy + 4, { width: 28, align: 'center', lineBreak: false })
+          cy += rowH
+        }
+        if (cy > y) y = cy
+      }
+      y += 10
+    }
+
+    if (rec.observations && y < doc.page.height - 95) {
+      const obsText = `Observación adicional: ${rec.observations}`
+      const obsH = Math.max(28, doc.heightOfString(obsText, { width: usableW - 16, font: 'Helvetica', size: 7.8 }) + 12)
+      doc.roundedRect(margin, y, usableW, obsH, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+      doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7.8)
+        .text(obsText, margin + 8, y + 6, { width: usableW - 16 })
+    }
+
+    drawFooterSignatures(doc, {
+      leftName: teacherName,
+      leftLabel: `Docente Especialista · ${rec.specialist_area || 'Computación'}`,
+      rightName: inst.principal,
+      rightLabel: 'Dirección General / Sello',
+      footerNote: `Verificación Digital QR: ${vCode}  ·  ${inst.name} (DEA ${inst.dea} · RIF ${inst.rif})`
+    })
+  }
+
+  function drawHalfPageSpecialistCard(doc, { rec, inst, qrBuffer, vCode, topY, boxH }) {
+    const margin = doc.page.margins.left
+    const usableW = doc.page.width - margin * 2
+    const momentLabel = rec.moment === 1 ? 'I Período' : rec.moment === 2 ? 'II Período' : 'III Período'
+    const teacherName = `${rec.teacher_first_name || ''} ${rec.teacher_last_name || ''}`.trim() || 'Prof. Especialista'
+    const studentName = `${rec.student_last_name || ''} ${rec.student_first_name || ''}`.trim() || 'Estudiante'
+    const badge = statusBadgeColors(rec.qualitative_status)
+
+    // Outer neat card border
+    doc.roundedRect(margin, topY, usableW, boxH, 5).lineWidth(0.9).strokeColor(PALETTE.borderStrong).stroke()
+
+    // Compact Institutional Header Bar
+    let y = topY + 8
+    const logoSize = 34
+    if (fs.existsSync(LOGO_COLEGIO)) {
+      try { doc.image(LOGO_COLEGIO, margin + 10, y, { fit: [logoSize, logoSize], align: 'center', valign: 'center' }) } catch (_) {}
+    }
+
+    const qrSize = 38
+    if (qrBuffer) {
+      try { doc.image(qrBuffer, margin + usableW - qrSize - 10, y - 2, { fit: [qrSize, qrSize] }) } catch (_) {}
+    }
+
+    const headTextX = margin + 52
+    const headTextW = usableW - 110
+    doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(6)
+      .text('REPÚBLICA BOLIVARIANA DE VENEZUELA  ·  MINISTERIO DEL PODER POPULAR PARA LA EDUCACIÓN', headTextX, y, { width: headTextW, lineBreak: false })
+    doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(9.5)
+      .text(String(inst.name || 'U.E. COLEGIO SANTA LUISA').toUpperCase(), headTextX, y + 8, { width: headTextW, lineBreak: false })
+    doc.fillColor(PALETTE.headerBg).font('Helvetica-Bold').fontSize(8)
+      .text(`INFORME DESCRIPTIVO — ÁREA: ${String(rec.specialist_area || 'COMPUTACIÓN').toUpperCase()}  ·  ${momentLabel.toUpperCase()} (${inst.academicYear || '2026-2027'})`, headTextX, y + 20, { width: headTextW, lineBreak: false })
+
+    y = topY + 46
+    doc.moveTo(margin + 10, y).lineTo(margin + usableW - 10, y).lineWidth(0.7).strokeColor(PALETTE.headerBg).stroke()
+    y += 7
+
+    // Student Row + Status Pill
+    doc.roundedRect(margin + 10, y, usableW - 20, 32, 3).fillAndStroke(PALETTE.subHeaderBg, PALETTE.border)
+    doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(8.4)
+      .text(studentName.toUpperCase(), margin + 18, y + 5, { width: usableW - 175, ellipsis: true, lineBreak: false })
+    doc.fillColor(PALETTE.muted).font('Helvetica').fontSize(7.2)
+      .text(`${rec.class_name || rec.grade_name || ''}  ·  Docente: ${teacherName}`, margin + 18, y + 18, { width: usableW - 175, ellipsis: true, lineBreak: false })
+
+    const pillW = 122
+    const pillX = margin + usableW - pillW - 16
+    doc.roundedRect(pillX, y + 6, pillW, 20, 3).fillAndStroke(badge.bg, badge.border)
+    doc.fillColor(badge.text).font('Helvetica-Bold').fontSize(7.5)
+      .text(badge.label, pillX + 4, y + 12, { width: pillW - 8, align: 'center', lineBreak: false })
+
+    y += 39
+
+    // Descriptive narrative text
+    const summaryText = String(rec.qualitative_summary || rec.observations || 'Sin descripción registrada.').replace(/\*+\s*$/, '').trim()
+    const maxDescH = boxH - 135
+    doc.fillColor(PALETTE.headerBg).font('Helvetica-Bold').fontSize(7.2)
+      .text('COMPETENCIAS Y APRECIACIÓN DESCRIPTIVA:', margin + 12, y, { lineBreak: false })
+    y += 11
+    doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(8)
+      .text(summaryText, margin + 12, y, { width: usableW - 24, height: Math.max(85, maxDescH), align: 'justify', lineGap: 1.8, ellipsis: true })
+
+    // Compact signature line at bottom of card
+    const sigY = topY + boxH - 28
+    doc.moveTo(margin + 24, sigY).lineTo(margin + 190, sigY).lineWidth(0.6).strokeColor(PALETTE.borderStrong).stroke()
+    doc.moveTo(margin + usableW - 190, sigY).lineTo(margin + usableW - 24, sigY).lineWidth(0.6).strokeColor(PALETTE.borderStrong).stroke()
+    doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(6.8)
+      .text(teacherName, margin + 24, sigY + 3, { width: 166, align: 'center', lineBreak: false })
+      .text('Dirección / Sello del Plantel', margin + usableW - 190, sigY + 3, { width: 166, align: 'center', lineBreak: false })
+    doc.fillColor(PALETTE.subtle).font('Helvetica').fontSize(6)
+      .text(`QR: ${vCode}  ·  ${inst.dea}`, margin + 195, sigY + 4, { width: usableW - 390, align: 'center', lineBreak: false })
+  }
+
+  app.get('/reports-pdf/specialist-boleta/:id', async (req, res) => {
+    try {
+      const user = await authenticateExpressRequest(app, req)
+      if (!user) return res.status(401).json({ error: 'Sesión requerida.' })
+      if (!['admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student'].includes(user.role)) {
+        return res.status(403).json({ error: 'No autorizado.' })
+      }
+      const db = app.get('knexClient')
+      const rec = await db('school.specialist_report_cards as src')
+        .leftJoin('school.students as st', 'st.id', 'src.student_id')
+        .leftJoin('school.classes as c', 'c.id', 'src.class_id')
+        .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
+        .leftJoin('school.teachers as t', 't.id', 'src.teacher_id')
+        .where({ 'src.id': Number(req.params.id), 'src.is_deleted': false })
+        .select(
+          'src.*',
+          'st.first_name as student_first_name',
+          'st.last_name as student_last_name',
+          'st.student_id as student_code',
+          'c.name as class_name',
+          'g.name as grade_name',
+          't.first_name as teacher_first_name',
+          't.last_name as teacher_last_name'
+        )
+        .first()
+      if (!rec) return res.status(404).json({ error: 'Boleta de especialista no encontrada.' })
+
+      // Ownership + Solvency check for parents & students
+      if (user.role === 'parent') {
+        const parent = await db('school.parents').where({ user_id: user.id, is_deleted: false }).first()
+        const links = parent ? await db('school.student_parents').where({ parent_id: parent.id }).select('student_id') : []
+        const ownedIds = links.map(l => Number(l.student_id))
+        if (!rec.student_id || !ownedIds.includes(Number(rec.student_id))) {
+          return res.status(403).json({ error: 'Solo puede descargar boletas de sus representados.' })
+        }
+      } else if (user.role === 'student') {
+        const st = await db('school.students').where({ user_id: user.id, is_deleted: false }).first()
+        if (!st || Number(rec.student_id) !== Number(st.id)) {
+          return res.status(403).json({ error: 'Solo puede descargar su propia boleta.' })
+        }
+      }
+      if (['parent', 'student'].includes(user.role) && rec.student_id) {
+        const solvMap = await evaluateStudentsSolvencyMap(db, [rec.student_id])
+        const solv = solvMap.get(Number(rec.student_id))
+        if (solv && !solv.is_solvent) {
+          return res.status(403).json({ error: solv.lock_message || 'Consulta restringida por solvencia administrativa.' })
+        }
+      }
+
+      const inst = await getInstitutionMeta(db)
+      const vCode = makeVerificationCode('SL-ESP')
+      const qrBuffer = await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`)
+      const studentName = `${rec.student_last_name || ''} ${rec.student_first_name || ''}`.trim()
+      await recordDocumentVerification(db, {
+        code: vCode,
+        docType: 'Informe Descriptivo de Especialista',
+        title: `${rec.specialist_area || 'Computación'} · ${rec.class_name || rec.grade_name || ''}`,
+        recipientName: studentName,
+        details: `${rec.moment}° Momento · Estado: ${rec.qualitative_status || 'Proceso'} · Literal: ${rec.final_literal || '—'}`,
+        user
+      })
+
+      const slug = (studentName || `boleta_${rec.id}`).replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 40)
+      return await sendPdfDocument(res, `Informe_Especialista_${slug}_M${rec.moment}.pdf`, () => {
+        const doc = new PDFDocument({
+          size: 'A4',
+          layout: 'portrait',
+          margins: { top: 26, bottom: 26, left: 28, right: 28 },
+          info: { Title: `Informe Especialista — ${studentName} — ${inst.name}` }
+        })
+        drawFullPageSpecialistReport(doc, { rec, inst, qrBuffer, vCode })
+        return doc
+      })
+    } catch (err) {
+      console.error('[PDF /specialist-boleta/:id] Error:', err)
+      if (!res.headersSent) return res.status(500).json({ error: err.message || 'Error generando informe PDF.' })
+    }
+  })
+
+  app.get('/reports-pdf/specialist-boletas-batch', async (req, res) => {
+    try {
+      const user = await authenticateExpressRequest(app, req)
+      if (!user) return res.status(401).json({ error: 'Sesión requerida.' })
+      if (!['admin', 'coordinator', 'control_estudio', 'teacher'].includes(user.role)) {
+        return res.status(403).json({ error: 'No autorizado para impresión masiva.' })
+      }
+      const db = app.get('knexClient')
+      const classId = Number(req.query.class_id || 0)
+      const moment = [1, 2, 3].includes(Number(req.query.moment)) ? Number(req.query.moment) : 1
+      const area = String(req.query.specialist_area || 'Computación').trim()
+      const layout = req.query.layout === 'single' ? 'single' : 'half'
+      if (!classId) return res.status(400).json({ error: 'class_id es obligatorio.' })
+
+      const rows = await db('school.specialist_report_cards as src')
+        .leftJoin('school.students as st', 'st.id', 'src.student_id')
+        .leftJoin('school.classes as c', 'c.id', 'src.class_id')
+        .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
+        .leftJoin('school.teachers as t', 't.id', 'src.teacher_id')
+        .where({ 'src.class_id': classId, 'src.moment': moment, 'src.is_deleted': false })
+        .whereILike('src.specialist_area', `%${area}%`)
+        .whereNotNull('src.student_id')
+        .select(
+          'src.*',
+          'st.first_name as student_first_name',
+          'st.last_name as student_last_name',
+          'st.student_id as student_code',
+          'c.name as class_name',
+          'g.name as grade_name',
+          't.first_name as teacher_first_name',
+          't.last_name as teacher_last_name'
+        )
+        .orderByRaw('LOWER(COALESCE(st.last_name, \'\')) ASC, LOWER(COALESCE(st.first_name, \'\')) ASC')
+
+      if (rows.length === 0) return res.status(404).json({ error: 'No hay informes registrados para este grado y momento.' })
+
+      const inst = await getInstitutionMeta(db)
+      const gradeLabel = rows[0].class_name || rows[0].grade_name || `Grado_${classId}`
+      const vCode = makeVerificationCode('SL-LOT')
+      const qrBuffer = await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`)
+      await recordDocumentVerification(db, {
+        code: vCode,
+        docType: 'Lote de Informes de Especialista',
+        title: `${area} · ${gradeLabel} · ${moment}° Momento`,
+        recipientName: `${rows.length} estudiantes`,
+        details: `Formato A4 (${layout === 'half' ? '2 por hoja' : '1 por hoja'})`,
+        user
+      })
+
+      const safeGrade = gradeLabel.replace(/[^a-zA-Z0-9]+/g, '_')
+      return await sendPdfDocument(res, `Lote_Informes_${area}_${safeGrade}_M${moment}.pdf`, () => {
+        const doc = new PDFDocument({
+          size: 'A4',
+          layout: 'portrait',
+          margins: { top: 22, bottom: 22, left: 26, right: 26 },
+          info: { Title: `Lote Informes Especialista — ${gradeLabel}` }
+        })
+
+        if (layout === 'single') {
+          rows.forEach((rec, idx) => {
+            if (idx > 0) doc.addPage()
+            drawFullPageSpecialistReport(doc, { rec, inst, qrBuffer, vCode })
+          })
+        } else {
+          // 2 complete specialist reports per A4 page with dashed scissor-cut line
+          const pageH = doc.page.height
+          const topMargin = 22
+          const gap = 20
+          const cardH = Math.floor((pageH - topMargin * 2 - gap) / 2)
+          const margin = doc.page.margins.left
+          const usableW = doc.page.width - margin * 2
+
+          for (let i = 0; i < rows.length; i += 2) {
+            if (i > 0) doc.addPage()
+            drawHalfPageSpecialistCard(doc, { rec: rows[i], inst, qrBuffer, vCode, topY: topMargin, boxH: cardH })
+            if (rows[i + 1]) {
+              const cutY = topMargin + cardH + Math.floor(gap / 2)
+              doc.save()
+              doc.moveTo(margin, cutY).lineTo(margin + usableW, cutY).dash(4, { space: 4 }).lineWidth(0.6).strokeColor(PALETTE.muted).stroke()
+              doc.restore()
+              drawHalfPageSpecialistCard(doc, { rec: rows[i + 1], inst, qrBuffer, vCode, topY: topMargin + cardH + gap, boxH: cardH })
+            }
+          }
+        }
+        return doc
+      })
+    } catch (err) {
+      console.error('[PDF /specialist-boletas-batch] Error:', err)
+      if (!res.headersSent) return res.status(500).json({ error: err.message || 'Error generando lote PDF.' })
+    }
+  })
+
+  app.get('/reports-pdf/specialist-boletas-sabana', async (req, res) => {
+    try {
+      const user = await authenticateExpressRequest(app, req)
+      if (!user) return res.status(401).json({ error: 'Sesión requerida.' })
+      if (!['admin', 'coordinator', 'control_estudio', 'teacher'].includes(user.role)) {
+        return res.status(403).json({ error: 'No autorizado.' })
+      }
+      const db = app.get('knexClient')
+      const classId = Number(req.query.class_id || 0)
+      const moment = [1, 2, 3].includes(Number(req.query.moment)) ? Number(req.query.moment) : 1
+      const area = String(req.query.specialist_area || 'Computación').trim()
+      if (!classId) return res.status(400).json({ error: 'class_id es obligatorio.' })
+
+      const rows = await db('school.specialist_report_cards as src')
+        .leftJoin('school.students as st', 'st.id', 'src.student_id')
+        .leftJoin('school.classes as c', 'c.id', 'src.class_id')
+        .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
+        .leftJoin('school.teachers as t', 't.id', 'src.teacher_id')
+        .where({ 'src.class_id': classId, 'src.moment': moment, 'src.is_deleted': false })
+        .whereILike('src.specialist_area', `%${area}%`)
+        .whereNotNull('src.student_id')
+        .select(
+          'src.*',
+          'st.first_name as student_first_name',
+          'st.last_name as student_last_name',
+          db.raw('st.gender::text as student_gender'),
+          'c.name as class_name',
+          'g.name as grade_name',
+          't.first_name as teacher_first_name',
+          't.last_name as teacher_last_name'
+        )
+        .orderByRaw('LOWER(COALESCE(st.last_name, \'\')) ASC, LOWER(COALESCE(st.first_name, \'\')) ASC')
+
+      if (rows.length === 0) return res.status(404).json({ error: 'No hay registros para este grado.' })
+
+      const inst = await getInstitutionMeta(db)
+      const gradeLabel = rows[0].class_name || rows[0].grade_name || `Grado_${classId}`
+      const teacherName = `${rows[0].teacher_first_name || ''} ${rows[0].teacher_last_name || ''}`.trim() || 'Docente Especialista'
+      const total = rows.length
+      const cCount = rows.filter(r => String(r.qualitative_status || '').toLowerCase().startsWith('consolid')).length
+      const iCount = rows.filter(r => String(r.qualitative_status || '').toLowerCase().startsWith('inic')).length
+      const pCount = total - cCount - iCount
+
+      const vCode = makeVerificationCode('SL-SAB')
+      const qrBuffer = await generateQrPng(`${DEFAULT_VERIFY_ORIGIN}/verificar-boleta/${vCode}`)
+      await recordDocumentVerification(db, {
+        code: vCode,
+        docType: 'Sábana Cualitativa de Especialista',
+        title: `${area} · ${gradeLabel} · ${moment}° Momento`,
+        recipientName: gradeLabel,
+        details: `Total: ${total} · Consolidados: ${cCount} · En Proceso: ${pCount} · Iniciados: ${iCount}`,
+        user
+      })
+
+      const safeGrade = gradeLabel.replace(/[^a-zA-Z0-9]+/g, '_')
+      return await sendPdfDocument(res, `Sabana_Especialista_${area}_${safeGrade}_M${moment}.pdf`, () => {
+        const doc = new PDFDocument({
+          size: 'A4',
+          layout: 'landscape',
+          margins: { top: 22, bottom: 22, left: 24, right: 24 },
+          info: { Title: `Sábana Cualitativa — ${gradeLabel}` }
+        })
+        const margin = doc.page.margins.left
+        const usableW = doc.page.width - margin * 2
+
+        const cols = [
+          { key: 'num', label: 'N°', w: 24, align: 'center' },
+          { key: 'name', label: 'APELLIDOS Y NOMBRES', w: 175, align: 'left' },
+          { key: 'sex', label: 'SEXO', w: 30, align: 'center' },
+          { key: 'status', label: 'ESTADO', w: 68, align: 'center' },
+          { key: 'summary', label: 'RESUMEN DESCRIPTIVO DE COMPETENCIAS', w: usableW - 297, align: 'left' }
+        ]
+
+        const drawHeader = () => {
+          let y = drawInstitutionalHeader(doc, {
+            title: `SÁBANA CONSOLIDADA DE COMPETENCIAS — ÁREA: ${area.toUpperCase()}`,
+            subtitle: `${gradeLabel}  ·  ${moment}° Momento (${inst.academicYear || '2026-2027'})  ·  Docente: ${teacherName}`,
+            rightTop: `Consolidado: ${cCount} (${Math.round((cCount / total) * 100)}%)  ·  Proceso: ${pCount}  ·  Iniciado: ${iCount}`,
+            rightBottom: `Total matrícula evaluada: ${total} estudiantes`,
+            qrBuffer,
+            verificationCode: vCode,
+            includeMppeLogo: true,
+            inst
+          })
+          let x = margin
+          doc.rect(margin, y, usableW, 18).fillAndStroke(PALETTE.headerBg, PALETTE.headerBg)
+          for (const col of cols) {
+            doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.2)
+              .text(col.label, x + 4, y + 5.5, { width: col.w - 8, align: col.align, lineBreak: false })
+            x += col.w
+          }
+          return y + 18
+        }
+
+        let y = drawHeader()
+        const maxY = doc.page.height - 62
+
+        rows.forEach((r, idx) => {
+          const fullName = `${r.student_last_name || ''} ${r.student_first_name || ''}`.trim()
+          const sexLabel = String(r.student_gender || '').toLowerCase().startsWith('f') ? 'F' : 'M'
+          const stLabel = r.qualitative_status || 'Proceso'
+          const summaryTxt = String(r.qualitative_summary || '').replace(/\*+\s*$/, '').trim()
+          const rowH = Math.max(24, doc.heightOfString(summaryTxt, { width: cols[4].w - 8, font: 'Helvetica', size: 6.4, lineGap: 1 }) + 8)
+
+          if (y + rowH > maxY) {
+            doc.addPage()
+            y = drawHeader()
+          }
+
+          const bg = idx % 2 === 1 ? PALETTE.zebraBg : '#FFFFFF'
+          let x = margin
+          doc.rect(margin, y, usableW, rowH).fillAndStroke(bg, PALETTE.border)
+          const badge = statusBadgeColors(stLabel)
+
+          doc.fillColor(PALETTE.muted).font('Helvetica-Bold').fontSize(7)
+            .text(String(idx + 1), x + 2, y + 6, { width: cols[0].w - 4, align: 'center', lineBreak: false })
+          x += cols[0].w
+          doc.moveTo(x, y).lineTo(x, y + rowH).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
+
+          doc.fillColor(PALETTE.ink).font('Helvetica-Bold').fontSize(7.2)
+            .text(fullName, x + 4, y + 6, { width: cols[1].w - 8 })
+          x += cols[1].w
+          doc.moveTo(x, y).lineTo(x, y + rowH).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
+
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(7)
+            .text(sexLabel, x + 2, y + 6, { width: cols[2].w - 4, align: 'center', lineBreak: false })
+          x += cols[2].w
+          doc.moveTo(x, y).lineTo(x, y + rowH).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
+
+          doc.fillColor(badge.text).font('Helvetica-Bold').fontSize(7)
+            .text(stLabel, x + 2, y + 6, { width: cols[3].w - 4, align: 'center', lineBreak: false })
+          x += cols[3].w
+          doc.moveTo(x, y).lineTo(x, y + rowH).lineWidth(0.5).strokeColor(PALETTE.border).stroke()
+
+          doc.fillColor(PALETTE.ink).font('Helvetica').fontSize(6.4)
+            .text(summaryTxt, x + 4, y + 4, { width: cols[4].w - 8, lineGap: 1 })
+
+          y += rowH
+        })
+
+        drawFooterSignatures(doc, {
+          leftName: teacherName,
+          leftLabel: `Profesor Especialista · ${area}`,
+          rightName: inst.principal,
+          rightLabel: 'Coordinación / Dirección General',
+          footerNote: `Sábana Oficial Cualitativa · QR: ${vCode} · ${inst.name}`
+        })
+        return doc
+      })
+    } catch (err) {
+      console.error('[PDF /specialist-boletas-sabana] Error:', err)
+      if (!res.headersSent) return res.status(500).json({ error: err.message || 'Error generando sábana PDF.' })
     }
   })
 }

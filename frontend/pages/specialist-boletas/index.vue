@@ -1,324 +1,541 @@
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 print:hidden">
-      <div class="flex items-center gap-2.5">
-        <ui-icon name="boletas" size="lg" class="text-slate-700 dark:text-slate-300" />
-        <div>
-          <h1 class="text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
-            Boletas de Especialistas (Preescolar a 6to Grado)
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] flex items-center justify-center text-[var(--primary)] flex-shrink-0">
+          <ui-icon name="boletas" size="md" />
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-xl sm:text-2xl font-bold font-display text-[var(--text-heading)] tracking-tight truncate">
+            Boletas de Especialistas (Inicial a 6to Grado)
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Sube archivos PDF/Word de áreas especialistas o genera la boleta directamente desde las competencias C1–C10.
+          <p class="text-xs sm:text-sm text-[var(--text-muted)]">
+            {{ canManage
+              ? 'Carga grado por grado, banco de competencias cualitativas (C/P/I), informes individuales y lotes A4 con QR.'
+              : 'Consulta y descarga los informes descriptivos de áreas especialistas publicados para tus representados.' }}
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <ui-help-video-button module-key="specialist-boletas" />
+      <div v-if="canManage" class="flex flex-wrap items-center gap-2">
         <button
-          v-if="canManage"
+          type="button"
+          data-testid="specialist-bank-btn"
+          @click="openBankModal"
+          :disabled="!activeClassSubject"
+          class="btn-secondary px-3 py-2 text-xs"
+        >
+          <ui-icon name="planning" size="xs" />
+          <span>Banco de Competencias ({{ bankCompetencies.length }})</span>
+        </button>
+
+        <button
           type="button"
           data-testid="create-specialist-boleta-btn"
-          @click="openModal()"
-          class="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-primary hover:bg-brand-primary/90 text-white inline-flex items-center gap-1.5 cursor-pointer"
+          @click="openUploadModal"
+          class="btn-secondary px-3 py-2 text-xs"
         >
-          <ui-icon name="plus" size="xs" />
-          <span>Cargar / Generar Boleta</span>
+          <ui-icon name="upload" size="xs" />
+          <span>Subir Archivo</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="specialist-bulk-save-btn"
+          @click="saveGradeBulk"
+          :disabled="savingBulk || !activeClassSubject || gradeRows.length === 0"
+          class="btn-primary px-4 py-2 text-xs"
+        >
+          <ui-icon name="check" size="xs" />
+          <span>{{ savingBulk ? 'Guardando...' : (dirtyCount > 0 ? `Guardar Grado (${dirtyCount})` : 'Guardar Grado') }}</span>
         </button>
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center gap-3 print:hidden">
-      <select v-model="filterMoment" @change="fetchBoletas" class="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100">
-        <option value="">Todos los Momentos</option>
-        <option value="1">1er Momento</option>
-        <option value="2">2do Momento</option>
-        <option value="3">3er Momento</option>
-      </select>
-      <input
-        v-model="filterArea"
-        @input="fetchBoletas"
-        type="text"
-        placeholder="Filtrar por área (Computación, Inglés, Ed. Física...)"
-        class="flex-1 min-w-[220px] px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-      />
-    </div>
-
-    <!-- Solvency Lock Banner when all family specialist boletas are blocked -->
-    <ui-solvency-lock-banner
-      v-if="hasBlockedBoletas && unlockedBoletasCount === 0"
-      :student-name="firstBlockedStudentName"
-      :solvency="firstBlockedSolvency"
-      :role="authStore.userRole || 'parent'"
-      module-label="Boletas de Especialistas"
-      class="print:hidden"
-    />
-
-    <!-- List -->
-    <div v-else class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden print:hidden">
-      <div v-if="loading" class="p-10 text-center text-xs text-slate-500">Cargando boletas de especialistas...</div>
-      <div v-else-if="boletas.length === 0" class="p-12 text-center">
-        <ui-icon name="boletas" size="xl" class="text-slate-400 mx-auto mb-2" />
-        <h3 class="text-sm font-bold text-slate-900 dark:text-white">No hay boletas de especialistas registradas</h3>
-        <p class="text-xs text-slate-500 mt-1">Aplica para Educación Inicial y Primaria (1er a 6to Grado).</p>
+    <!-- =================================================================== -->
+    <!-- FAMILY PORTAL VIEW (PARENT / STUDENT — STRICT SOLVENCY ENFORCEMENT) -->
+    <!-- =================================================================== -->
+    <template v-if="!canManage">
+      <div class="surface-card p-3.5 flex flex-wrap items-center gap-3">
+        <select v-model.number="selectedMoment" @change="fetchFamilyBoletas" class="input-field w-auto py-2 px-3 text-xs cursor-pointer">
+          <option :value="1">1er Momento</option>
+          <option :value="2">2do Momento</option>
+          <option :value="3">3er Momento</option>
+        </select>
+        <input
+          v-model="searchQuery"
+          type="search"
+          name="family_specialist_search"
+          autocomplete="off"
+          placeholder="Buscar por área o estudiante..."
+          class="input-field flex-1 min-w-[200px] py-2 text-xs"
+        />
       </div>
-      <div v-else class="divide-y divide-slate-200/70 dark:divide-slate-800">
-        <div v-for="b in boletas" :key="b.id" class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-bold text-slate-900 dark:text-white">{{ b.specialist_area }}</span>
-              <span class="px-2 py-0.5 rounded text-[10px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-                {{ b.moment }}° Momento
-              </span>
-              <span class="px-2 py-0.5 rounded text-[10px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400">
-                {{ b.class_name || b.grade_name || 'Primaria / Inicial' }}
-              </span>
-              <span v-if="b.solvency_blocked" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                Restringida por Solvencia
-              </span>
-              <span v-else-if="b.final_literal" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
-                Literal {{ b.final_literal }}
-              </span>
-              <span class="text-[10px] font-semibold uppercase" :class="b.status === 'publicada' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'">
-                {{ b.status }}
-              </span>
+
+      <ui-solvency-lock-banner
+        v-if="hasBlockedFamily && unlockedFamilyCount === 0"
+        :student-name="firstBlockedFamilyName"
+        :solvency="firstBlockedFamilySolvency"
+        :role="authStore.userRole || 'parent'"
+        module-label="Boletas de Especialistas"
+      />
+
+      <div v-else-if="loading" class="surface-card p-12 text-center text-xs text-[var(--text-muted)]">
+        Cargando informes de especialistas...
+      </div>
+
+      <div v-else-if="filteredFamilyBoletas.length === 0" class="surface-card p-12 text-center space-y-2">
+        <ui-icon name="boletas" size="xl" class="text-[var(--text-muted)] mx-auto" />
+        <p class="text-sm font-semibold text-[var(--text-heading)]">No hay informes de especialistas publicados para este momento</p>
+        <p class="text-xs text-[var(--text-muted)]">Aplica para Educación Inicial y Primaria (1er a 6to Grado).</p>
+      </div>
+
+      <div v-else class="grid grid-cols-1 gap-4">
+        <div v-for="b in filteredFamilyBoletas" :key="b.id" class="surface-card p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-[var(--text-heading)]">{{ b.specialist_area }}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-alt)] border border-[var(--border-color)] text-[var(--text-muted)]">
+                  {{ b.moment }}° Momento · {{ b.class_name || b.grade_name }}
+                </span>
+                <span v-if="b.solvency_blocked" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                  Restringida por Solvencia
+                </span>
+                <span v-else :class="statusBadgeClass(b.qualitative_status)" class="px-2 py-0.5 rounded-md text-[11px] font-semibold border">
+                  {{ statusLabel(b.qualitative_status) }} {{ b.final_literal ? `· Literal ${b.final_literal}` : '' }}
+                </span>
+              </div>
+              <p class="text-xs text-[var(--text-muted)]">
+                {{ `${b.student_last_name || ''} ${b.student_first_name || ''}`.trim() }}
+                <span v-if="b.teacher_first_name"> · Prof. {{ b.teacher_first_name }} {{ b.teacher_last_name }}</span>
+              </p>
             </div>
-            <p class="text-xs text-slate-700 dark:text-slate-300">
-              {{ b.student_id ? `${b.student_last_name || ''} ${b.student_first_name || ''} (${b.student_dni || b.student_code || ''})` : 'Boleta grupal de sección' }}
-            </p>
-            <p v-if="b.observations" class="text-xs text-slate-500 dark:text-slate-400">{{ b.observations }}</p>
-            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-              <span v-if="b.attachment_file_name" class="inline-flex items-center gap-1">
-                <ui-icon name="paperclip" size="xs" />
-                <span>{{ b.attachment_file_name }}</span>
-              </span>
-              <span v-if="parseCompetencies(b.competencies_snapshot).length">
-                {{ parseCompetencies(b.competencies_snapshot).length }} competencias C1–C10 incluidas
-              </span>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <NuxtLink v-if="b.solvency_blocked && authStore.userRole === 'parent'" to="/finance" class="btn-primary px-3 py-1.5 text-xs">
+                Regularizar Pago
+              </NuxtLink>
+              <button
+                v-else
+                type="button"
+                @click="downloadIndividualPdf(b)"
+                :disabled="downloadingPdf === `ind-${b.id}`"
+                class="btn-primary px-3 py-1.5 text-xs"
+              >
+                <ui-icon name="download" size="xs" />
+                <span>{{ downloadingPdf === `ind-${b.id}` ? 'Generando...' : 'Descargar PDF A4' }}</span>
+              </button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 flex-shrink-0">
-            <NuxtLink
-              v-if="b.solvency_blocked && authStore.userRole === 'parent'"
-              to="/finance"
-              class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-primary text-white"
-            >
-              Regularizar Pago
-            </NuxtLink>
+          <p v-if="!b.solvency_blocked && (b.qualitative_summary || b.observations)" class="text-xs leading-relaxed text-[var(--text-main)] bg-[var(--bg-alt)] p-3.5 rounded-xl border border-[var(--border-color)]">
+            {{ b.qualitative_summary || b.observations }}
+          </p>
+        </div>
+      </div>
+    </template>
+
+    <!-- =================================================================== -->
+    <!-- TEACHER / COORDINATOR / ADMIN GRADE-BY-GRADE WORKSPACE              -->
+    <!-- =================================================================== -->
+    <template v-else>
+      <!-- Grade Selector Tabs + Moment Selector + Batch PDF Actions -->
+      <div class="surface-card p-4 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- Grade-by-Grade Pills (Inicial -> 6to Grado) -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             <button
-              v-if="!b.solvency_blocked && b.attachment_id"
+              v-for="cs in qualitativeClassSubjects"
+              :key="cs.id"
               type="button"
-              @click="downloadAttachment(b.attachment_id)"
-              class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
+              :data-testid="`specialist-grade-tab-${cs.class_id}`"
+              @click="selectClassSubject(cs)"
+              :class="[
+                Number(selectedClassSubjectId) === Number(cs.id)
+                  ? 'bg-[var(--primary)] text-white border-transparent font-semibold shadow-xs'
+                  : 'bg-[var(--bg-alt)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--primary)]'
+              ]"
+              class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap transition-all cursor-pointer"
+            >
+              {{ shortGradeLabel(cs.class_name || cs.grade_name) }}
+            </button>
+          </div>
+
+          <!-- Moment & Area -->
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <select
+              v-model.number="selectedMoment"
+              data-testid="specialist-moment-select"
+              @change="loadActiveGradeData"
+              class="input-field w-auto py-1.5 px-3 text-xs cursor-pointer"
+            >
+              <option :value="1">1er Momento (I Período)</option>
+              <option :value="2">2do Momento (II Período)</option>
+              <option :value="3">3er Momento (III Período)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- KPI Strip + 3 Native A4 PDF Export Buttons -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-[var(--border-color)]">
+          <div class="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <span class="px-2.5 py-1 rounded-lg bg-[var(--bg-alt)] border border-[var(--border-color)] text-[var(--text-heading)] font-semibold">
+              Matrícula: {{ gradeRows.length }}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-semibold">
+              Consolidado: {{ stats.consolidado }}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-400 font-semibold">
+              En Proceso: {{ stats.proceso }}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 font-semibold">
+              Iniciado: {{ stats.iniciado }}
+            </span>
+            <span v-if="stats.pendiente > 0" class="px-2.5 py-1 rounded-lg bg-[var(--bg-alt)] border border-[var(--border-color)] text-[var(--text-muted)]">
+              Sin cargar: {{ stats.pendiente }}
+            </span>
+          </div>
+
+          <!-- 3 Native A4 PDF Export Actions -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="specialist-batch-half-pdf-btn"
+              @click="downloadBatchPdf('half')"
+              :disabled="downloadingPdf === 'batch-half' || savedReportsCount === 0"
+              class="btn-primary px-3 py-1.5 text-xs"
+              title="Descarga un solo PDF A4 con todos los informes individuales del grado (2 boletas recortables por hoja)"
             >
               <ui-icon name="download" size="xs" />
-              <span>Archivo</span>
+              <span>{{ downloadingPdf === 'batch-half' ? 'Generando...' : 'Lote PDF (2/hoja)' }}</span>
             </button>
+
             <button
-              v-if="!b.solvency_blocked && parseCompetencies(b.competencies_snapshot).length > 0"
               type="button"
-              @click="openPrintPreview(b)"
-              class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
+              data-testid="specialist-batch-single-pdf-btn"
+              @click="downloadBatchPdf('single')"
+              :disabled="downloadingPdf === 'batch-single' || savedReportsCount === 0"
+              class="btn-secondary px-3 py-1.5 text-xs"
+              title="Descarga un PDF A4 con 1 informe completo por hoja (incluye tabla de competencias)"
             >
               <ui-icon name="print" size="xs" />
-              <span>PDF</span>
+              <span>{{ downloadingPdf === 'batch-single' ? 'Generando...' : 'Lote PDF (1/hoja)' }}</span>
             </button>
+
             <button
-              v-if="canManage && b.status !== 'publicada'"
               type="button"
-              @click="publishBoleta(b)"
-              class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-primary text-white cursor-pointer"
+              data-testid="specialist-sabana-pdf-btn"
+              @click="downloadSabanaPdf"
+              :disabled="downloadingPdf === 'sabana' || savedReportsCount === 0"
+              class="btn-secondary px-3 py-1.5 text-xs"
+              title="Descarga la sábana consolidada A4 de todo el grado para Dirección y Maestra de Aula"
             >
-              Publicar
+              <ui-icon name="fileText" size="xs" />
+              <span>{{ downloadingPdf === 'sabana' ? 'Generando...' : 'Sábana PDF' }}</span>
             </button>
-            <button
-              v-if="canManage"
-              type="button"
-              @click="removeBoleta(b)"
-              class="p-1.5 text-slate-500 hover:text-rose-600 rounded cursor-pointer"
-              title="Eliminar"
-            >
-              <ui-icon name="trash" size="sm" />
+          </div>
+        </div>
+
+        <!-- Search + Quick Bulk Fill Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+          <div class="relative w-full sm:w-80">
+            <ui-icon name="search" size="xs" class="text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="searchQuery"
+              type="search"
+              name="specialist_grade_search"
+              autocomplete="off"
+              placeholder="Filtrar estudiante por apellido o nombre..."
+              class="input-field pl-9 py-1.5 text-xs"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="text-[var(--text-muted)] font-medium">Llenado rápido:</span>
+            <button type="button" @click="applyBulkStatus('Consolidado')" class="px-2.5 py-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-alt)] hover:border-[var(--primary)] text-[var(--text-main)] font-medium cursor-pointer">
+              Todos Consolidado
+            </button>
+            <button type="button" @click="applyBulkStatus('Proceso')" class="px-2.5 py-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-alt)] hover:border-[var(--primary)] text-[var(--text-main)] font-medium cursor-pointer">
+              Todos Proceso
             </button>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Modal: Create Hybrid Specialist Boleta -->
+      <!-- Grade-by-Grade Interactive Table -->
+      <div class="surface-card overflow-hidden">
+        <div v-if="loading" class="p-12 text-center text-xs text-[var(--text-muted)]">
+          Cargando matrícula y boletas del grado...
+        </div>
+
+        <div v-else-if="filteredGradeRows.length === 0" class="p-12 text-center text-xs text-[var(--text-muted)]">
+          No hay estudiantes activos para mostrar en este filtro.
+        </div>
+
+        <div v-else class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <th class="py-2.5 px-3 w-10 text-center">N°</th>
+                <th class="py-2.5 px-3 min-w-[210px]">Estudiante</th>
+                <th class="py-2.5 px-2 w-12 text-center">Sexo</th>
+                <th class="py-2.5 px-3 w-56">Estado Cualitativo (C / P / I)</th>
+                <th class="py-2.5 px-3 min-w-[280px]">Resumen Descriptivo Generado</th>
+                <th class="py-2.5 px-3 w-36 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border-color)] text-xs">
+              <tr v-for="(row, idx) in filteredGradeRows" :key="row.student_id" class="transition-colors">
+                <td class="py-2.5 px-3 text-center font-mono text-[var(--text-muted)] tabular-nums">{{ idx + 1 }}</td>
+                <td class="py-2.5 px-3">
+                  <p class="font-semibold text-[var(--text-heading)] leading-tight">{{ row.last_name }} {{ row.first_name }}</p>
+                  <p class="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">
+                    {{ row.student_code }}
+                    <span v-if="row.dirty" class="ml-1.5 text-[var(--primary)] font-sans font-semibold">· Sin guardar</span>
+                    <span v-else-if="!row.report_id" class="ml-1.5 text-amber-600 dark:text-amber-400 font-sans">· Pendiente</span>
+                  </p>
+                </td>
+                <td class="py-2.5 px-2 text-center">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[var(--bg-alt)] border border-[var(--border-color)] font-mono text-[11px] font-semibold text-[var(--text-main)]">
+                    {{ row.gender_short }}
+                  </span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-alt)] p-0.5 gap-0.5">
+                    <button
+                      v-for="stOpt in ['Consolidado', 'Proceso', 'Iniciado']"
+                      :key="stOpt"
+                      type="button"
+                      @click="setRowStatus(row, stOpt)"
+                      :class="[
+                        row.qualitative_status === stOpt
+                          ? 'bg-[var(--primary)] text-white font-semibold shadow-2xs'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'
+                      ]"
+                      class="px-2 py-1 rounded-md text-[11px] transition-colors cursor-pointer"
+                    >
+                      {{ stOpt }}
+                    </button>
+                  </div>
+                </td>
+                <td class="py-2.5 px-3">
+                  <p class="text-[11.5px] text-[var(--text-main)] line-clamp-2 leading-relaxed">
+                    {{ row.qualitative_summary || 'Selecciona un estado (Consolidado / Proceso / Iniciado) para redactar automáticamente.' }}
+                  </p>
+                </td>
+                <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      @click="openDetailModal(row)"
+                      class="btn-secondary px-2 py-1 text-[11px]"
+                      title="Editar competencias individuales y texto descriptivo"
+                    >
+                      <ui-icon name="edit" size="xs" />
+                      <span>Detalle</span>
+                    </button>
+                    <button
+                      v-if="row.report_id"
+                      type="button"
+                      data-testid="specialist-individual-pdf-btn"
+                      @click="downloadIndividualPdf({ id: row.report_id, student_last_name: row.last_name, student_first_name: row.first_name })"
+                      :disabled="downloadingPdf === `ind-${row.report_id}`"
+                      class="btn-primary px-2.5 py-1 text-[11px]"
+                      title="Descargar informe descriptivo individual A4 con QR"
+                    >
+                      <ui-icon name="download" size="xs" />
+                      <span>PDF</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
+
+    <!-- =================================================================== -->
+    <!-- MODAL 1: BANCO DE COMPETENCIAS DEL GRADO                            -->
+    <!-- =================================================================== -->
     <Teleport to="body">
-      <div v-if="showModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto" @click.self="showModal = false">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
-          <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Boleta de Especialista (Inicial / Primaria)</h2>
-            <button type="button" @click="showModal = false" class="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-              <ui-icon name="close" size="sm" />
+      <div v-if="showBankModal" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto" @click.self="showBankModal = false">
+        <div class="modal-panel rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-[var(--text-heading)]">Banco de Competencias Cualitativas</h2>
+              <p class="text-xs text-[var(--text-muted)]">
+                {{ activeClassSubject?.class_name }} · {{ activeArea }} · {{ selectedMoment }}° Momento
+              </p>
+            </div>
+            <button type="button" @click="showBankModal = false" class="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer">
+              <ui-icon name="x" size="sm" />
             </button>
           </div>
 
-          <form @submit.prevent="saveBoleta" class="p-6 space-y-4 overflow-y-auto">
-            <!-- Mode Switch -->
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                @click="form.action = 'file_upload'"
-                :class="form.action === 'file_upload' ? 'bg-brand-primary text-white border-brand-primary' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
-                class="py-2 px-3 rounded-lg border text-xs font-semibold cursor-pointer"
+          <div class="p-6 space-y-4 overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs text-[var(--text-muted)]">
+                Marca la casilla <strong>Logrado en Proceso</strong> en los indicadores base que se incluyen como logrados cuando el estudiante está en estado <em>En Proceso</em>.
+              </p>
+              <button type="button" @click="addBankItem" class="btn-secondary px-3 py-1.5 text-xs flex-shrink-0">
+                <ui-icon name="plus" size="xs" />
+                <span>Agregar indicador</span>
+              </button>
+            </div>
+
+            <div class="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
+              <div
+                v-for="(item, i) in bankFormItems"
+                :key="i"
+                class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--bg-alt)] border border-[var(--border-color)]"
               >
-                Subir Archivo (PDF / Word / Img)
-              </button>
-              <button
-                type="button"
-                @click="form.action = 'generate_from_gradebook'"
-                :class="form.action === 'generate_from_gradebook' ? 'bg-brand-primary text-white border-brand-primary' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
-                class="py-2 px-3 rounded-lg border text-xs font-semibold cursor-pointer"
-              >
-                Generar desde Competencias C1–C10
-              </button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Área Especialista *</label>
-                <input v-model="form.specialist_area" required type="text" placeholder="Ej: Computación-Informática, Inglés, Ed. Física" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Momento *</label>
-                <select v-model.number="form.moment" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100">
-                  <option :value="1">1er Momento</option>
-                  <option :value="2">2do Momento</option>
-                  <option :value="3">3er Momento</option>
-                </select>
+                <span class="font-mono text-[11px] font-bold text-[var(--text-muted)] w-8 text-center">C{{ i + 1 }}</span>
+                <input
+                  v-model="item.label"
+                  type="text"
+                  placeholder="Descripción de la competencia evaluada..."
+                  class="input-field py-1.5 text-xs flex-1"
+                />
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-main)] whitespace-nowrap cursor-pointer">
+                  <input type="checkbox" v-model="item.achieved_in_process" class="accent-[var(--primary)] w-3.5 h-3.5 cursor-pointer" />
+                  <span>Logrado en P</span>
+                </label>
+                <button type="button" @click="bankFormItems.splice(i, 1)" class="p-1 text-rose-500 hover:bg-rose-500/10 rounded cursor-pointer" title="Quitar">
+                  <ui-icon name="x" size="xs" />
+                </button>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sección / Cátedra (Inicial – 6to Grado)</label>
-                <select v-model="form.class_subject_id" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100">
-                  <option value="">Selecciona sección...</option>
-                  <option v-for="cs in qualitativeClassSubjects" :key="cs.id" :value="cs.id">
-                    {{ cs.subject_name }} — {{ cs.class_name }}
-                  </option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Estudiante {{ form.action === 'generate_from_gradebook' ? '*' : '(Opcional si es grupal)' }}</label>
-                <select v-model="form.student_id" :required="form.action === 'generate_from_gradebook'" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100">
-                  <option value="">Toda la sección / Seleccionar...</option>
-                  <option v-for="s in students" :key="s.id" :value="s.id">{{ s.last_name }} {{ s.first_name }}</option>
-                </select>
-              </div>
-            </div>
+            <label class="flex items-center gap-2 p-3 rounded-xl bg-[var(--bg-alt)] border border-[var(--border-color)] text-xs text-[var(--text-main)] cursor-pointer">
+              <input type="checkbox" v-model="regenerateOnBankSave" class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
+              <span>Regenerar automáticamente las narrativas de todos los estudiantes ya guardados en este grado y momento</span>
+            </label>
+          </div>
 
-            <!-- File Upload Input (available in both modes for hybrid!) -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Archivo de Boleta Especialista (PDF, DOCX, PNG/JPG · máx. 5 MB)
-              </label>
-              <input type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" @change="onFileSelected" class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-slate-300 dark:file:border-slate-700 file:text-xs file:font-semibold file:bg-white dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-200" />
-              <p v-if="selectedFileName" class="text-[11px] text-slate-500 mt-1">Archivo listo: {{ selectedFileName }}</p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Literal MPPE (A–E)</label>
-                <select v-model="form.final_literal" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100">
-                  <option value="">Automático desde C1–C10</option>
-                  <option value="A">A — Superó las expectativas</option>
-                  <option value="B">B — Alcanzó todas las competencias</option>
-                  <option value="C">C — Alcanzó la mayoría</option>
-                  <option value="D">D — Alcanzó algunas</option>
-                  <option value="E">E — Requiere nivelación</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Estado</label>
-                <select v-model="form.status" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100">
-                  <option value="borrador">Borrador</option>
-                  <option value="publicada">Publicada (visible a representantes)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Observación Pedagógica del Especialista</label>
-              <textarea v-model="form.observations" rows="2" placeholder="Apreciación descriptiva del desempeño del estudiante..." class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 resize-none"></textarea>
-            </div>
-
-            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
-              <button type="button" @click="showModal = false" class="px-4 py-2 text-xs font-semibold border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer">Cancelar</button>
-              <button type="submit" :disabled="saving" class="px-4 py-2 text-xs font-semibold bg-brand-primary text-white rounded-lg inline-flex items-center gap-1.5 cursor-pointer">
-                <ui-icon name="check" size="xs" />
-                <span>{{ saving ? 'Procesando...' : 'Guardar Boleta' }}</span>
-              </button>
-            </div>
-          </form>
+          <div class="px-6 py-4 border-t border-[var(--border-color)] flex justify-end gap-2">
+            <button type="button" @click="showBankModal = false" class="btn-secondary px-4 py-2 text-xs">Cancelar</button>
+            <button type="button" @click="saveBank" :disabled="savingBank" class="btn-primary px-5 py-2 text-xs">
+              {{ savingBank ? 'Guardando...' : 'Guardar Banco de Competencias' }}
+            </button>
+          </div>
         </div>
       </div>
     </Teleport>
 
-    <!-- Print Preview Modal for Generated Specialist Boleta -->
+    <!-- =================================================================== -->
+    <!-- MODAL 2: DETALLE INDIVIDUAL (COMPETENCIAS C/P/I + NARRATIVA)        -->
+    <!-- =================================================================== -->
     <Teleport to="body">
-      <div v-if="printTarget" class="fixed inset-0 z-[120] bg-slate-950/80 overflow-y-auto p-4 print:p-0 print:bg-white">
-        <div class="max-w-3xl mx-auto bg-white text-slate-900 rounded-2xl shadow-2xl overflow-hidden print:shadow-none">
-          <div class="px-5 py-3 bg-slate-100 border-b border-slate-200 flex items-center justify-between print:hidden">
-            <span class="text-sm font-bold text-slate-800">Boleta de Especialista — Vista Previa</span>
-            <div class="flex items-center gap-2">
-              <button type="button" @click="triggerPrint" class="px-4 py-1.5 bg-brand-primary text-white text-xs font-semibold rounded-lg cursor-pointer">Imprimir / PDF</button>
-              <button type="button" @click="printTarget = null" class="px-3 py-1.5 text-slate-700 text-xs font-semibold cursor-pointer">Cerrar</button>
+      <div v-if="detailRow" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto" @click.self="detailRow = null">
+        <div class="modal-panel rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-[var(--text-heading)]">{{ detailRow.last_name }} {{ detailRow.first_name }}</h2>
+              <p class="text-xs text-[var(--text-muted)]">
+                {{ activeClassSubject?.class_name }} · Sexo: {{ detailRow.gender_short === 'F' ? 'Femenino' : 'Masculino' }} · {{ selectedMoment }}° Momento
+              </p>
             </div>
+            <button type="button" @click="detailRow = null" class="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer">
+              <ui-icon name="x" size="sm" />
+            </button>
           </div>
-          <div id="specialist-boleta-sheet" class="p-8 text-xs space-y-4">
-            <div class="flex items-center justify-between border-b-2 border-slate-900 pb-3">
-              <div class="flex items-center gap-3">
-                <img src="/logocolegio.png" alt="U.E. Santa Luisa" class="w-14 h-14 object-contain" />
-                <div>
-                  <p class="text-[10px]">República Bolivariana de Venezuela · Ministerio del Poder Popular para la Educación</p>
-                  <h2 class="text-base font-bold">Unidad Educativa Santa Luisa</h2>
-                  <p class="text-[10px]">DEA: S0098D0101 / RIF: J-31562801-5 · Caracas - Distrito Capital</p>
+
+          <div class="p-6 space-y-4 overflow-y-auto">
+            <!-- Granular per-competency selector -->
+            <div v-if="detailSnapshot.length > 0" class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[var(--text-heading)]">Evaluación granular por indicador (C / P / I)</span>
+                <button type="button" @click="rebuildDetailNarrative" class="btn-secondary px-2.5 py-1 text-[11px]">
+                  Regenerar texto desde indicadores
+                </button>
+              </div>
+              <div class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+                <div
+                  v-for="(c, idx) in detailSnapshot"
+                  :key="idx"
+                  class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--bg-alt)] border border-[var(--border-color)] text-xs"
+                >
+                  <span class="text-[var(--text-main)] flex-1"><strong class="font-mono text-[var(--text-muted)] mr-1.5">{{ c.code }}</strong>{{ c.competency }}</span>
+                  <div class="inline-flex rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] p-0.5 gap-0.5 flex-shrink-0">
+                    <button
+                      v-for="v in ['C', 'P', 'I']"
+                      :key="v"
+                      type="button"
+                      @click="c.value = v; rebuildDetailNarrative()"
+                      :class="c.value === v ? 'bg-[var(--primary)] text-white font-bold' : 'text-[var(--text-muted)]'"
+                      class="w-6 h-6 rounded text-[11px] cursor-pointer"
+                    >
+                      {{ v }}
+                    </button>
+                  </div>
                 </div>
               </div>
-              <div class="text-right">
-                <p class="font-bold uppercase">Informe Especialista</p>
-                <p>{{ printTarget.moment }}° Momento</p>
-              </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 border border-slate-400 p-3 rounded">
-              <div><strong>Área:</strong> {{ printTarget.specialist_area }}</div>
-              <div><strong>Grado / Sección:</strong> {{ printTarget.class_name || printTarget.grade_name }}</div>
-              <div><strong>Estudiante:</strong> {{ printTarget.student_last_name }} {{ printTarget.student_first_name }}</div>
-              <div><strong>Literal de Cierre:</strong> {{ printTarget.final_literal || '—' }}</div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Apreciación Descriptiva (se imprime en el PDF)</label>
+              <textarea v-model="detailSummary" rows="5" class="input-field text-xs leading-relaxed" />
             </div>
 
-            <div class="w-full overflow-x-auto">
-              <table class="w-full border-collapse border border-slate-600 text-[11px]">
-                <thead>
-                  <tr class="bg-slate-100 font-bold">
-                    <th class="border border-slate-600 p-2 w-12 text-center">Cód</th>
-                    <th class="border border-slate-600 p-2 text-left">Indicador / Competencia Evaluada</th>
-                    <th class="border border-slate-600 p-2 w-24 text-center">Valoración</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(c, idx) in parseCompetencies(printTarget.competencies_snapshot)" :key="idx">
-                    <td class="border border-slate-600 p-1.5 text-center font-bold">{{ c.code }}</td>
-                    <td class="border border-slate-600 p-1.5">{{ c.competency }}</td>
-                    <td class="border border-slate-600 p-1.5 text-center font-bold">{{ c.value }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div v-if="printTarget.observations" class="border border-slate-400 p-3 rounded">
-              <p class="font-bold mb-1">Observación Pedagógica:</p>
-              <p>{{ printTarget.observations }}</p>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Observación Pedagógica Adicional (opcional)</label>
+              <input v-model="detailObservation" type="text" placeholder="Ej: Excelente disposición para ayudar a sus compañeros..." class="input-field text-xs" />
             </div>
           </div>
+
+          <div class="px-6 py-4 border-t border-[var(--border-color)] flex justify-end gap-2">
+            <button type="button" @click="detailRow = null" class="btn-secondary px-4 py-2 text-xs">Cancelar</button>
+            <button type="button" @click="applyDetailToRow" class="btn-primary px-5 py-2 text-xs">Aplicar al Estudiante</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- =================================================================== -->
+    <!-- MODAL 3: SUBIR ARCHIVO EXTERNO DE ESPECIALISTA                      -->
+    <!-- =================================================================== -->
+    <Teleport to="body">
+      <div v-if="showUploadModal" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto" @click.self="showUploadModal = false">
+        <div class="modal-panel rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+          <div class="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+            <h2 class="text-base font-bold text-[var(--text-heading)]">Subir Boleta Externa (PDF / Word / Imagen)</h2>
+            <button type="button" @click="showUploadModal = false" class="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer">
+              <ui-icon name="x" size="sm" />
+            </button>
+          </div>
+          <form @submit.prevent="saveUploadBoleta" class="p-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Área Especialista *</label>
+                <input v-model="uploadForm.specialist_area" required type="text" placeholder="Computación, Inglés, Ed. Física..." class="input-field text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Estudiante (opcional si es grupal)</label>
+                <select v-model="uploadForm.student_id" class="input-field text-xs">
+                  <option value="">Toda la sección ({{ activeClassSubject?.class_name }})</option>
+                  <option v-for="r in gradeRows" :key="r.student_id" :value="r.student_id">{{ r.last_name }} {{ r.first_name }}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Archivo (máx. 5 MB)</label>
+              <input type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" @change="onFileSelected" class="w-full text-xs text-[var(--text-muted)] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[var(--border-color)] file:text-xs file:font-semibold file:bg-[var(--bg-alt)] file:text-[var(--text-main)]" />
+              <p v-if="selectedFileName" class="text-[11px] text-[var(--text-muted)] mt-1">Archivo listo: {{ selectedFileName }}</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-main)] mb-1">Observaciones</label>
+              <textarea v-model="uploadForm.observations" rows="2" class="input-field text-xs resize-none" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border-color)]">
+              <button type="button" @click="showUploadModal = false" class="btn-secondary px-4 py-2 text-xs">Cancelar</button>
+              <button type="submit" :disabled="savingUpload" class="btn-primary px-5 py-2 text-xs">
+                {{ savingUpload ? 'Subiendo...' : 'Guardar Archivo' }}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </Teleport>
@@ -336,47 +553,423 @@ const authStore = useAuthStore()
 const toast = useToast()
 
 const canManage = computed(() => ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(authStore.userRole || ''))
-const boletas = ref<any[]>([])
-const hasBlockedBoletas = computed(() => boletas.value.some(b => b.solvency_blocked === true))
-const unlockedBoletasCount = computed(() => boletas.value.filter(b => !b.solvency_blocked).length)
-const firstBlockedBoleta = computed(() => boletas.value.find(b => b.solvency_blocked === true) || null)
-const firstBlockedStudentName = computed(() => {
-  const b = firstBlockedBoleta.value
+const loading = ref(true)
+const savingBulk = ref(false)
+const savingBank = ref(false)
+const savingUpload = ref(false)
+const downloadingPdf = ref('')
+
+const selectedMoment = ref(1)
+const searchQuery = ref('')
+const classSubjects = ref<any[]>([])
+const selectedClassSubjectId = ref<number | null>(null)
+const activeArea = ref('Computación')
+const activeBank = ref<any>(null)
+const gradeRows = ref<any[]>([])
+
+// Family view state
+const familyBoletas = ref<any[]>([])
+const hasBlockedFamily = computed(() => familyBoletas.value.some(b => b.solvency_blocked === true))
+const unlockedFamilyCount = computed(() => familyBoletas.value.filter(b => !b.solvency_blocked).length)
+const firstBlockedFamily = computed(() => familyBoletas.value.find(b => b.solvency_blocked === true) || null)
+const firstBlockedFamilyName = computed(() => {
+  const b = firstBlockedFamily.value
   return b ? `${b.student_last_name || ''} ${b.student_first_name || ''}`.trim() : ''
 })
-const firstBlockedSolvency = computed(() => firstBlockedBoleta.value?.solvency || null)
-const classSubjects = ref<any[]>([])
-const students = ref<any[]>([])
-const loading = ref(true)
-const saving = ref(false)
-const showModal = ref(false)
-const printTarget = ref<any>(null)
-const filterMoment = ref('')
-const filterArea = ref('')
+const firstBlockedFamilySolvency = computed(() => firstBlockedFamily.value?.solvency || null)
+const filteredFamilyBoletas = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return familyBoletas.value
+  return familyBoletas.value.filter(b =>
+    `${b.specialist_area || ''} ${b.student_last_name || ''} ${b.student_first_name || ''}`.toLowerCase().includes(q)
+  )
+})
 
+// Modals
+const showBankModal = ref(false)
+const bankFormItems = ref<any[]>([])
+const regenerateOnBankSave = ref(true)
+
+const detailRow = ref<any>(null)
+const detailSnapshot = ref<any[]>([])
+const detailSummary = ref('')
+const detailObservation = ref('')
+
+const showUploadModal = ref(false)
 const selectedFileBase64 = ref('')
 const selectedFileName = ref('')
 const selectedFileMime = ref('')
+const uploadForm = ref({ specialist_area: 'Computación', student_id: '', observations: '' })
 
-const form = ref({
-  action: 'file_upload',
-  specialist_area: '',
-  moment: 1,
-  class_subject_id: '',
-  student_id: '',
-  final_literal: '',
-  observations: '',
-  status: 'publicada'
+const GRADE_ORDER = ['inicial', '1er grado', '2do grado', '3er grado', '4to grado', '5to grado', '6to grado']
+
+const qualitativeClassSubjects = computed(() => {
+  const list = classSubjects.value.filter(cs =>
+    cs.grading_mode === 'qualitative' || ['inicial', 'primaria'].includes(String(cs.education_level || '').toLowerCase())
+  )
+  return [...list].sort((a, b) => {
+    const an = String(a.class_name || a.grade_name || '').toLowerCase()
+    const bn = String(b.class_name || b.grade_name || '').toLowerCase()
+    const ai = GRADE_ORDER.findIndex(g => an.includes(g))
+    const bi = GRADE_ORDER.findIndex(g => bn.includes(g))
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+  })
 })
 
-const qualitativeClassSubjects = computed(() =>
-  classSubjects.value.filter(cs => cs.grading_mode === 'qualitative' || cs.education_level !== 'media_general')
+const activeClassSubject = computed(() =>
+  qualitativeClassSubjects.value.find(cs => Number(cs.id) === Number(selectedClassSubjectId.value)) || null
 )
 
-const parseCompetencies = (val: any) => {
-  if (!val) return []
+const bankCompetencies = computed(() => {
+  const raw = activeBank.value?.competencies_json
+  if (Array.isArray(raw)) return raw
+  if (typeof raw === 'string') {
+    try { const p = JSON.parse(raw); return Array.isArray(p) ? p : [] } catch { return [] }
+  }
+  return []
+})
+
+const filteredGradeRows = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return gradeRows.value
+  return gradeRows.value.filter(r =>
+    `${r.last_name} ${r.first_name} ${r.student_code} ${r.qualitative_status || ''}`.toLowerCase().includes(q)
+  )
+})
+
+const stats = computed(() => {
+  const c = gradeRows.value.filter(r => r.qualitative_status === 'Consolidado').length
+  const p = gradeRows.value.filter(r => r.qualitative_status === 'Proceso').length
+  const i = gradeRows.value.filter(r => r.qualitative_status === 'Iniciado').length
+  const pend = gradeRows.value.length - c - p - i
+  return { consolidado: c, proceso: p, iniciado: i, pendiente: pend }
+})
+
+const dirtyCount = computed(() => gradeRows.value.filter(r => r.dirty).length)
+const savedReportsCount = computed(() => gradeRows.value.filter(r => Boolean(r.report_id)).length)
+
+const shortGradeLabel = (name: string) => String(name || '').replace(/\s*Sección\s*U/i, '').replace(/Educación\s+/i, '').trim()
+
+const statusLabel = (st: string) => {
+  if (st === 'Consolidado') return 'Consolidado (C)'
+  if (st === 'Iniciado') return 'Iniciado (I)'
+  return 'En Proceso (P)'
+}
+
+const statusBadgeClass = (st: string) => {
+  if (st === 'Consolidado') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+  if (st === 'Iniciado') return 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
+  return 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30'
+}
+
+function parseJsonArr(val: any) {
   if (Array.isArray(val)) return val
-  try { return JSON.parse(val) } catch { return [] }
+  if (typeof val === 'string') {
+    try { const p = JSON.parse(val); return Array.isArray(p) ? p : [] } catch { return [] }
+  }
+  return []
+}
+
+function buildSnapshotForStatus(status: string) {
+  return bankCompetencies.value.map((item: any, idx: number) => ({
+    code: item.code || `C${idx + 1}`,
+    competency: item.label || item.competency || '',
+    value: status === 'Consolidado' ? 'C' : (status === 'Iniciado' ? 'I' : (item.achieved_in_process ? 'C' : 'P'))
+  }))
+}
+
+function buildNarrativeClient(genderShort: string, status: string, snap: any[]) {
+  const isF = genderShort === 'F'
+  const subj = isF ? 'La estudiante' : 'El estudiante'
+  const pron = isF ? 'ella' : 'él'
+  const pronCap = isF ? 'Ella' : 'Él'
+  const orient = isF ? 'orientada' : 'orientado'
+  const entusiasmo = isF ? 'interés' : 'entusiasmo'
+
+  if (snap.length > 0) {
+    const achieved = snap.filter(i => i.value === 'C').map(i => i.competency).filter(Boolean)
+    const inProcess = snap.filter(i => i.value === 'P').map(i => i.competency).filter(Boolean)
+    const initiated = snap.filter(i => i.value === 'I').map(i => i.competency).filter(Boolean)
+    const total = achieved.length + inProcess.length + initiated.length
+    if (total > 0) {
+      if (achieved.length === total) {
+        return `${subj} ha consolidado la totalidad de las competencias del período: ${achieved.join('; ')}. Demuestra dominio autónomo de cada una de ellas; ${pron} aplica los recursos y herramientas con seguridad y responsabilidad.`
+      }
+      if (initiated.length === total) {
+        return `${subj} se encuentra en etapa inicial del aprendizaje y aún no ha alcanzado las competencias del período. Requiere desarrollar: ${initiated.join('; ')}. ${pronCap} será ${orient} paso a paso en cada una de ellas.`
+      }
+      const parts = []
+      if (achieved.length) parts.push(`${subj} participa con ${entusiasmo} en las actividades de clase y ya ha logrado: ${achieved.join('; ')}.`)
+      else parts.push(`${subj} participa con ${entusiasmo} en las actividades del período.`)
+      if (inProcess.length) parts.push(`Requiere reforzar: ${inProcess.join('; ')}.`)
+      if (initiated.length) parts.push(`Requiere desarrollar con acompañamiento guiado: ${initiated.join('; ')}.`)
+      parts.push(`${pronCap} continúa en proceso de consolidación de las competencias del grado.`)
+      return parts.join(' ')
+    }
+  }
+  const b = activeBank.value
+  if (b) {
+    if (status === 'Consolidado') return (isF ? b.consolidado_template_f : b.consolidado_template_m) || ''
+    if (status === 'Iniciado') return (isF ? b.iniciado_template_f : b.iniciado_template_m) || ''
+    return (isF ? b.proceso_template_f : b.proceso_template_m) || ''
+  }
+  return ''
+}
+
+const setRowStatus = (row: any, status: string) => {
+  row.qualitative_status = status
+  row.final_literal = status === 'Consolidado' ? 'A' : (status === 'Iniciado' ? 'D' : 'C')
+  row.competencies_snapshot = buildSnapshotForStatus(status)
+  row.qualitative_summary = buildNarrativeClient(row.gender_short, status, row.competencies_snapshot)
+  row.dirty = true
+}
+
+const applyBulkStatus = (status: string) => {
+  for (const row of filteredGradeRows.value) {
+    setRowStatus(row, status)
+  }
+  toast.info(`Aplicado "${status}" a ${filteredGradeRows.value.length} estudiantes. Haz clic en Guardar Grado para confirmar.`)
+}
+
+const openDetailModal = (row: any) => {
+  detailRow.value = row
+  const existingSnap = parseJsonArr(row.competencies_snapshot)
+  detailSnapshot.value = existingSnap.length > 0
+    ? JSON.parse(JSON.stringify(existingSnap))
+    : buildSnapshotForStatus(row.qualitative_status || 'Proceso')
+  detailSummary.value = row.qualitative_summary || buildNarrativeClient(row.gender_short, row.qualitative_status || 'Proceso', detailSnapshot.value)
+  detailObservation.value = row.observations || ''
+}
+
+const rebuildDetailNarrative = () => {
+  if (!detailRow.value) return
+  const snap = detailSnapshot.value
+  const cCount = snap.filter(i => i.value === 'C').length
+  const iCount = snap.filter(i => i.value === 'I').length
+  const inferred = cCount === snap.length ? 'Consolidado' : (iCount === snap.length ? 'Iniciado' : 'Proceso')
+  detailSummary.value = buildNarrativeClient(detailRow.value.gender_short, inferred, snap)
+}
+
+const applyDetailToRow = () => {
+  if (!detailRow.value) return
+  const snap = detailSnapshot.value
+  const cCount = snap.filter(i => i.value === 'C').length
+  const iCount = snap.filter(i => i.value === 'I').length
+  const inferred = snap.length > 0
+    ? (cCount === snap.length ? 'Consolidado' : (iCount === snap.length ? 'Iniciado' : 'Proceso'))
+    : (detailRow.value.qualitative_status || 'Proceso')
+
+  detailRow.value.qualitative_status = inferred
+  detailRow.value.final_literal = inferred === 'Consolidado' ? 'A' : (inferred === 'Iniciado' ? 'D' : 'C')
+  detailRow.value.competencies_snapshot = JSON.parse(JSON.stringify(snap))
+  detailRow.value.qualitative_summary = detailSummary.value.trim()
+  detailRow.value.observations = detailObservation.value.trim()
+  detailRow.value.dirty = true
+  detailRow.value = null
+}
+
+const selectClassSubject = async (cs: any) => {
+  selectedClassSubjectId.value = Number(cs.id)
+  await loadActiveGradeData()
+}
+
+const loadActiveGradeData = async () => {
+  const cs = activeClassSubject.value
+  if (!cs) {
+    gradeRows.value = []
+    loading.value = false
+    return
+  }
+  loading.value = true
+  try {
+    const [studentsRes, reportsRes, banksRes]: any = await Promise.all([
+      api.get('students', { current_class_id: cs.class_id, $limit: 200 }, { bypassCache: true }).catch(() => ({ data: [] })),
+      api.get('specialist-report-cards', { class_id: cs.class_id, moment: selectedMoment.value, specialist_area: activeArea.value }, { bypassCache: true }).catch(() => ({ data: [] })),
+      api.get('specialist-competency-banks', { class_subject_id: cs.id, moment: selectedMoment.value, specialist_area: activeArea.value }, { bypassCache: true }).catch(() => ({ data: [] }))
+    ])
+
+    const studentsList = (studentsRes?.data || studentsRes || [])
+      .filter((s: any) => s.status !== 'inactive' && !s.is_deleted)
+      .sort((a: any, b: any) => `${a.last_name || ''} ${a.first_name || ''}`.localeCompare(`${b.last_name || ''} ${b.first_name || ''}`, 'es'))
+
+    const reportsList = reportsRes?.data || reportsRes || []
+    const reportByStudent = new Map<number, any>()
+    for (const r of reportsList) {
+      if (r.student_id) reportByStudent.set(Number(r.student_id), r)
+    }
+
+    const banksList = banksRes?.data || banksRes || []
+    activeBank.value = banksList[0] || null
+
+    gradeRows.value = studentsList.map((st: any) => {
+      const rep = reportByStudent.get(Number(st.id))
+      const gShort = String(st.gender || '').toLowerCase().startsWith('f') ? 'F' : 'M'
+      return {
+        student_id: Number(st.id),
+        student_code: st.student_id || '',
+        last_name: st.last_name || '',
+        first_name: st.first_name || '',
+        gender_short: gShort,
+        report_id: rep?.id || null,
+        qualitative_status: rep?.qualitative_status || '',
+        final_literal: rep?.final_literal || '',
+        qualitative_summary: rep?.qualitative_summary || '',
+        competencies_snapshot: parseJsonArr(rep?.competencies_snapshot),
+        observations: rep?.observations || '',
+        dirty: false
+      }
+    })
+  } finally {
+    loading.value = false
+  }
+}
+
+const saveGradeBulk = async () => {
+  const cs = activeClassSubject.value
+  if (!cs) return
+  const evaluated = gradeRows.value.filter(r => Boolean(r.qualitative_status))
+  if (evaluated.length === 0) {
+    toast.warning('Selecciona al menos un estudiante con estado Consolidado, Proceso o Iniciado.')
+    return
+  }
+  savingBulk.value = true
+  try {
+    const res: any = await api.post('specialist-report-cards', {
+      action: 'bulk_upsert_grade',
+      class_subject_id: Number(cs.id),
+      moment: selectedMoment.value,
+      specialist_area: activeArea.value,
+      status: 'publicada',
+      entries: evaluated.map(r => ({
+        student_id: r.student_id,
+        qualitative_status: r.qualitative_status,
+        final_literal: r.final_literal,
+        qualitative_summary: r.qualitative_summary,
+        competencies_snapshot: r.competencies_snapshot,
+        observations: r.observations
+      }))
+    })
+    toast.success(`Se guardaron ${res?.saved || evaluated.length} informes descriptivos de ${shortGradeLabel(cs.class_name)}.`)
+    await loadActiveGradeData()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'Error al guardar la carga del grado.')
+  } finally {
+    savingBulk.value = false
+  }
+}
+
+// Competency Bank Modal
+const openBankModal = () => {
+  bankFormItems.value = bankCompetencies.value.length > 0
+    ? JSON.parse(JSON.stringify(bankCompetencies.value))
+    : [{ code: 'C1', label: '', achieved_in_process: true }]
+  regenerateOnBankSave.value = true
+  showBankModal.value = true
+}
+
+const addBankItem = () => {
+  bankFormItems.value.push({
+    code: `C${bankFormItems.value.length + 1}`,
+    label: '',
+    achieved_in_process: false
+  })
+}
+
+const saveBank = async () => {
+  const cs = activeClassSubject.value
+  if (!cs) return
+  const clean = bankFormItems.value
+    .map((it, idx) => ({ code: `C${idx + 1}`, label: String(it.label || '').trim(), achieved_in_process: Boolean(it.achieved_in_process) }))
+    .filter(it => it.label.length > 0)
+  if (clean.length === 0) {
+    toast.error('Agrega al menos un indicador de competencia.')
+    return
+  }
+  savingBank.value = true
+  try {
+    await api.post('specialist-competency-banks', {
+      class_subject_id: Number(cs.id),
+      moment: selectedMoment.value,
+      specialist_area: activeArea.value,
+      competencies_json: clean,
+      regenerate_reports: regenerateOnBankSave.value
+    })
+    toast.success('Banco de competencias actualizado correctamente.')
+    showBankModal.value = false
+    await loadActiveGradeData()
+  } catch (err: any) {
+    toast.error(err?.data?.message || err?.message || 'No se pudo guardar el banco.')
+  } finally {
+    savingBank.value = false
+  }
+}
+
+// Authenticated PDF Download helper
+async function fetchAndSavePdf(endpoint: string, filename: string, key: string) {
+  downloadingPdf.value = key
+  try {
+    const token = authStore.token || (import.meta.client ? sessionStorage.getItem('token') : '') || ''
+    const res = await fetch(`/api${endpoint}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (!res.ok) {
+      let msg = 'No se pudo generar el PDF.'
+      try { const j = await res.json(); msg = j.error || j.message || msg } catch {}
+      throw new Error(msg)
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1500)
+  } catch (err: any) {
+    toast.error(err?.message || 'Error generando el informe PDF.')
+  } finally {
+    downloadingPdf.value = ''
+  }
+}
+
+const downloadIndividualPdf = (b: any) => {
+  const slug = `${b.student_last_name || ''}_${b.student_first_name || ''}`.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 35)
+  fetchAndSavePdf(`/reports-pdf/specialist-boleta/${b.id}`, `Informe_Especialista_${slug}_M${selectedMoment.value}.pdf`, `ind-${b.id}`)
+}
+
+const downloadBatchPdf = (layout: 'half' | 'single') => {
+  const cs = activeClassSubject.value
+  if (!cs) return
+  const slug = shortGradeLabel(cs.class_name).replace(/[^a-zA-Z0-9]+/g, '_')
+  const qs = new URLSearchParams({
+    class_id: String(cs.class_id),
+    moment: String(selectedMoment.value),
+    specialist_area: activeArea.value,
+    layout
+  })
+  fetchAndSavePdf(`/reports-pdf/specialist-boletas-batch?${qs}`, `Lote_Informes_${slug}_${layout === 'half' ? '2porHoja' : '1porHoja'}_M${selectedMoment.value}.pdf`, `batch-${layout}`)
+}
+
+const downloadSabanaPdf = () => {
+  const cs = activeClassSubject.value
+  if (!cs) return
+  const slug = shortGradeLabel(cs.class_name).replace(/[^a-zA-Z0-9]+/g, '_')
+  const qs = new URLSearchParams({
+    class_id: String(cs.class_id),
+    moment: String(selectedMoment.value),
+    specialist_area: activeArea.value
+  })
+  fetchAndSavePdf(`/reports-pdf/specialist-boletas-sabana?${qs}`, `Sabana_Especialista_${slug}_M${selectedMoment.value}.pdf`, 'sabana')
+}
+
+// External file upload modal
+const openUploadModal = () => {
+  selectedFileBase64.value = ''
+  selectedFileName.value = ''
+  selectedFileMime.value = ''
+  uploadForm.value = { specialist_area: activeArea.value, student_id: '', observations: '' }
+  showUploadModal.value = true
 }
 
 const onFileSelected = (e: Event) => {
@@ -393,39 +986,9 @@ const onFileSelected = (e: Event) => {
   reader.readAsDataURL(file)
 }
 
-const fetchBoletas = async () => {
-  loading.value = true
-  try {
-    const params = new URLSearchParams()
-    if (filterMoment.value) params.set('moment', filterMoment.value)
-    if (filterArea.value.trim()) params.set('specialist_area', filterArea.value.trim())
-    const qs = params.toString() ? `?${params.toString()}` : ''
-    const res: any = await api.get(`specialist-report-cards${qs}`)
-    boletas.value = res?.data || res || []
-  } finally {
-    loading.value = false
-  }
-}
-
-const openModal = () => {
-  selectedFileBase64.value = ''
-  selectedFileName.value = ''
-  selectedFileMime.value = ''
-  form.value = {
-    action: 'file_upload',
-    specialist_area: qualitativeClassSubjects.value[0]?.subject_name || '',
-    moment: 1,
-    class_subject_id: qualitativeClassSubjects.value[0]?.id || '',
-    student_id: '',
-    final_literal: '',
-    observations: '',
-    status: 'publicada'
-  }
-  showModal.value = true
-}
-
-const saveBoleta = async () => {
-  saving.value = true
+const saveUploadBoleta = async () => {
+  const cs = activeClassSubject.value
+  savingUpload.value = true
   try {
     let attachmentId = null
     if (selectedFileBase64.value) {
@@ -438,63 +1001,52 @@ const saveBoleta = async () => {
       attachmentId = att?.id || null
     }
     await api.post('specialist-report-cards', {
-      action: form.value.action,
-      specialist_area: form.value.specialist_area,
-      moment: form.value.moment,
-      class_subject_id: form.value.class_subject_id ? Number(form.value.class_subject_id) : null,
-      student_id: form.value.student_id ? Number(form.value.student_id) : null,
+      action: 'file_upload',
+      specialist_area: uploadForm.value.specialist_area,
+      moment: selectedMoment.value,
+      class_subject_id: cs ? Number(cs.id) : null,
+      student_id: uploadForm.value.student_id ? Number(uploadForm.value.student_id) : null,
       attachment_id: attachmentId,
-      final_literal: form.value.final_literal || null,
-      observations: form.value.observations,
-      status: form.value.status
+      observations: uploadForm.value.observations,
+      status: 'publicada'
     })
-    toast.success('Boleta de especialista guardada correctamente.')
-    showModal.value = false
-    await fetchBoletas()
+    toast.success('Archivo de boleta especialista cargado correctamente.')
+    showUploadModal.value = false
+    await loadActiveGradeData()
   } catch (err: any) {
-    toast.error(err?.data?.message || err?.message || 'Error al guardar la boleta.')
+    toast.error(err?.data?.message || err?.message || 'Error al subir la boleta.')
   } finally {
-    saving.value = false
+    savingUpload.value = false
   }
 }
 
-const publishBoleta = async (b: any) => {
-  await api.patch(`specialist-report-cards/${b.id}`, { status: 'publicada' })
-  toast.success('Boleta publicada.')
-  await fetchBoletas()
+const fetchFamilyBoletas = async () => {
+  loading.value = true
+  try {
+    const res: any = await api.get('specialist-report-cards', { moment: selectedMoment.value }, { bypassCache: true })
+    familyBoletas.value = res?.data || res || []
+  } finally {
+    loading.value = false
+  }
 }
-
-const removeBoleta = async (b: any) => {
-  await api.remove(`specialist-report-cards/${b.id}`)
-  toast.warning('Boleta eliminada.')
-  await fetchBoletas()
-}
-
-const downloadAttachment = (attachmentId: number) => {
-  const token = authStore.token || ''
-  window.open(`/api/academic-attachments/${attachmentId}/download?token=${encodeURIComponent(token)}`, '_blank')
-}
-
-const openPrintPreview = (b: any) => { printTarget.value = b }
-const triggerPrint = () => window.print()
 
 onMounted(async () => {
-  await fetchBoletas()
-  if (canManage.value) {
-    const [csRes, stRes]: any = await Promise.all([
-      api.get('class-subjects').catch(() => ({ data: [] })),
-      api.get('students').catch(() => ({ data: [] }))
-    ])
+  if (!canManage.value) {
+    await fetchFamilyBoletas()
+    return
+  }
+  loading.value = true
+  try {
+    const csRes: any = await api.get('class-subjects', {}, { bypassCache: true }).catch(() => ({ data: [] }))
     classSubjects.value = csRes?.data || csRes || []
-    students.value = stRes?.data || stRes || []
+    if (qualitativeClassSubjects.value.length > 0) {
+      selectedClassSubjectId.value = Number(qualitativeClassSubjects.value[0].id)
+      await loadActiveGradeData()
+    } else {
+      loading.value = false
+    }
+  } catch {
+    loading.value = false
   }
 })
 </script>
-
-<style>
-@media print {
-  body * { visibility: hidden; }
-  #specialist-boleta-sheet, #specialist-boleta-sheet * { visibility: visible; }
-  #specialist-boleta-sheet { position: absolute; left: 0; top: 0; width: 100%; }
-}
-</style>
