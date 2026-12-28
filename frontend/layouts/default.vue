@@ -80,8 +80,9 @@
     <!-- Mobile Bottom Navigation -->
     <layout-bottom-nav @open-menu="isSidebarOpen = true" />
 
-    <!-- Global Toast & Feedback -->
+    <!-- Global Toast, Feedback & 5-Min Inactivity Guard -->
     <ui-toast />
+    <ui-idle-timeout-modal />
     <feedback-system-feedback-modal />
   </div>
 </template>

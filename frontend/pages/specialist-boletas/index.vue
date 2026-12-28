@@ -21,6 +21,18 @@
       <div v-if="canManage" class="flex flex-wrap items-center gap-2">
         <button
           type="button"
+          data-testid="specialist-cpi-scale-btn"
+          @click="downloadGradeCpiScalePdf"
+          :disabled="!activeClassSubject || downloadingPdf === 'cpi-scale'"
+          class="btn-secondary px-3 py-2 text-xs"
+          title="Descargar Escala de Estimación Cualitativa (C / P / I) con descriptores del grado"
+        >
+          <ui-icon :name="downloadingPdf === 'cpi-scale' ? 'loader' : 'fileText'" size="xs" :class="downloadingPdf === 'cpi-scale' ? 'animate-spin' : ''" />
+          <span>{{ downloadingPdf === 'cpi-scale' ? 'Generando...' : 'Escala C/P/I (PDF)' }}</span>
+        </button>
+
+        <button
+          type="button"
           data-testid="specialist-bank-btn"
           @click="openBankModal"
           :disabled="!activeClassSubject"
@@ -961,6 +973,27 @@ const downloadSabanaPdf = () => {
     specialist_area: activeArea.value
   })
   fetchAndSavePdf(`/reports-pdf/specialist-boletas-sabana?${qs}`, `Sabana_Especialista_${slug}_M${selectedMoment.value}.pdf`, 'sabana')
+}
+
+const downloadGradeCpiScalePdf = async () => {
+  const cs = activeClassSubject.value
+  if (!cs) return
+  downloadingPdf.value = 'cpi-scale'
+  try {
+    const res: any = await api.get('evaluation-instruments', { class_id: cs.class_id, grading_scale: 'cualitativa_cpi' }, { bypassCache: true })
+    const list = res?.data || res || []
+    const scale = list[0]
+    if (!scale?.id) {
+      toast.warning('Sin escala registrada', `No se encontró una Escala de Estimación C/P/I para ${cs.class_name}. Puedes crearla en Instrumentos Evaluativos.`)
+      return
+    }
+    const slug = shortGradeLabel(cs.class_name).replace(/[^a-zA-Z0-9]+/g, '_')
+    await fetchAndSavePdf(`/evaluation-instruments/${scale.id}/pdf?mode=sheet`, `Escala_Estimacion_CPI_${slug}.pdf`, 'cpi-scale')
+  } catch (err: any) {
+    toast.error('Error', err?.message || 'No se pudo generar la Escala C/P/I.')
+  } finally {
+    if (downloadingPdf.value === 'cpi-scale') downloadingPdf.value = ''
+  }
 }
 
 // External file upload modal

@@ -4,6 +4,9 @@ const { parseDeviceMeta, writeSecurityAudit } = require('../lib/session-helper')
 
 const baseAuthenticate = authenticate('jwt')
 const sessionHeartbeatCache = new Map()
+const SERVER_IDLE_TIMEOUT_MS = Number(process.env.SESSION_IDLE_TIMEOUT_MS || 5 * 60 * 1000)
+const SERVER_IDLE_GRACE_MS = 10_000
+const HEARTBEAT_THROTTLE_MS = 15_000
 
 const authenticateHook = async (context) => {
   if (!context.params.provider) {
@@ -60,6 +63,25 @@ const authenticateHook = async (context) => {
       throw new NotAuthenticated('Su sesión ha caducado o fue cerrada desde Dirección / otro dispositivo.')
     }
 
+    // Strict 5-minute Server-Side Inactivity Timeout (protects data integrity even if browser sleeps or is tampered)
+    const now = Date.now()
+    const lastActivityAt = new Date(session.updated_at || session.created_at || now).getTime()
+    if (Number.isFinite(lastActivityAt) && now - lastActivityAt > SERVER_IDLE_TIMEOUT_MS + SERVER_IDLE_GRACE_MS) {
+      sessionHeartbeatCache.delete(authPayload.session_id)
+      await db('school.user_sessions')
+        .where({ id: session.id })
+        .update({ is_active: false, ended_at: db.fn.now(), updated_at: db.fn.now() })
+        .catch(() => {})
+      await writeSecurityAudit(db, {
+        userId: authPayload.sub,
+        action: 'SESSION_IDLE_TIMEOUT',
+        table_name: 'user_sessions',
+        notes: `Sesión ${authPayload.session_id} cerrada automáticamente por 5 minutos de inactividad`,
+        params: context.params
+      }).catch(() => {})
+      throw new NotAuthenticated('Su sesión se cerró automáticamente tras 5 minutos de inactividad para proteger la integridad de los datos.')
+    }
+
     // Bind JWT strictly to originating browser/device UA hash to stop stolen-token replay
     if (authPayload.ua_hash && context.params?.headers?.['user-agent']) {
       const incomingUaHash = parseDeviceMeta(context.params.headers['user-agent']).uaHash
@@ -75,10 +97,9 @@ const authenticateHook = async (context) => {
       }
     }
 
-    // Throttled heartbeat (1 DB update per minute per active session)
-    const now = Date.now()
+    // Throttled heartbeat (1 DB update every 15s per active session to keep 5-min idle window accurate)
     const lastBeat = sessionHeartbeatCache.get(authPayload.session_id) || 0
-    if (now - lastBeat > 60_000) {
+    if (now - lastBeat > HEARTBEAT_THROTTLE_MS) {
       sessionHeartbeatCache.set(authPayload.session_id, now)
       if (sessionHeartbeatCache.size > 1000) sessionHeartbeatCache.clear()
       db('school.user_sessions')

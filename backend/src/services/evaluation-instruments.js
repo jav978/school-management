@@ -442,6 +442,78 @@ async function buildInstrumentPdf({ instrument, inst, students = [], printMode =
         doc.rect(tx, y, obtW, rowH).strokeColor('#CBD5E1').lineWidth(0.5).stroke()
         y += rowH
       })
+    } else if (isQualitative && criteria.some(c => Array.isArray(c.levels) && c.levels.length >= 3)) {
+      // Escala de Estimación Cualitativa MPPE con Observaciones Descriptivas (C / P / I)
+      const numW = 22
+      const indW = Math.round((pageW - numW) * 0.28)
+      const descW = Math.floor((pageW - numW - indW) / 3)
+      const lastW = pageW - numW - indW - descW * 2
+
+      const drawCpiHeader = (hy) => {
+        let hx = margin
+        doc.rect(margin, hy, pageW, 22).fill('#0F172A')
+        doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(6.6)
+        doc.text('Nº', hx + 2, hy + 7, { width: numW - 4, align: 'center' }); hx += numW
+        doc.text('TEMA / INDICADORES A EVALUAR', hx + 4, hy + 7, { width: indW - 8 }); hx += indW
+        doc.text('CONSOLIDADO (C)\nObservación Descriptiva', hx + 3, hy + 3.5, { width: descW - 6, align: 'center' }); hx += descW
+        doc.text('EN PROCESO (P)\nObservación Descriptiva', hx + 3, hy + 3.5, { width: descW - 6, align: 'center' }); hx += descW
+        doc.text('INICIADO (I)\nObservación Descriptiva', hx + 3, hy + 3.5, { width: lastW - 6, align: 'center' })
+        return hy + 22
+      }
+
+      y = drawCpiHeader(y)
+
+      criteria.forEach((c, idx) => {
+        const descs = Array.isArray(c.levels) ? c.levels : []
+        const indText = c.topic ? `${c.topic}\n${c.label}` : String(c.label || '')
+        const dC = String(descs[0] || '')
+        const dP = String(descs[1] || '')
+        const dI = String(descs[2] || '')
+
+        doc.font('Helvetica').fontSize(6.6)
+        const hInd = doc.heightOfString(indText, { width: indW - 8, lineGap: 1.2 })
+        const hC = doc.heightOfString(dC, { width: descW - 8, lineGap: 1.2 })
+        const hP = doc.heightOfString(dP, { width: descW - 8, lineGap: 1.2 })
+        const hI = doc.heightOfString(dI, { width: lastW - 8, lineGap: 1.2 })
+        const rowH = Math.max(30, Math.ceil(Math.max(hInd, hC, hP, hI)) + 11)
+
+        if (y + rowH > doc.page.height - 82) {
+          drawFooter()
+          doc.addPage()
+          y = drawHeader(`${instrument.title} (CONT.)`)
+          y = drawCpiHeader(y)
+        }
+
+        let tx = margin
+        if (idx % 2 === 1) doc.rect(margin, y, pageW, rowH).fill('#F8FAFC')
+
+        doc.rect(tx, y, numW, rowH).strokeColor('#CBD5E1').lineWidth(0.5).stroke()
+        doc.fillColor('#334155').font('Helvetica-Bold').fontSize(7.2)
+          .text(String(idx + 1), tx + 2, y + Math.max(6, (rowH - 9) / 2), { width: numW - 4, align: 'center' })
+        tx += numW
+
+        doc.rect(tx, y, indW, rowH).strokeColor('#CBD5E1').lineWidth(0.5).stroke()
+        if (c.topic) {
+          doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(6.7)
+            .text(String(c.topic), tx + 4, y + 4.5, { width: indW - 8, lineGap: 1 })
+          const afterTopicY = doc.y + 1.5
+          doc.fillColor('#334155').font('Helvetica').fontSize(6.4)
+            .text(String(c.label || ''), tx + 4, afterTopicY, { width: indW - 8, height: Math.max(8, y + rowH - afterTopicY - 3), lineGap: 1.1 })
+        } else {
+          doc.fillColor('#0F172A').font('Helvetica-Bold').fontSize(6.6)
+            .text(String(c.label || ''), tx + 4, y + 5, { width: indW - 8, height: rowH - 8, lineGap: 1.1 })
+        }
+        tx += indW
+
+        const colDefs = [[descW, dC], [descW, dP], [lastW, dI]]
+        for (const [cw, txt] of colDefs) {
+          doc.rect(tx, y, cw, rowH).strokeColor('#CBD5E1').lineWidth(0.5).stroke()
+          doc.fillColor('#1E293B').font('Helvetica').fontSize(6.5)
+            .text(txt, tx + 4, y + 5, { width: cw - 8, height: rowH - 8, lineGap: 1.15 })
+          tx += cw
+        }
+        y += rowH
+      })
     } else {
       // Escala de Estimación, Guía de Observación, Rúbrica Holística
       const cols = isQualitative
@@ -677,6 +749,9 @@ class EvaluationInstrumentsService {
     }
 
     if (q.class_subject_id) builder = builder.where('ei.class_subject_id', Number(q.class_subject_id))
+    if (q.class_id) builder = builder.where('ei.class_id', Number(q.class_id))
+    if (q.grading_scale) builder = builder.where('ei.grading_scale', q.grading_scale)
+    if (q.education_level) builder = builder.where('ei.education_level', q.education_level)
     if (q.instrument_type) builder = builder.where('ei.instrument_type', q.instrument_type)
     if (q.work_mode) builder = builder.where('ei.work_mode', q.work_mode)
     if (q.term_label) builder = builder.where('ei.term_label', q.term_label)
@@ -873,7 +948,7 @@ module.exports = function (app) {
   })
 
   // Native Vector PDF Download for any saved Evaluation Instrument (Individual/Group Sheet OR Full Section Roster)
-  app.post('/evaluation-instruments/:id/pdf', async (req, res) => {
+  const handleInstrumentPdf = async (req, res) => {
     try {
       const authHeader = req.headers.authorization || ''
       if (!authHeader.startsWith('Bearer ')) {
@@ -893,7 +968,8 @@ module.exports = function (app) {
       }
 
       const instrument = await app.service('evaluation-instruments').get(req.params.id, { user })
-      const printMode = req.body?.mode === 'roster' ? 'roster' : 'sheet'
+      const requestedMode = req.body?.mode || req.query?.mode
+      const printMode = requestedMode === 'roster' ? 'roster' : 'sheet'
 
       let students = []
       if (printMode === 'roster' && instrument.class_id) {
@@ -957,5 +1033,8 @@ module.exports = function (app) {
       const status = err.code && err.code >= 400 && err.code < 600 ? err.code : 500
       return res.status(status).json({ error: err.message || 'Error al generar el PDF del instrumento.' })
     }
-  })
+  }
+
+  app.post('/evaluation-instruments/:id/pdf', handleInstrumentPdf)
+  app.get('/evaluation-instruments/:id/pdf', handleInstrumentPdf)
 }

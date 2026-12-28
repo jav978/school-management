@@ -112,7 +112,7 @@
             </div>
           </div>
 
-          <ui-theme-switcher :show-label="true" />
+          <ui-theme-switcher />
         </header>
 
         <!-- Sign-In Card with Top Primary Accent Hairline & Soft Light Elevation -->
@@ -166,6 +166,19 @@
               <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1 leading-snug">
                 Ingresa con el correo electrónico autorizado por la Dirección
               </p>
+            </div>
+
+            <!-- Inactivity Security Notice (after 5-minute automatic session close) -->
+            <div
+              v-if="route.query.reason === 'idle'"
+              data-testid="login-idle-notice"
+              role="status"
+              class="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs leading-relaxed flex items-start gap-2.5"
+            >
+              <ui-icon name="shield" size="sm" class="flex-shrink-0 mt-0.5" />
+              <span>
+                <strong>Sesión cerrada por seguridad:</strong> transcurrieron 5 minutos de inactividad. Inicia sesión nuevamente para continuar protegiendo los datos.
+              </span>
             </div>
 
             <!-- Sign-In Form -->

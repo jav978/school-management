@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <ui-page-header title="Mi perfil y seguridad" subtitle="Administra tus datos personales, contraseña y verificación en dos pasos con Telegram">
+    <ui-page-header title="Mi perfil y seguridad" subtitle="Administra tus datos personales, apariencia, contraseña y verificación en dos pasos con Telegram">
       <template #actions>
         <button type="button" @click="toggleEdit" class="btn-secondary cursor-pointer">
           {{ editMode ? 'Cancelar' : 'Editar perfil' }}
@@ -112,8 +112,11 @@
           </div>
         </ui-card>
 
+        <!-- Appearance, Theme Palette & Background Studio -->
+        <ui-theme-switcher variant="panel" />
+
         <!-- Telegram 2FA Card -->
-        <section class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <section class="surface-card rounded-xl p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 class="text-base font-semibold text-slate-900 dark:text-slate-50">

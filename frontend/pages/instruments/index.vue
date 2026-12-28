@@ -139,13 +139,20 @@
           />
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
-          <select v-model="filterInstrumentType" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-auto">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-2">
+          <select v-model="filterEducationLevel" data-testid="instruments-level-filter" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-full sm:w-auto">
+            <option value="">Todos los niveles</option>
+            <option value="inicial">Educación Inicial (Preescolar)</option>
+            <option value="primaria">Educación Primaria (1ro–6to)</option>
+            <option value="media_general">Educación Media General (1er–5to)</option>
+          </select>
+
+          <select v-model="filterInstrumentType" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-full sm:w-auto">
             <option value="">Todos los instrumentos</option>
             <option v-for="opt in instrumentTypes" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
 
-          <select v-model="filterWorkMode" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-auto">
+          <select v-model="filterWorkMode" class="input-field py-2 px-3 text-xs sm:text-sm rounded-xl cursor-pointer w-full sm:w-auto">
             <option value="">Individual y Grupal</option>
             <option value="individual">Solo Individual</option>
             <option value="grupal">Solo Grupal</option>
@@ -237,12 +244,59 @@
                 <strong>Escala:</strong>
                 {{ item.grading_scale === 'cualitativa_cpi' ? 'Cualitativa MPPE (C/P/I)' : `Cuantitativa (${Number(item.max_points || 20)} pts)` }}
               </span>
-              <span class="tabular-nums"><strong>Criterios:</strong> {{ parseList(item.criteria_json).length }}</span>
+              <span class="tabular-nums"><strong>Indicadores:</strong> {{ parseList(item.criteria_json).length }}</span>
+            </div>
+
+            <!-- Expandable Indicators & C/P/I Descriptors Preview -->
+            <div v-if="expandedInstrumentId === item.id" class="mt-3 pt-3 border-t border-[var(--border-color)] space-y-2">
+              <div
+                v-for="(crit, cIdx) in parseList(item.criteria_json)"
+                :key="cIdx"
+                class="rounded-lg bg-[var(--bg-alt)]/70 border border-[var(--border-color)] p-3 text-xs space-y-1.5"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p v-if="crit.topic" class="font-semibold text-[var(--text-heading)]">
+                      {{ cIdx + 1 }}. {{ crit.topic }}
+                    </p>
+                    <p class="text-[var(--text-main)] leading-snug" :class="crit.topic ? 'text-[11px] text-[var(--text-muted)] mt-0.5' : 'font-medium'">
+                      {{ crit.topic ? crit.label : `${cIdx + 1}. ${crit.label}` }}
+                    </p>
+                  </div>
+                  <span v-if="item.grading_scale !== 'cualitativa_cpi' && crit.points" class="text-[11px] font-mono font-semibold text-[var(--primary)] flex-shrink-0">
+                    {{ crit.points }} pts
+                  </span>
+                </div>
+                <div v-if="item.grading_scale === 'cualitativa_cpi' && Array.isArray(crit.levels) && crit.levels.length >= 3" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1.5">
+                  <div class="rounded-md p-2 bg-emerald-500/8 border border-emerald-500/20">
+                    <span class="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Consolidado (C)</span>
+                    <p class="text-[11px] text-[var(--text-main)] leading-snug mt-0.5">{{ crit.levels[0] }}</p>
+                  </div>
+                  <div class="rounded-md p-2 bg-amber-500/8 border border-amber-500/20">
+                    <span class="block text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">En Proceso (P)</span>
+                    <p class="text-[11px] text-[var(--text-main)] leading-snug mt-0.5">{{ crit.levels[1] }}</p>
+                  </div>
+                  <div class="rounded-md p-2 bg-rose-500/8 border border-rose-500/20">
+                    <span class="block text-[10px] font-bold uppercase text-rose-700 dark:text-rose-400">Iniciado (I)</span>
+                    <p class="text-[11px] text-[var(--text-main)] leading-snug mt-0.5">{{ crit.levels[2] }}</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
           <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                @click="expandedInstrumentId = expandedInstrumentId === item.id ? null : item.id"
+                data-testid="instrument-toggle-indicators-btn"
+                class="btn-secondary px-3 py-1.5 text-xs"
+              >
+                <ui-icon name="eye" size="xs" />
+                <span>{{ expandedInstrumentId === item.id ? 'Ocultar Indicadores' : 'Ver Indicadores' }}</span>
+              </button>
+
               <button
                 type="button"
                 @click="downloadInstrumentPdf(item, 'sheet')"
@@ -936,7 +990,9 @@ const templates = ref([])
 const assignedClassSubjects = ref([])
 
 const searchQuery = ref('')
+const filterEducationLevel = ref('')
 const filterInstrumentType = ref('')
+const expandedInstrumentId = ref(null)
 const filterWorkMode = ref('')
 const catalogLevelFilter = ref('')
 const catalogTypeFilter = ref('')
@@ -1130,9 +1186,10 @@ const filteredInstruments = computed(() => {
       (i.topic || '').toLowerCase().includes(q) ||
       (i.subject_name || '').toLowerCase().includes(q) ||
       (i.class_name || '').toLowerCase().includes(q)
+    const matchL = !filterEducationLevel.value || i.education_level === filterEducationLevel.value
     const matchT = !filterInstrumentType.value || i.instrument_type === filterInstrumentType.value
     const matchM = !filterWorkMode.value || i.work_mode === filterWorkMode.value
-    return matchQ && matchT && matchM
+    return matchQ && matchL && matchT && matchM
   })
 })
 

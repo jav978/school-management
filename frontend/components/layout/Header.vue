@@ -265,7 +265,7 @@
           </div>
         </div>
 
-        <!-- Multi-Theme & Background Mask Switcher (3 Palettes × Dark/Light × 3 Masks) -->
+        <!-- Quick 1-Click Dark / Light Mode Toggle (Full Theme & Background Studio lives in /profile) -->
         <ui-theme-switcher />
 
         <!-- System Feedback -->
