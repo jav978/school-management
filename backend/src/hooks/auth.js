@@ -4,9 +4,9 @@ const { parseDeviceMeta, writeSecurityAudit } = require('../lib/session-helper')
 
 const baseAuthenticate = authenticate('jwt')
 const sessionHeartbeatCache = new Map()
-const SERVER_IDLE_TIMEOUT_MS = Number(process.env.SESSION_IDLE_TIMEOUT_MS || 5 * 60 * 1000)
-const SERVER_IDLE_GRACE_MS = 10_000
-const HEARTBEAT_THROTTLE_MS = 15_000
+const SERVER_IDLE_TIMEOUT_MS = Number(process.env.SESSION_IDLE_TIMEOUT_MS || 60 * 60 * 1000)
+const SERVER_IDLE_GRACE_MS = 60_000
+const HEARTBEAT_THROTTLE_MS = 60_000
 
 const authenticateHook = async (context) => {
   if (!context.params.provider) {
@@ -76,10 +76,10 @@ const authenticateHook = async (context) => {
         userId: authPayload.sub,
         action: 'SESSION_IDLE_TIMEOUT',
         table_name: 'user_sessions',
-        notes: `Sesión ${authPayload.session_id} cerrada automáticamente por 5 minutos de inactividad`,
+        notes: `Sesión ${authPayload.session_id} cerrada automáticamente por inactividad prolongada (${Math.round(SERVER_IDLE_TIMEOUT_MS / 60000)} min)`,
         params: context.params
       }).catch(() => {})
-      throw new NotAuthenticated('Su sesión se cerró automáticamente tras 5 minutos de inactividad para proteger la integridad de los datos.')
+      throw new NotAuthenticated('Su sesión se cerró automáticamente por inactividad para proteger la integridad de los datos.')
     }
 
     // Bind JWT strictly to originating browser/device UA hash to stop stolen-token replay

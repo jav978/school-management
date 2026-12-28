@@ -1,29 +1,40 @@
 /**
- * 5-Minute Inactivity Auto-Logout Watchdog (Client + Backend Heartbeat Sync)
- * Automatically closes the active session after 5 minutes of user inactivity
- * to protect institutional data integrity.
- * - Shows a clear 45-second warning modal before closing.
- * - Pings /authentication every 2 minutes ONLY when the user has been genuinely active,
- *   keeping the server-side 5-minute idle window alive while reading or filling long forms.
- * - Syncs activity across tabs via localStorage.
+ * Configurable Inactivity Auto-Logout Watchdog (Client + Backend Heartbeat Sync)
+ * Default: 30 minutes (desktop & mobile) to protect data integrity without interrupting mobile use.
+ * Users can choose 5, 15, 30, or 60 minutes from /configuracion.
+ * - Shows a clear countdown warning modal before closing.
+ * - Pings /authentication every 2 minutes ONLY when the user has been genuinely active.
+ * - Syncs activity and timeout preference across tabs via localStorage.
  */
 import { useAuthStore } from '~/stores/auth'
 
-const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 1000 // 5 minutes
-const DEFAULT_WARNING_WINDOW_MS = 45 * 1000 // 45s countdown warning
+const ALLOWED_TIMEOUT_MINUTES = [5, 15, 30, 60]
+const DEFAULT_TIMEOUT_MINUTES = 30
+const DEFAULT_WARNING_WINDOW_MS = 60 * 1000
 const ACTIVITY_STORAGE_KEY = 'sl_last_activity_at'
+const TIMEOUT_PREF_STORAGE_KEY = 'sl_idle_timeout_minutes'
 const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000
+
+function readStoredTimeoutMinutes(): number {
+  try {
+    const raw = Number(localStorage.getItem(TIMEOUT_PREF_STORAGE_KEY))
+    if (ALLOWED_TIMEOUT_MINUTES.includes(raw)) return raw
+  } catch (_) {}
+  return DEFAULT_TIMEOUT_MINUTES
+}
 
 export default defineNuxtPlugin(() => {
   const authStore = useAuthStore()
   const config = useRuntimeConfig()
   const router = useRouter()
 
+  const initialMins = readStoredTimeoutMinutes()
   const idleState = useState('idle_timeout_state', () => ({
     warningOpen: false,
-    remainingSeconds: 45,
-    timeoutMinutes: 5
+    remainingSeconds: 60,
+    timeoutMinutes: initialMins
   }))
+  idleState.value.timeoutMinutes = initialMins
 
   let lastActivityMs = Date.now()
   let lastMoveRecordMs = 0
@@ -33,14 +44,14 @@ export default defineNuxtPlugin(() => {
   const getTimeoutMs = () => {
     const custom = (window as any).__SL_IDLE_TIMEOUT_MS
     if (typeof custom === 'number' && custom >= 1500) return custom
-    return DEFAULT_IDLE_TIMEOUT_MS
+    return readStoredTimeoutMinutes() * 60 * 1000
   }
 
   const getWarningMs = (timeoutMs: number) => {
-    if (timeoutMs < DEFAULT_IDLE_TIMEOUT_MS) {
+    if (timeoutMs < 5 * 60 * 1000) {
       return Math.max(1000, Math.floor(timeoutMs * 0.45))
     }
-    return DEFAULT_WARNING_WINDOW_MS
+    return timeoutMs <= 5 * 60 * 1000 ? 45 * 1000 : DEFAULT_WARNING_WINDOW_MS
   }
 
   const pingBackendKeepAlive = () => {
@@ -88,15 +99,23 @@ export default defineNuxtPlugin(() => {
     }
   }
 
-  // Expose interactive handlers for the warning modal
+  // Expose interactive handlers for the warning modal & /configuracion selector
   ;(window as any).__slIdleKeepAlive = () => recordActivity(true)
   ;(window as any).__slIdleLogoutNow = () => performIdleLogout()
+  ;(window as any).__slSetIdleTimeoutMinutes = (mins: number) => {
+    const valid = ALLOWED_TIMEOUT_MINUTES.includes(Number(mins)) ? Number(mins) : DEFAULT_TIMEOUT_MINUTES
+    try {
+      localStorage.setItem(TIMEOUT_PREF_STORAGE_KEY, String(valid))
+    } catch (_) {}
+    idleState.value.timeoutMinutes = valid
+    recordActivity(true)
+    return valid
+  }
 
   const onPointerMove = () => {
     const now = Date.now()
     if (now - lastMoveRecordMs < 1500) return
     lastMoveRecordMs = now
-    // Do not dismiss the warning modal on accidental mouse jitter; require click/keydown/button
     if (!idleState.value.warningOpen) {
       recordActivity(false)
     }
@@ -123,10 +142,14 @@ export default defineNuxtPlugin(() => {
           idleState.value.warningOpen = false
         }
       }
+    } else if (e.key === TIMEOUT_PREF_STORAGE_KEY && e.newValue) {
+      const mins = Number(e.newValue)
+      if (ALLOWED_TIMEOUT_MINUTES.includes(mins)) {
+        idleState.value.timeoutMinutes = mins
+      }
     }
   })
 
-  // Reset activity timestamp cleanly whenever authentication transitions to logged-in
   watch(
     () => authStore.isAuthenticated,
     (loggedIn) => {
@@ -134,6 +157,7 @@ export default defineNuxtPlugin(() => {
         lastActivityMs = Date.now()
         lastHeartbeatMs = Date.now()
         idleState.value.warningOpen = false
+        idleState.value.timeoutMinutes = readStoredTimeoutMinutes()
         try { localStorage.setItem(ACTIVITY_STORAGE_KEY, String(lastActivityMs)) } catch (_) {}
       } else {
         idleState.value.warningOpen = false
@@ -142,7 +166,6 @@ export default defineNuxtPlugin(() => {
     { immediate: true }
   )
 
-  // Check every 1 second for smooth countdown & instant lock on wakeup from sleep
   window.setInterval(() => {
     if (!authStore.isAuthenticated || loggingOut) return
     const currentPath = router.currentRoute.value?.path || ''

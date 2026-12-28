@@ -40,8 +40,37 @@
 
       <!-- 2 & 3. Seguridad de Cuenta (2-Column Balanced Grid on Desktop) -->
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-      <!-- 2. Verificación en dos pasos con Bot de Telegram -->
-      <section class="surface-card rounded-xl p-5 sm:p-6 space-y-4">
+      <!-- 2. Verificación en dos pasos con Bot de Telegram + Tiempo de inactividad -->
+      <section class="surface-card rounded-xl p-5 sm:p-6 space-y-5">
+        <div class="pb-4 border-b border-[var(--border-color)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold font-display text-[var(--text-heading)]">
+                Cierre automático por inactividad
+              </h2>
+              <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                Elige cuánto tiempo permanece abierta tu sesión en este dispositivo sin actividad (recomendado: 30 min para móvil)
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-semibold font-mono bg-[var(--primary-soft)] text-[var(--primary)]">
+              {{ idleTimeoutMinutes }} min
+            </span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button
+              v-for="mins in [5, 15, 30, 60]"
+              :key="mins"
+              type="button"
+              :data-testid="`idle-pref-${mins}`"
+              @click="selectIdleTimeout(mins)"
+              :class="idleTimeoutMinutes === mins ? 'btn-primary' : 'btn-secondary'"
+              class="px-3 py-2 rounded-lg text-xs font-semibold justify-center"
+            >
+              {{ mins }} min
+            </button>
+          </div>
+        </div>
+
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 class="text-base font-semibold font-display text-[var(--text-heading)]">
@@ -254,6 +283,19 @@ const changingPwd = ref(false)
 const successMessage = ref('')
 const errorMessage = ref('')
 const passwordForm = ref({ current: '', new: '', confirm: '' })
+const idleTimeoutMinutes = ref(30)
+
+const selectIdleTimeout = (mins: number) => {
+  idleTimeoutMinutes.value = mins
+  if (import.meta.client) {
+    if (typeof (window as any).__slSetIdleTimeoutMinutes === 'function') {
+      ;(window as any).__slSetIdleTimeoutMinutes(mins)
+    } else {
+      try { localStorage.setItem('sl_idle_timeout_minutes', String(mins)) } catch (_) {}
+    }
+  }
+  successMessage.value = `Cierre automático por inactividad actualizado a ${mins} minutos en este dispositivo.`
+}
 
 // Telegram 2FA state
 const twoFactor = ref({
@@ -396,6 +438,14 @@ const submitPasswordChange = async () => {
   }
 }
 
-onMounted(fetchTwoFactorStatus)
+onMounted(() => {
+  if (import.meta.client) {
+    try {
+      const saved = Number(localStorage.getItem('sl_idle_timeout_minutes'))
+      if ([5, 15, 30, 60].includes(saved)) idleTimeoutMinutes.value = saved
+    } catch (_) {}
+  }
+  fetchTwoFactorStatus()
+})
 onUnmounted(stopPolling)
 </script>

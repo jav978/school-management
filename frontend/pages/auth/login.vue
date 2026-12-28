@@ -179,7 +179,7 @@
             >
               <ui-icon name="shield" size="sm" class="flex-shrink-0 mt-0.5" />
               <span>
-                <strong>Sesión cerrada por seguridad:</strong> transcurrieron 5 minutos de inactividad. Inicia sesión nuevamente para continuar protegiendo los datos.
+                <strong>Sesión cerrada por seguridad:</strong> la sesión se cerró por inactividad para proteger la integridad de los datos. Inicia sesión nuevamente para continuar.
               </span>
             </div>
 
