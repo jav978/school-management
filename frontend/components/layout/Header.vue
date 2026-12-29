@@ -833,14 +833,38 @@ const userRoleName = computed(() => {
 })
 
 const userAvatarUrl = computed(() => {
-  const raw = authStore.user?.avatar_url || authStore.user?.avatar
+  const u: any = authStore.user
+  const raw = u?.avatar_url || u?.photo_url || u?.avatar
   return raw ? resolvePhotoUrl(raw) : ''
 })
 
+watch(userAvatarUrl, () => {
+  avatarError.value = false
+})
+
+const getFirstNameAndSurnameInitials = (u: any, fallbackName: string): string => {
+  const first = String(u?.first_name || '').trim().split(/\s+/).filter(Boolean)[0]
+  const last = String(u?.last_name || '').trim().split(/\s+/).filter(Boolean)[0]
+  if (first && last) {
+    return (first[0] + last[0]).toUpperCase()
+  }
+  const parts = String(fallbackName || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 4) {
+    // e.g. "Jose Antonio Vasquez Perez" -> First Name (0) + First Surname (2) = "JV"
+    return (parts[0][0] + parts[2][0]).toUpperCase()
+  }
+  if (parts.length === 3) {
+    // e.g. "Jose Antonio Vasquez" -> First Name (0) + First Surname (2) = "JV"
+    return (parts[0][0] + parts[2][0]).toUpperCase()
+  }
+  if (parts.length === 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase()
+  }
+  return String(fallbackName || '').slice(0, 2).toUpperCase() || 'SL'
+}
+
 const userInitials = computed(() => {
-  const parts = userDisplayName.value.trim().split(/\s+/)
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
-  return userDisplayName.value.slice(0, 2).toUpperCase() || 'SL'
+  return getFirstNameAndSurnameInitials(authStore.user, userDisplayName.value)
 })
 
 const closeAllDropdowns = () => {

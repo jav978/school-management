@@ -165,8 +165,14 @@ const toggleEdit = () => {
 }
 
 const userInitials = computed(() => {
-  if (!form.value.name) return 'US'
-  return form.value.name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2)
+  const u: any = authStore.user
+  const first = String(u?.first_name || '').trim().split(/\s+/).filter(Boolean)[0]
+  const last = String(u?.last_name || '').trim().split(/\s+/).filter(Boolean)[0]
+  if (first && last) return (first[0] + last[0]).toUpperCase()
+  const parts = String(form.value.name || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 3) return (parts[0][0] + parts[2][0]).toUpperCase()
+  if (parts.length === 2) return (parts[0][0] + parts[1][0]).toUpperCase()
+  return String(form.value.name || '').slice(0, 2).toUpperCase() || 'US'
 })
 
 const saveProfile = async () => {
