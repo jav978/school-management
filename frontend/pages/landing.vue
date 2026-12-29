@@ -9,7 +9,7 @@
           </div>
           <div class="min-w-0">
             <p class="text-sm font-bold font-display text-[var(--text-heading)] truncate leading-tight">
-              {{ institution.name || 'Santa Luisa SaaS' }}
+              NexusAcademix
             </p>
             <p class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Plataforma Escolar SaaS
@@ -306,10 +306,25 @@
             Completa tus datos para coordinar una demo guiada adaptada al tamaño de tu matrícula, o escríbenos directamente por WhatsApp.
           </p>
 
-          <div class="space-y-2.5 pt-2 text-xs text-[var(--text-muted)]">
+          <div class="space-y-2 pt-2 text-xs text-[var(--text-muted)]">
             <p class="flex items-center gap-2"><ui-icon name="check" size="xs" class="text-emerald-600 dark:text-emerald-400" /> Demostración en vivo sin compromiso</p>
             <p class="flex items-center gap-2"><ui-icon name="check" size="xs" class="text-emerald-600 dark:text-emerald-400" /> Migración asistida desde Excel</p>
             <p class="flex items-center gap-2"><ui-icon name="check" size="xs" class="text-emerald-600 dark:text-emerald-400" /> Soporte directo en español</p>
+            <div class="pt-2 space-y-1 text-[var(--text-main)]">
+              <p class="font-semibold">Contacto directo:</p>
+              <p>
+                WhatsApp:
+                <a :href="whatsappUrl" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline tabular-nums">
+                  +58 426 921 7118
+                </a>
+              </p>
+              <p>
+                Correo:
+                <a href="mailto:jvasquez978@gmail.com" class="text-[var(--primary)] font-semibold hover:underline">
+                  jvasquez978@gmail.com
+                </a>
+              </p>
+            </div>
           </div>
 
           <div class="flex flex-wrap gap-3 pt-2">
@@ -369,7 +384,7 @@
             </div>
             <div>
               <label for="demo-phone" class="block text-xs font-medium text-[var(--text-main)] mb-1">Teléfono / WhatsApp *</label>
-              <input id="demo-phone" v-model="demoForm.phone" type="tel" required class="input-field py-2.5 text-sm" placeholder="+58 412 000 0000" />
+              <input id="demo-phone" v-model="demoForm.phone" type="tel" required class="input-field py-2.5 text-sm" placeholder="+58 426 000 0000" />
             </div>
           </div>
 
@@ -424,8 +439,10 @@
     <!-- Footer -->
     <footer class="border-t border-[var(--border-color)] py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
-        <p>© {{ new Date().getFullYear() }} {{ institution.name || 'Santa Luisa SaaS' }} · Plataforma Integral de Gestión Escolar</p>
-        <div class="flex items-center gap-4">
+        <p>© {{ new Date().getFullYear() }} NexusAcademix · Plataforma Integral de Gestión Escolar</p>
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <a href="mailto:jvasquez978@gmail.com" class="hover:text-[var(--text-heading)]">jvasquez978@gmail.com</a>
+          <a :href="whatsappUrl" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--text-heading)] tabular-nums">+58 426 921 7118</a>
           <NuxtLink to="/verificar-boleta" class="hover:text-[var(--text-heading)]">Verificación QR</NuxtLink>
           <NuxtLink to="/auth/login" class="hover:text-[var(--text-heading)]">Acceso</NuxtLink>
         </div>
@@ -443,8 +460,9 @@ definePageMeta({
   layout: false
 })
 
-// Número de WhatsApp comercial (formato internacional sin "+" ni espacios)
-const whatsappPhone = '584120000000'
+// Datos comerciales de contacto — NexusAcademix
+const whatsappPhone = '584269217118'
+const contactEmail = 'jvasquez978@gmail.com'
 
 const { institution } = useInstitution()
 const billingCycle = ref<'monthly' | 'annual'>('monthly')
@@ -463,7 +481,7 @@ const demoForm = reactive({
 
 const whatsappUrl = computed(() => {
   const lines = [
-    `Hola, deseo solicitar una demostración de la Plataforma Escolar SaaS.`,
+    `Hola, deseo solicitar una demostración de NexusAcademix.`,
     demoForm.fullName ? `Nombre: ${demoForm.fullName}` : '',
     demoForm.schoolName ? `Colegio: ${demoForm.schoolName}` : '',
     demoForm.email ? `Correo: ${demoForm.email}` : '',
