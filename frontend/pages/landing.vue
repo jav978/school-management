@@ -324,6 +324,18 @@
                   jvasquez978@gmail.com
                 </a>
               </p>
+              <div class="flex flex-wrap items-center gap-2 pt-1.5">
+                <a
+                  v-for="social in socialLinks"
+                  :key="social.label"
+                  :href="social.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors"
+                >
+                  {{ social.label }}
+                </a>
+              </div>
             </div>
           </div>
 
@@ -439,10 +451,20 @@
     <!-- Footer -->
     <footer class="border-t border-[var(--border-color)] py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
-        <p>© {{ new Date().getFullYear() }} NexusAcademix · Plataforma Integral de Gestión Escolar</p>
-        <div class="flex flex-wrap items-center justify-center gap-4">
+        <p>© {{ new Date().getFullYear() }} NexusAcademix · Desarrollado por <a href="https://josevasquez-dev.vercel.app/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--text-heading)] hover:text-[var(--primary)]">José Vásquez</a></p>
+        <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <a href="mailto:jvasquez978@gmail.com" class="hover:text-[var(--text-heading)]">jvasquez978@gmail.com</a>
           <a :href="whatsappUrl" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--text-heading)] tabular-nums">+58 426 921 7118</a>
+          <a
+            v-for="social in socialLinks"
+            :key="`ft-${social.label}`"
+            :href="social.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-[var(--text-heading)]"
+          >
+            {{ social.label }}
+          </a>
           <NuxtLink to="/verificar-boleta" class="hover:text-[var(--text-heading)]">Verificación QR</NuxtLink>
           <NuxtLink to="/auth/login" class="hover:text-[var(--text-heading)]">Acceso</NuxtLink>
         </div>
@@ -463,6 +485,14 @@ definePageMeta({
 // Datos comerciales de contacto — NexusAcademix
 const whatsappPhone = '584269217118'
 const contactEmail = 'jvasquez978@gmail.com'
+
+const socialLinks = [
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/jose-vasquez978' },
+  { label: 'GitHub', url: 'https://github.com/jav978' },
+  { label: 'Instagram', url: 'https://www.instagram.com/jav_978/' },
+  { label: 'X', url: 'https://x.com/JoseAntonio978' },
+  { label: 'Portafolio', url: 'https://josevasquez-dev.vercel.app/' }
+]
 
 const { institution } = useInstitution()
 const billingCycle = ref<'monthly' | 'annual'>('monthly')

@@ -26,6 +26,25 @@
     <div class="app-content flex-1 flex flex-col min-w-0 h-full overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:block">
       <layout-header class="print:hidden" @toggle-sidebar="isSidebarOpen = !isSidebarOpen" />
 
+      <!-- Offline / Connection Resilience Banner (non-blocking) -->
+      <div
+        v-if="!isOnline"
+        role="status"
+        class="print:hidden px-4 py-2 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <ui-icon name="alertTriangle" size="xs" class="flex-shrink-0" />
+          <span class="truncate">Sin conexión a internet. La interfaz sigue operativa y sus datos guardados en la base de datos permanecen protegidos.</span>
+        </div>
+        <button
+          type="button"
+          @click="reloadSafely"
+          class="px-2.5 py-1 rounded-md border border-amber-300 dark:border-amber-700 font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/50 flex-shrink-0 cursor-pointer"
+        >
+          Reintentar
+        </button>
+      </div>
+
       <main class="flex-1 overflow-y-auto overflow-x-clip w-full max-w-full min-w-0 px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 pb-24 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
         <div class="max-w-[1600px] mx-auto w-full min-w-0 flex-1 print:max-w-none print:p-0 print:block">
           <!-- Resilient View Error Boundary: isolates runtime exceptions without collapsing navigation -->
@@ -91,8 +110,32 @@
 import { useInstitution } from '~/composables/useInstitution'
 
 const isSidebarOpen = ref(false)
+const isOnline = ref(true)
 const route = useRoute()
 const { institution } = useInstitution()
+
+const updateOnlineStatus = () => {
+  if (typeof navigator !== 'undefined') {
+    isOnline.value = navigator.onLine
+  }
+}
+
+const reloadSafely = () => {
+  if (typeof window !== 'undefined') {
+    window.location.reload()
+  }
+}
+
+onMounted(() => {
+  updateOnlineStatus()
+  window.addEventListener('online', updateOnlineStatus)
+  window.addEventListener('offline', updateOnlineStatus)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('online', updateOnlineStatus)
+  window.removeEventListener('offline', updateOnlineStatus)
+})
 
 const handleBoundaryError = (err) => {
   console.warn('[SantaLuisa Boundary] Isolated view error:', err)
