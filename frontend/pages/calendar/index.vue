@@ -192,16 +192,16 @@
           </div>
         </div>
 
-        <!-- Month Agenda List -->
+        <!-- Month Agenda / Global Search Results List -->
         <div class="surface-card rounded-xl p-5 space-y-3">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Agenda del mes ({{ monthEvents.length }})
+            {{ isSearching ? `Resultados en todo el año (${agendaEvents.length})` : `Agenda del mes (${agendaEvents.length})` }}
           </h3>
-          <div v-if="monthEvents.length === 0" class="text-xs text-[var(--text-muted)]">
-            Sin fechas registradas en este mes con el filtro actual.
+          <div v-if="agendaEvents.length === 0" class="text-xs text-[var(--text-muted)]">
+            {{ isSearching ? 'Sin coincidencias en el calendario escolar 2026–2027.' : 'Sin fechas registradas en este mes con el filtro actual.' }}
           </div>
           <ul v-else class="space-y-2 max-h-[320px] overflow-y-auto pr-1">
-            <li v-for="ev in monthEvents" :key="ev.id">
+            <li v-for="ev in agendaEvents" :key="ev.id">
               <button
                 type="button"
                 @click="selectDate(eventIsoDate(ev))"
@@ -383,12 +383,14 @@ const calendarCells = computed(() => {
 
 const selectedDayEvents = computed(() => filteredEvents.value.filter(ev => eventIsoDate(ev) === selectedIso.value))
 
+const isSearching = computed(() => searchQuery.value.trim().length > 0)
 const monthPrefix = computed(() => `${viewYear.value}-${pad(viewMonth.value + 1)}`)
-const monthEvents = computed(() =>
-  filteredEvents.value
-    .filter(ev => eventIsoDate(ev).startsWith(monthPrefix.value))
-    .sort((a, b) => eventIsoDate(a).localeCompare(eventIsoDate(b)))
-)
+const agendaEvents = computed(() => {
+  const source = isSearching.value
+    ? filteredEvents.value
+    : filteredEvents.value.filter(ev => eventIsoDate(ev).startsWith(monthPrefix.value))
+  return [...source].sort((a, b) => eventIsoDate(a).localeCompare(eventIsoDate(b)))
+})
 
 const formatPrettyDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)

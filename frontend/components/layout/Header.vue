@@ -346,11 +346,11 @@
           >
             <ui-icon name="bell" size="sm" />
             <span
-              v-if="unreadNotificationsCount > 0"
+              v-if="bellBadgeCount > 0"
               data-testid="header-bell-badge"
               class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
             >
-              {{ unreadNotificationsCount }}
+              {{ bellBadgeCount }}
             </span>
           </button>
 
@@ -368,6 +368,42 @@
               >
                 {{ t('markAsRead', 'Marcar leídas') }}
               </button>
+            </div>
+
+            <!-- Efemérides y fechas clave del día (MPPE) -->
+            <div v-if="todayEvents.length > 0 || upcomingEvents.length > 0" class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-amber-50/40 dark:bg-amber-950/15 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  {{ todayEvents.length > 0 ? 'Efemérides y fechas de hoy' : 'Próximas fechas MPPE' }}
+                </span>
+                <NuxtLink
+                  to="/calendar"
+                  @click="isNotificationsOpen = false"
+                  class="text-[11px] font-medium text-[var(--primary)] hover:underline"
+                >
+                  Ver calendario
+                </NuxtLink>
+              </div>
+              <div class="space-y-1.5">
+                <NuxtLink
+                  v-for="ev in (todayEvents.length > 0 ? todayEvents : upcomingEvents)"
+                  :key="`bell-ev-${ev.id}`"
+                  to="/calendar"
+                  @click="isNotificationsOpen = false"
+                  class="flex items-start gap-2 p-1.5 -mx-1.5 rounded-lg hover:bg-amber-100/60 dark:hover:bg-amber-900/25 transition-colors"
+                >
+                  <span
+                    class="w-2 h-2 rounded-full mt-1.5 flex-shrink-0"
+                    :style="{ backgroundColor: bellEventColor(ev.event_type) }"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">{{ ev.title }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      {{ bellEventDateLabel(ev.start_datetime) }} · {{ bellEventTypeLabel(ev.event_type) }}
+                    </p>
+                  </div>
+                </NuxtLink>
+              </div>
             </div>
 
             <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
@@ -626,19 +662,83 @@ const profileDropdownRef = ref<HTMLElement | null>(null)
 const messagesList = ref<any[]>([])
 const notificationsList = ref<any[]>([])
 const unreadNotificationsCount = ref(0)
+const calendarEventsList = ref<any[]>([])
 
 const unreadMessagesCount = computed(() => messagesList.value.filter(m => !m.is_read).length)
+
+const getLocalIsoDate = (dateObj = new Date()) => {
+  const y = dateObj.getFullYear()
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0')
+  const d = String(dateObj.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const todayIsoForBell = computed(() => getLocalIsoDate())
+const nextDaysIsoLimit = computed(() => {
+  const d = new Date()
+  d.setDate(d.getDate() + 3)
+  return getLocalIsoDate(d)
+})
+
+const todayEvents = computed(() =>
+  calendarEventsList.value
+    .filter(ev => String(ev?.start_datetime || '').slice(0, 10) === todayIsoForBell.value)
+    .slice(0, 4)
+)
+
+const upcomingEvents = computed(() =>
+  calendarEventsList.value
+    .filter(ev => {
+      const iso = String(ev?.start_datetime || '').slice(0, 10)
+      return iso > todayIsoForBell.value && iso <= nextDaysIsoLimit.value
+    })
+    .sort((a, b) => String(a.start_datetime || '').localeCompare(String(b.start_datetime || '')))
+    .slice(0, 3)
+)
+
+const bellBadgeCount = computed(() => unreadNotificationsCount.value + todayEvents.value.length)
+
+const bellEventColor = (type?: string) => {
+  if (type === 'holiday') return '#DC2626'
+  if (type === 'academic') return '#2563EB'
+  if (type === 'cultural') return '#D97706'
+  if (type === 'sports') return '#059669'
+  return '#10B981'
+}
+
+const bellEventTypeLabel = (type?: string) => {
+  const map: Record<string, string> = {
+    cultural: 'Efeméride',
+    holiday: 'Feriado',
+    academic: 'Académico MPPE',
+    meeting: 'Reunión',
+    workshop: 'Taller',
+    sports: 'Deportes'
+  }
+  return map[type || ''] || 'Evento'
+}
+
+const bellEventDateLabel = (iso?: string) => {
+  const datePart = String(iso || '').slice(0, 10)
+  if (!datePart) return ''
+  if (datePart === todayIsoForBell.value) return 'Hoy'
+  const [y, m, d] = datePart.split('-').map(Number)
+  if (!y || !m || !d) return datePart
+  return new Date(y, m - 1, d).toLocaleDateString('es-VE', { day: '2-digit', month: 'short' })
+}
 
 const fetchHeaderFeeds = async () => {
   if (!authStore.isLoggedIn) return
   try {
-    const [msgRes, notifRes]: any = await Promise.all([
+    const [msgRes, notifRes, eventsRes]: any = await Promise.all([
       api.service('messages').find({ $limit: 5 }).catch(() => ({ data: [] })),
-      api.service('notifications').find({ $limit: 8 }).catch(() => ({ data: [], unread_count: 0 }))
+      api.service('notifications').find({ $limit: 8 }).catch(() => ({ data: [], unread_count: 0 })),
+      api.get('events', { $limit: 500 }).catch(() => ({ data: [] }))
     ])
     messagesList.value = Array.isArray(msgRes) ? msgRes : (msgRes?.data || [])
     notificationsList.value = Array.isArray(notifRes) ? notifRes : (notifRes?.data || [])
     unreadNotificationsCount.value = notifRes?.unread_count ?? notificationsList.value.filter(n => !n.is_read).length
+    calendarEventsList.value = Array.isArray(eventsRes) ? eventsRes : (eventsRes?.data || [])
   } catch (_) {}
 }
 
