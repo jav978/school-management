@@ -282,7 +282,234 @@
             <span><strong class="text-amber-600 dark:text-amber-400 font-mono">NA</strong> = Pendiente Circular 006696</span>
           </div>
 
-          <div class="overflow-x-auto">
+          <!-- ==================== MOBILE GRADEBOOK (ZERO HORIZONTAL SCROLL) ==================== -->
+          <div class="md:hidden divide-y divide-slate-200/80 dark:divide-slate-800" data-testid="mobile-gradebook">
+            <!-- Mobile Mode Switcher & Filter -->
+            <div class="p-3 space-y-2.5 bg-slate-50/70 dark:bg-slate-800/40">
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-200/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <button
+                  type="button"
+                  data-testid="mobile-grades-mode-cards"
+                  @click="mobileViewMode = 'cards'"
+                  :class="mobileViewMode === 'cards'
+                    ? 'bg-brand-primary text-white shadow-xs font-semibold'
+                    : 'text-slate-700 dark:text-slate-300 font-medium'"
+                  class="py-1.5 px-2.5 rounded-md text-xs transition-colors cursor-pointer"
+                >
+                  Tarjetas
+                </button>
+                <button
+                  type="button"
+                  data-testid="mobile-grades-mode-single"
+                  @click="mobileViewMode = 'single'"
+                  :class="mobileViewMode === 'single'
+                    ? 'bg-brand-primary text-white shadow-xs font-semibold'
+                    : 'text-slate-700 dark:text-slate-300 font-medium'"
+                  class="py-1.5 px-2.5 rounded-md text-xs transition-colors cursor-pointer"
+                >
+                  Por Evaluación
+                </button>
+              </div>
+
+              <div class="flex flex-col gap-2">
+                <div v-if="mobileViewMode === 'single'" class="space-y-1">
+                  <label for="mobile-eval-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Evaluación activa
+                  </label>
+                  <select
+                    id="mobile-eval-select"
+                    v-model.number="mobileSelectedSlot"
+                    data-testid="mobile-eval-select"
+                    class="w-full px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                  >
+                    <option v-for="col in plannedColumns" :key="col.slot_index" :value="col.slot_index">
+                      {{ col.display_label }}{{ !isQualitative && col.max_points > 0 ? ` (${col.weight_percent}% · ${col.max_points} pts)` : '' }} — {{ col.short_label || col.topic_competency }}
+                    </option>
+                  </select>
+                </div>
+
+                <input
+                  v-model="mobileSearchQuery"
+                  type="search"
+                  autocomplete="off"
+                  placeholder="Filtrar estudiante por nombre o C.I...."
+                  class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400"
+                />
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <div v-if="mobileFilteredRows.length === 0" class="py-8 px-4 text-center text-xs text-slate-500">
+              {{ gradebook.rows.length === 0 ? 'No hay estudiantes matriculados en esta sección todavía.' : 'No se encontraron estudiantes con ese filtro.' }}
+            </div>
+
+            <!-- MODE 1: Collapsible Student Cards -->
+            <div v-else-if="mobileViewMode === 'cards'" class="divide-y divide-slate-200/80 dark:divide-slate-800">
+              <div
+                v-for="row in mobileFilteredRows"
+                :key="`mcard-${row.student_id}`"
+                class="bg-white dark:bg-slate-900"
+              >
+                <button
+                  type="button"
+                  @click="toggleExpandedStudent(row.student_id)"
+                  class="w-full px-3.5 py-3 flex items-center justify-between gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-center flex-shrink-0">
+                      {{ row.row_num }}
+                    </span>
+                    <div class="min-w-0">
+                      <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{{ row.full_name }}</p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                        {{ row.dni || 'Sin C.I.' }} · Acum: {{ formatAccum(row) }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 flex-shrink-0">
+                    <span class="min-w-[38px] px-2 py-1 rounded-md text-xs font-bold text-center tabular-nums bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+                      {{ row.final_cohort_value || '—' }}
+                    </span>
+                    <ui-icon
+                      name="chevronDown"
+                      size="xs"
+                      class="text-slate-400 transition-transform duration-150"
+                      :class="expandedStudentId === row.student_id ? 'rotate-180' : ''"
+                    />
+                  </div>
+                </button>
+
+                <!-- Expanded Vertical Evaluation Form -->
+                <div
+                  v-if="expandedStudentId === row.student_id"
+                  class="px-3.5 pb-4 pt-2 bg-slate-50/70 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800 space-y-2.5"
+                >
+                  <div
+                    v-for="col in plannedColumns"
+                    :key="`mcard-ev-${row.student_id}-${col.slot_index}`"
+                    class="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-lg px-3 py-2"
+                  >
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                        {{ col.display_label }}
+                        <span v-if="!isQualitative && col.max_points > 0" class="font-mono text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                          · {{ col.weight_percent }}% ({{ col.max_points }}p)
+                        </span>
+                      </p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ col.short_label || col.topic_competency }}</p>
+                      <p
+                        v-if="!isQualitative && cellWeightedHint(row.cells[col.slot_index], col)"
+                        class="text-[10px] font-mono tabular-nums mt-0.5"
+                        :class="cellHintClass(row.cells[col.slot_index])"
+                      >
+                        Aporte: {{ cellWeightedHint(row.cells[col.slot_index], col) }}
+                      </p>
+                    </div>
+                    <input
+                      :value="row.cells[col.slot_index]"
+                      @input="onCellInput(row, col.slot_index, ($event.target as HTMLInputElement).value)"
+                      type="text"
+                      maxlength="5"
+                      :disabled="col.eval_status === 'no_aplicada'"
+                      :placeholder="col.eval_status === 'no_aplicada' ? 'N/A' : (isQualitative ? 'C/P/I' : '0–20')"
+                      class="w-20 h-10 text-center text-sm font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-brand-primary/40 disabled:opacity-40"
+                      :class="[
+                        cellStyleClass(row.cells[col.slot_index], col),
+                        isCellInvalid(row.cells[col.slot_index]) ? 'ring-1 ring-rose-500' : ''
+                      ]"
+                    />
+                  </div>
+
+                  <!-- Special Adjustments & Final -->
+                  <div class="grid grid-cols-3 gap-2 pt-1">
+                    <div class="space-y-1">
+                      <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 text-center">Aprec. (+)</label>
+                      <input
+                        v-if="!isQualitative"
+                        :value="row.bonus_points || ''"
+                        @input="onSpecialInput(row, 'bonus_points', ($event.target as HTMLInputElement).value)"
+                        type="number"
+                        step="0.5"
+                        min="-5"
+                        max="5"
+                        placeholder="0"
+                        class="w-full h-9 text-center text-xs font-semibold tabular-nums rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      />
+                      <span v-else class="flex items-center justify-center h-9 text-xs text-slate-400">—</span>
+                    </div>
+                    <div class="space-y-1">
+                      <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 text-center">Ajuste 6696</label>
+                      <input
+                        v-if="!isQualitative"
+                        :value="row.adjustment_points || ''"
+                        @input="onSpecialInput(row, 'adjustment_points', ($event.target as HTMLInputElement).value)"
+                        type="number"
+                        step="0.5"
+                        min="-5"
+                        max="5"
+                        placeholder="0"
+                        class="w-full h-9 text-center text-xs font-semibold tabular-nums rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      />
+                      <span v-else class="flex items-center justify-center h-9 text-xs text-slate-400">—</span>
+                    </div>
+                    <div class="space-y-1">
+                      <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 text-center">Definitiva</label>
+                      <input
+                        :value="row.final_cohort_value"
+                        @input="onManualFinalInput(row, ($event.target as HTMLInputElement).value)"
+                        type="text"
+                        maxlength="4"
+                        class="w-full h-9 text-center text-xs font-bold rounded-lg border border-slate-900 dark:border-slate-200 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 uppercase"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODE 2: Single Evaluation Quick Classroom Entry -->
+            <div v-else-if="mobileSelectedCol" class="divide-y divide-slate-200/80 dark:divide-slate-800">
+              <div class="px-3.5 py-2 bg-[var(--bg-alt)]/60 text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
+                <span class="font-semibold truncate">{{ mobileSelectedCol.display_label }}: {{ mobileSelectedCol.topic_competency }}</span>
+                <span v-if="!isQualitative && mobileSelectedCol.max_points > 0" class="font-mono font-semibold flex-shrink-0">
+                  {{ mobileSelectedCol.weight_percent }}% · {{ mobileSelectedCol.max_points }}p
+                </span>
+              </div>
+              <div
+                v-for="row in mobileFilteredRows"
+                :key="`msingle-${row.student_id}-${mobileSelectedCol.slot_index}`"
+                class="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-white dark:bg-slate-900"
+              >
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    <span class="font-mono text-slate-400 mr-1">{{ row.row_num }}.</span>{{ row.full_name }}
+                  </p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                    Def: {{ row.final_cohort_value || '—' }}
+                    <template v-if="!isQualitative && cellWeightedHint(row.cells[mobileSelectedCol.slot_index], mobileSelectedCol)">
+                      · {{ cellWeightedHint(row.cells[mobileSelectedCol.slot_index], mobileSelectedCol) }}
+                    </template>
+                  </p>
+                </div>
+                <input
+                  :value="row.cells[mobileSelectedCol.slot_index]"
+                  @input="onCellInput(row, mobileSelectedCol.slot_index, ($event.target as HTMLInputElement).value)"
+                  type="text"
+                  maxlength="5"
+                  :disabled="mobileSelectedCol.eval_status === 'no_aplicada'"
+                  :placeholder="mobileSelectedCol.eval_status === 'no_aplicada' ? 'N/A' : (isQualitative ? 'C/P/I' : '0–20')"
+                  class="w-20 h-10 text-center text-sm font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-brand-primary/40 disabled:opacity-40"
+                  :class="[
+                    cellStyleClass(row.cells[mobileSelectedCol.slot_index], mobileSelectedCol),
+                    isCellInvalid(row.cells[mobileSelectedCol.slot_index]) ? 'ring-1 ring-rose-500' : ''
+                  ]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== DESKTOP / TABLET SPREADSHEET MATRIX ==================== -->
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full border-collapse text-xs">
               <thead>
                 <!-- Group Row -->
@@ -1138,6 +1365,36 @@ const dirtyToggles = ref<Record<number, boolean>>({})
 const bulkSlot = ref<number>(1)
 const bulkValue = ref<string>('')
 
+// Mobile Gradebook View State (zero horizontal overflow on phones)
+const mobileViewMode = ref<'cards' | 'single'>('cards')
+const mobileSelectedSlot = ref<number>(1)
+const expandedStudentId = ref<number | null>(null)
+const mobileSearchQuery = ref<string>('')
+
+const toggleExpandedStudent = (studentId: number) => {
+  expandedStudentId.value = expandedStudentId.value === studentId ? null : studentId
+}
+
+const normalizeSearchText = (val: unknown) =>
+  String(val ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+
+const mobileFilteredRows = computed(() => {
+  const rows = gradebook.value?.rows || []
+  const q = normalizeSearchText(mobileSearchQuery.value).trim()
+  if (!q) return rows
+  return rows.filter((row: any) =>
+    normalizeSearchText(`${row.full_name || ''} ${row.dni || ''}`).includes(q)
+  )
+})
+
+const mobileSelectedCol = computed(() => {
+  const cols = plannedColumns.value || []
+  return cols.find((c: any) => c.slot_index === mobileSelectedSlot.value) || cols[0] || null
+})
+
 // Inline observation form (Enter to save)
 const obsForm = reactive({
   plan_item_id: '' as any,
@@ -1269,6 +1526,9 @@ const hasDirtyChanges = computed(() =>
 watch(plannedColumns, (cols) => {
   if (cols.length > 0 && !cols.some((c: any) => c.slot_index === bulkSlot.value)) {
     bulkSlot.value = cols[0].slot_index
+  }
+  if (cols.length > 0 && !cols.some((c: any) => c.slot_index === mobileSelectedSlot.value)) {
+    mobileSelectedSlot.value = cols[0].slot_index
   }
 }, { immediate: true })
 
