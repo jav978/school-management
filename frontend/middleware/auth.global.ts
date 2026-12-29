@@ -27,9 +27,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
     to.path === '/404' ||
     to.path.startsWith('/verificar-boleta')
 
-  // Root redirect
+  // Root redirect: show public SaaS landing page to visitors, dashboard to logged-in users
   if (to.path === '/') {
-    return navigateTo(authStore.isLoggedIn ? '/dashboard' : '/auth/login')
+    return navigateTo(authStore.isLoggedIn ? '/dashboard' : '/landing')
   }
 
   // 1a. Lock pending mandatory password change to change-password screen
