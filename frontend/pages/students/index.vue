@@ -377,7 +377,85 @@
 
     <!-- TABLE VIEW -->
     <div v-else class="surface-card overflow-hidden">
-      <div class="w-full overflow-x-auto">
+      <!-- Mobile Cards Fallback (Zero horizontal scroll on < md even in Table View) -->
+      <div class="md:hidden divide-y divide-slate-100 dark:divide-slate-800" data-testid="students-mobile-table-cards">
+        <div
+          v-for="student in filteredStudents"
+          :key="`sm-${student.id}`"
+          class="p-3.5 space-y-2.5 bg-white dark:bg-slate-900"
+        >
+          <div class="flex items-start justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-semibold text-xs text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex-shrink-0 overflow-hidden">
+                <img
+                  v-if="student.photo_url"
+                  :src="resolvePhotoUrl(student.photo_url)"
+                  :alt="student.full_name"
+                  class="w-full h-full object-cover"
+                  @error="student.photo_url = null"
+                />
+                <span v-else>{{ student.initials }}</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">{{ student.full_name }}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
+                  {{ student.student_id }} · C.I.: {{ student.national_id || 'S/R' }}
+                </p>
+              </div>
+            </div>
+            <span
+              :class="[
+                student.status === 'active'
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
+                'px-2 py-0.5 rounded-md text-[10px] font-medium flex-shrink-0'
+              ]"
+            >
+              {{ student.status === 'active' ? 'Activo' : 'Inactivo' }}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+            <span class="truncate">{{ student.grade || 'Sin grado' }} · {{ student.section || 'U' }}</span>
+            <span class="tabular-nums flex-shrink-0">{{ student.age !== null ? `${student.age} años` : '—' }}</span>
+          </div>
+
+          <div v-if="canManageStudents" class="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              @click="navigateTo(`/students/enrollment-form?student_id=${student.id}`)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Ficha
+            </button>
+            <button
+              type="button"
+              @click="openEditDrawer(student)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Editar
+            </button>
+            <button
+              v-if="student.status === 'active'"
+              type="button"
+              @click="confirmDisableStudent(student)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 cursor-pointer"
+            >
+              Deshabilitar
+            </button>
+            <button
+              v-else
+              type="button"
+              @click="reactivateStudent(student)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 cursor-pointer"
+            >
+              Reactivar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden md:block w-full overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 text-xs font-medium">

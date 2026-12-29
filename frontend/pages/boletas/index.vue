@@ -19,7 +19,7 @@
       </div>
 
       <!-- Action Toolbar -->
-      <div class="flex items-center gap-3 w-full sm:w-auto">
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
         <!-- Active child indicator for parents -->
         <div v-if="isParent" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 text-xs">
           <span class="text-base">{{ isCarlos ? '': ''}}</span>
@@ -210,7 +210,7 @@
 
     <!-- Active Boleta Rendering Container -->
     <div v-if="loading" class="py-16 text-center">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-orange-500 border-t-transparent"></div>
+      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[var(--primary)] border-t-transparent"></div>
       <p class="text-xs text-slate-400 mt-2">Generando modelo de boleta...</p>
     </div>
 
@@ -286,8 +286,30 @@
           </div>
         </div>
 
-        <!-- Subject Grades Table -->
-        <div class="overflow-x-auto rounded-2xl border border-slate-200 mb-6">
+        <!-- Subject Grades Cards (Mobile < md, screen only) -->
+        <div class="md:hidden print:hidden space-y-2 mb-6" data-testid="boleta-moderna-mobile-cards">
+          <div
+            v-for="(g, idx) in gradesList"
+            :key="`mb-mod-${idx}`"
+            class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900 leading-snug">{{ g.subject_name }}</span>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <span class="inline-block px-2 py-0.5 rounded-md font-black text-xs whitespace-nowrap" :class="getScoreBadge(g.score, g.qualitative_status)">
+                  {{ formatSubjectScore(g.score) }}
+                </span>
+                <span class="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700">
+                  {{ g.letter || getLetterFromScore(g.score) }}
+                </span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed">{{ g.observations || 'Buen desempeño' }}</p>
+          </div>
+        </div>
+
+        <!-- Subject Grades Table (Desktop / Tablet / Print) -->
+        <div class="hidden md:block print:block overflow-x-auto rounded-2xl border border-slate-200 mb-6">
           <table class="w-full text-left text-xs">
             <thead class="text-white uppercase tracking-wider font-bold">
               <tr>
@@ -382,8 +404,27 @@
           </div>
         </div>
 
-        <!-- Classical Table -->
-        <table class="w-full border-collapse border border-slate-800 text-xs mb-4">
+        <!-- Classical Mobile Cards (< md, screen only) -->
+        <div class="md:hidden print:hidden space-y-2 mb-4 font-sans" data-testid="boleta-clasica-mobile-cards">
+          <div
+            v-for="(g, idx) in gradesList"
+            :key="`mb-cls-${idx}`"
+            class="border border-slate-800 p-2.5 bg-white space-y-1 text-xs"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900">{{ g.subject_name }}</span>
+              <span class="font-bold tabular-nums flex-shrink-0">{{ g.score }} · {{ g.letter || getLetterFromScore(g.score) }}</span>
+            </div>
+            <p class="text-[11px] text-slate-600">{{ g.observations || 'Satisfactorio' }}</p>
+          </div>
+          <div class="border border-slate-800 p-2.5 bg-slate-50 flex items-center justify-between text-xs font-bold">
+            <span>PROMEDIO GENERAL:</span>
+            <span class="tabular-nums">{{ activeReportCard.final_average }} ({{ activeReportCard.final_letter || 'A' }})</span>
+          </div>
+        </div>
+
+        <!-- Classical Table (Desktop / Tablet / Print) -->
+        <table class="hidden md:table print:table w-full border-collapse border border-slate-800 text-xs mb-4">
           <thead>
             <tr class="bg-slate-100 border-b border-slate-800">
               <th class="border border-slate-800 p-2 text-left">{{ isQualitativeBoleta ? 'Áreas de Aprendizaje' : 'Áreas de Formación' }}</th>
@@ -456,7 +497,7 @@
           />
         </div>
 
-        <table class="w-full text-left mb-3">
+        <table class="hidden md:table print:table w-full text-left mb-3">
           <thead class="border-b text-slate-500 uppercase text-[10px]">
             <tr>
               <th class="py-1">Materia</th>
@@ -473,7 +514,22 @@
           </tbody>
         </table>
 
-        <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-lg border font-bold">
+        <!-- Compacta Mobile Cards (< md, screen only) -->
+        <div class="md:hidden print:hidden divide-y divide-slate-200 border border-slate-200 rounded-xl mb-3 overflow-hidden" data-testid="boleta-compacta-mobile-cards">
+          <div
+            v-for="(g, idx) in gradesList"
+            :key="`mb-cmp-${idx}`"
+            class="px-3 py-2 flex items-center justify-between gap-2 bg-slate-50/50"
+          >
+            <span class="font-bold text-slate-800 truncate">{{ g.subject_name }}</span>
+            <div class="flex items-center gap-2 flex-shrink-0 tabular-nums">
+              <span class="font-bold text-[var(--primary)]">{{ g.score }}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-bold text-slate-700">{{ g.letter || getLetterFromScore(g.score) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-50 p-2.5 rounded-lg border font-bold">
           <span>{{ isQualitativeBoleta ? `DESEMPEÑO: ${qualitativeGlobalLabel}` : `PROMEDIO: ${activeReportCard.final_average} / 20` }}</span>
           <span>LITERAL: {{ activeReportCard.final_letter || 'A' }}</span>
           <span>ASISTENCIA: {{ activeReportCard.attendance_present || 58 }} días</span>
@@ -524,7 +580,7 @@
                     data-testid="modal-student-id"
                     required
                     :disabled="isEditingReportCard"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:opacity-60 cursor-pointer"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] disabled:opacity-60 cursor-pointer"
                   >
                     <option v-for="s in students" :key="s.id" :value="s.id">
                       {{ s.first_name }} {{ s.last_name }} ({{ s.grade }})
@@ -536,7 +592,7 @@
                   <select 
                     v-model="modalForm.period" 
                     data-testid="modal-period"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] cursor-pointer"
                   >
                     <option value="1er lapso">1er Lapso</option>
                     <option value="2do lapso">2do Lapso</option>
@@ -552,7 +608,7 @@
                   <select 
                     v-model="modalForm.education_level" 
                     data-testid="modal-education-level"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 cursor-pointer"
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] cursor-pointer"
                   >
                     <option value="media">Media General (1-20)</option>
                     <option value="primaria">Primaria (A-E)</option>
@@ -568,7 +624,7 @@
                     step="0.01" 
                     required 
                     placeholder="18.5"
-                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30" 
+                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)]" 
                   />
                 </div>
               </div>
@@ -580,7 +636,7 @@
                   data-testid="modal-teacher-observations"
                   rows="3"
                   placeholder="Desempeño y apreciación cualitativa del estudiante..."
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 resize-none"
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] resize-none"
                 ></textarea>
               </div>
             </div>

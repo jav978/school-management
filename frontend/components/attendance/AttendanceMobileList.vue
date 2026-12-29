@@ -3,12 +3,12 @@
     <div
       v-for="student in students"
       :key="'mob-att-' + student.id"
-      class="p-4 space-y-3 bg-white dark:bg-[#170f33] transition-colors"
+      class="p-4 space-y-3 bg-[var(--bg-surface)] transition-colors"
     >
       <!-- Student Header -->
       <div class="flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-400 to-amber-500 text-white font-black text-xs flex items-center justify-center flex-shrink-0 shadow-xs">
+          <div class="w-10 h-10 rounded-xl bg-[var(--primary)] text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
             {{ getInitials(student) }}
           </div>
           <div class="min-w-0">
