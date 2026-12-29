@@ -33,10 +33,10 @@
             Iniciar sesión
           </NuxtLink>
           <a
-            href="#planes"
+            href="#demo"
             class="hidden sm:inline-flex btn-primary px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap"
           >
-            Ver planes
+            Solicitar demo
           </a>
         </div>
       </div>
@@ -252,13 +252,14 @@
             </ul>
           </div>
 
-          <NuxtLink
-            to="/auth/login"
+          <button
+            type="button"
+            @click="selectPlanAndScroll(plan.name)"
             :class="plan.featured ? 'btn-primary' : 'btn-secondary'"
-            class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center"
+            class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center cursor-pointer"
           >
             {{ plan.cta }}
-          </NuxtLink>
+          </button>
         </article>
       </div>
     </section>
@@ -293,25 +294,132 @@
       </div>
     </section>
 
-    <!-- Final CTA Banner -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-      <div class="surface-card rounded-2xl p-8 sm:p-10 text-center space-y-4 border-t-4 border-t-[var(--primary)]">
-        <h2 class="text-2xl sm:text-3xl font-bold font-display text-[var(--text-heading)]">
-          ¿Listo para modernizar tu colegio?
-        </h2>
-        <p class="text-sm text-[var(--text-muted)] max-w-xl mx-auto">
-          Agenda una demostración guiada o ingresa directamente al entorno de pruebas para explorar cada módulo en computadora y teléfono.
-        </p>
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <NuxtLink to="/auth/login" class="btn-primary px-6 py-3 rounded-xl text-sm font-semibold">
-            Ir a la plataforma
-          </NuxtLink>
-          <a href="#planes" class="btn-secondary px-6 py-3 rounded-xl text-sm font-semibold">
-            Comparar planes
-          </a>
+    <!-- Demo Request Form & WhatsApp CTA -->
+    <section id="demo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="surface-card rounded-2xl p-6 sm:p-10 border-t-4 border-t-[var(--primary)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-5 space-y-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Agenda una demostración</p>
+          <h2 class="text-2xl sm:text-3xl font-bold font-display text-[var(--text-heading)] leading-tight">
+            ¿Listo para modernizar tu colegio?
+          </h2>
+          <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+            Completa tus datos para coordinar una demo guiada adaptada al tamaño de tu matrícula, o escríbenos directamente por WhatsApp.
+          </p>
+
+          <div class="space-y-2.5 pt-2 text-xs text-[var(--text-muted)]">
+            <p class="flex items-center gap-2"><ui-icon name="check" size="xs" class="text-emerald-600 dark:text-emerald-400" /> Demostración en vivo sin compromiso</p>
+            <p class="flex items-center gap-2"><ui-icon name="check" size="xs" class="text-emerald-600 dark:text-emerald-400" /> Migración asistida desde Excel</p>
+            <p class="flex items-center gap-2"><ui-icon name="check" size="xs" class="text-emerald-600 dark:text-emerald-400" /> Soporte directo en español</p>
+          </div>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <a
+              :href="whatsappUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="landing-whatsapp-btn"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-colors"
+            >
+              <ui-icon name="message" size="sm" />
+              <span>Escribir por WhatsApp</span>
+            </a>
+            <NuxtLink to="/auth/login" class="btn-secondary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold">
+              Ir al sistema
+            </NuxtLink>
+          </div>
         </div>
+
+        <form @submit.prevent="submitDemoRequest" class="lg:col-span-7 space-y-4">
+          <div v-if="demoSubmitted" class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 space-y-2 text-xs">
+            <p class="font-bold text-emerald-700 dark:text-emerald-300 text-sm">¡Solicitud lista para enviar!</p>
+            <p class="text-[var(--text-main)] leading-relaxed">
+              Gracias, <strong>{{ demoForm.fullName }}</strong>. Preparamos el resumen de <strong>{{ demoForm.schoolName }}</strong> (Plan {{ demoForm.plan }}) para coordinar tu demo al instante por WhatsApp.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a
+                :href="whatsappUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+              >
+                <ui-icon name="message" size="xs" />
+                <span>Abrir WhatsApp con mi solicitud</span>
+              </a>
+              <button type="button" @click="demoSubmitted = false" class="btn-secondary px-3 py-2 rounded-lg font-semibold cursor-pointer">
+                Editar datos
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="demo-name" class="block text-xs font-medium text-[var(--text-main)] mb-1">Nombre y apellido *</label>
+              <input id="demo-name" v-model="demoForm.fullName" required class="input-field py-2.5 text-sm" placeholder="Ej: María Pérez" />
+            </div>
+            <div>
+              <label for="demo-school" class="block text-xs font-medium text-[var(--text-main)] mb-1">Nombre del colegio *</label>
+              <input id="demo-school" v-model="demoForm.schoolName" required class="input-field py-2.5 text-sm" placeholder="Ej: U.E. San José" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="demo-email" class="block text-xs font-medium text-[var(--text-main)] mb-1">Correo electrónico *</label>
+              <input id="demo-email" v-model="demoForm.email" type="email" required class="input-field py-2.5 text-sm" placeholder="direccion@colegio.edu.ve" />
+            </div>
+            <div>
+              <label for="demo-phone" class="block text-xs font-medium text-[var(--text-main)] mb-1">Teléfono / WhatsApp *</label>
+              <input id="demo-phone" v-model="demoForm.phone" type="tel" required class="input-field py-2.5 text-sm" placeholder="+58 412 000 0000" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="demo-size" class="block text-xs font-medium text-[var(--text-main)] mb-1">Matrícula aproximada</label>
+              <select id="demo-size" v-model="demoForm.studentsRange" class="input-field py-2.5 text-sm">
+                <option value="Hasta 250 estudiantes">Hasta 250 estudiantes</option>
+                <option value="251 – 600 estudiantes">251 – 600 estudiantes</option>
+                <option value="Más de 600 / multi-sede">Más de 600 / multi-sede</option>
+              </select>
+            </div>
+            <div>
+              <label for="demo-plan" class="block text-xs font-medium text-[var(--text-main)] mb-1">Plan de interés</label>
+              <select id="demo-plan" v-model="demoForm.plan" class="input-field py-2.5 text-sm">
+                <option value="Esencial">Esencial</option>
+                <option value="Profesional">Profesional (Recomendado)</option>
+                <option value="Institucional">Institucional</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="demo-message" class="block text-xs font-medium text-[var(--text-main)] mb-1">Comentario opcional</label>
+            <textarea id="demo-message" v-model="demoForm.message" rows="2" class="input-field py-2.5 text-sm resize-none" placeholder="Cuéntanos qué módulos te interesan priorizar..." />
+          </div>
+
+          <button
+            type="submit"
+            data-testid="landing-demo-submit-btn"
+            class="w-full sm:w-auto btn-primary px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Solicitar demostración</span>
+            <ui-icon name="arrowRight" size="sm" />
+          </button>
+        </form>
       </div>
     </section>
+
+    <!-- Floating WhatsApp Button -->
+    <a
+      :href="whatsappUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Escribir por WhatsApp"
+      class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-lg transition-transform hover:scale-105"
+    >
+      <ui-icon name="message" size="sm" />
+      <span class="hidden sm:inline">WhatsApp</span>
+    </a>
 
     <!-- Footer -->
     <footer class="border-t border-[var(--border-color)] py-8">
@@ -327,7 +435,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { useInstitution } from '~/composables/useInstitution'
 import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
@@ -335,9 +443,47 @@ definePageMeta({
   layout: false
 })
 
+// Número de WhatsApp comercial (formato internacional sin "+" ni espacios)
+const whatsappPhone = '584120000000'
+
 const { institution } = useInstitution()
 const billingCycle = ref<'monthly' | 'annual'>('monthly')
 const openFaq = ref<number | null>(0)
+const demoSubmitted = ref(false)
+
+const demoForm = reactive({
+  fullName: '',
+  schoolName: '',
+  email: '',
+  phone: '',
+  studentsRange: '251 – 600 estudiantes',
+  plan: 'Profesional',
+  message: ''
+})
+
+const whatsappUrl = computed(() => {
+  const lines = [
+    `Hola, deseo solicitar una demostración de la Plataforma Escolar SaaS.`,
+    demoForm.fullName ? `Nombre: ${demoForm.fullName}` : '',
+    demoForm.schoolName ? `Colegio: ${demoForm.schoolName}` : '',
+    demoForm.email ? `Correo: ${demoForm.email}` : '',
+    demoForm.phone ? `Teléfono: ${demoForm.phone}` : '',
+    `Matrícula: ${demoForm.studentsRange}`,
+    `Plan de interés: ${demoForm.plan}`,
+    demoForm.message ? `Nota: ${demoForm.message}` : ''
+  ].filter(Boolean)
+  return `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(lines.join('\n'))}`
+})
+
+const selectPlanAndScroll = (planName: string) => {
+  demoForm.plan = planName
+  const el = document.getElementById('demo')
+  if (el) el.scrollIntoView({ behavior: 'smooth' })
+}
+
+const submitDemoRequest = () => {
+  demoSubmitted.value = true
+}
 
 const modules = [
   {
