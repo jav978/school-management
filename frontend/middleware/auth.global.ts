@@ -15,6 +15,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   const isPublicRoute =
+    to.path === '/landing' ||
     to.path === '/auth/login' ||
     to.path === '/auth/forgot-password' ||
     to.path === '/auth/reset-password' ||
