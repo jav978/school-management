@@ -4,8 +4,8 @@
     <header class="sticky top-0 z-40 bg-[var(--bg-surface)]/92 backdrop-blur-sm border-b border-[var(--border-color)]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <NuxtLink to="/landing" class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-lg bg-[var(--bg-alt)] border border-[var(--border-color)] p-1 flex items-center justify-center flex-shrink-0">
-            <img :src="resolvePhotoUrl(institution.logo_url) || '/logocolegio.png'" alt="Logo" class="w-full h-full object-contain" />
+          <div class="h-9 px-1.5 rounded-lg bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0">
+            <img src="/nexusacademix-mark.png" alt="NexusAcademix" class="h-7 w-auto object-contain" />
           </div>
           <div class="min-w-0">
             <p class="text-sm font-bold font-display text-[var(--text-heading)] truncate leading-tight">
@@ -451,7 +451,12 @@
     <!-- Footer -->
     <footer class="border-t border-[var(--border-color)] py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
-        <p>© {{ new Date().getFullYear() }} NexusAcademix · Desarrollado por <a href="https://josevasquez-dev.vercel.app/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--text-heading)] hover:text-[var(--primary)]">José Vásquez</a></p>
+        <div class="flex items-center gap-2.5">
+          <div class="h-7 px-1 rounded-md bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0">
+            <img src="/nexusacademix-mark.png" alt="NexusAcademix" class="h-5 w-auto object-contain" />
+          </div>
+          <p>© {{ new Date().getFullYear() }} NexusAcademix · Desarrollado por <a href="https://josevasquez-dev.vercel.app/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--text-heading)] hover:text-[var(--primary)]">José Vásquez</a></p>
+        </div>
         <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <a href="mailto:jvasquez978@gmail.com" class="hover:text-[var(--text-heading)]">jvasquez978@gmail.com</a>
           <a :href="whatsappUrl" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--text-heading)] tabular-nums">+58 426 921 7118</a>
@@ -480,6 +485,13 @@ import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
 definePageMeta({
   layout: false
+})
+
+useHead({
+  title: 'NexusAcademix — Plataforma Escolar SaaS',
+  link: [
+    { rel: 'icon', type: 'image/png', href: '/nexusacademix-mark.png' }
+  ]
 })
 
 // Datos comerciales de contacto — NexusAcademix
