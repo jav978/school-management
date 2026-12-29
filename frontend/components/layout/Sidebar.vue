@@ -152,6 +152,7 @@ const navSections: NavSection[] = [
       { path: '/subjects', key: 'subjects', fallback: 'Materias y Cátedras', icon: 'subjects', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student'] },
       { path: '/classrooms', key: 'classrooms', fallback: 'Aulas y Secciones', icon: 'classrooms', roles: ['admin', 'control_estudio'] },
       { path: '/schedules', key: 'schedules', fallback: 'Horarios', icon: 'schedules', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/calendar', key: 'calendar', fallback: 'Calendario MPPE', icon: 'calendar', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/planning', key: 'planning', fallback: 'Planificación', icon: 'planning', roles: ['admin', 'coordinator', 'teacher'] },
       { path: '/instruments', key: 'instruments', fallback: 'Instrumentos Evaluativos', icon: 'fileText', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
       { path: '/assignments', key: 'assignments', fallback: 'Tareas y Entregas', icon: 'assignments', roles: ['admin', 'coordinator', 'teacher', 'student', 'parent'] },
