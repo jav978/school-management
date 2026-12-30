@@ -247,6 +247,7 @@ const visibleSections = computed(() => {
       ...sec,
       items: sec.items.filter(item => {
         if (item.path === '/video-exams' && !videoExamsEnabled.value) return false
+        if (item.path === '/help' && institution.value?.settings?.help_videos_enabled !== true) return false
         if (item.path === '/specialist-boletas' && ['parent', 'student'].includes(role) && activeStudent?.value?.level === 'media') {
           return false
         }
