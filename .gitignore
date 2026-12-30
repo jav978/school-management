@@ -90,3 +90,8 @@ agent/
 .hermes/
 .kimi-code/
 backend/storage/
+
+# Starlight user manual build artifacts
+docs-manual/node_modules/
+docs-manual/dist/
+docs-manual/.astro/

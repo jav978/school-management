@@ -65,10 +65,24 @@
       </nav>
     </div>
 
-    <!-- Clean NexusAcademix Footer -->
-    <div class="px-4 py-3 border-t border-[var(--border-color)] flex items-center justify-between text-xs text-[var(--text-muted)] flex-shrink-0">
-      <span>NexusAcademix · 2026–2027</span>
-      <span class="tabular-nums font-medium">v2.2</span>
+    <!-- Clean NexusAcademix Footer + Role-Scoped Manual Link -->
+    <div class="px-3 py-2.5 border-t border-[var(--border-color)] space-y-2 flex-shrink-0">
+      <a
+        :href="roleManualUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--primary)] bg-[var(--primary-soft)] hover:opacity-90 transition-opacity"
+      >
+        <span class="inline-flex items-center gap-2 truncate">
+          <ui-icon name="documentation" size="sm" class="flex-shrink-0" />
+          <span class="truncate">Manual ({{ roleManualLabel }})</span>
+        </span>
+        <ui-icon name="arrowRight" size="xs" class="flex-shrink-0 opacity-80" />
+      </a>
+      <div class="px-1 flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <span>NexusAcademix · 2026–2027</span>
+        <span class="tabular-nums font-medium">v2.2</span>
+      </div>
     </div>
   </aside>
 </template>
@@ -158,7 +172,7 @@ const navSections: NavSection[] = [
       { path: '/calendar', key: 'calendar', fallback: 'Calendario MPPE', icon: 'calendar', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/planning', key: 'planning', fallback: 'Planificación', icon: 'planning', roles: ['admin', 'coordinator', 'teacher'] },
       { path: '/instruments', key: 'instruments', fallback: 'Instrumentos Evaluativos', icon: 'fileText', roles: ['admin', 'control_estudio', 'coordinator', 'teacher'] },
-      { path: '/assignments', key: 'assignments', fallback: 'Tareas y Entregas', icon: 'assignments', roles: ['admin', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/assignments', key: 'assignments', fallback: 'Tareas y Entregas', icon: 'assignments', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/exams', key: 'exams', fallback: 'Exámenes', icon: 'exams', roles: ['admin', 'coordinator', 'teacher'] },
       { path: '/video-exams', key: 'videoExams', fallback: 'Videoexámenes', icon: 'video', roles: ['admin', 'coordinator', 'teacher', 'student', 'parent'] }
     ]
@@ -239,6 +253,34 @@ function teacherCanSeeItem(item: NavItem): boolean {
   }
   return Boolean(c[item.teacherCapability])
 }
+
+const roleManualUrl = computed(() => {
+  const role = currentRole.value || 'student'
+  const map: Record<string, string> = {
+    student: '/manual/estudiante/inicio/',
+    parent: '/manual/representante/inicio/',
+    teacher: '/manual/docente/inicio/',
+    control_estudio: '/manual/control-estudio/visto-bueno/',
+    coordinator: '/manual/control-estudio/visto-bueno/',
+    staff: '/manual/administrador/finanzas-respaldos/',
+    admin: '/manual/'
+  }
+  return map[role] || '/manual/'
+})
+
+const roleManualLabel = computed(() => {
+  const role = currentRole.value || 'student'
+  const map: Record<string, string> = {
+    student: 'Estudiante',
+    parent: 'Representante',
+    teacher: 'Docente',
+    control_estudio: 'Control Est.',
+    coordinator: 'Coordinación',
+    staff: 'Administración',
+    admin: 'Todo'
+  }
+  return map[role] || 'Guía'
+})
 
 const visibleSections = computed(() => {
   const role = currentRole.value

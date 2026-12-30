@@ -1,0 +1,42 @@
+---
+title: Manual de Usuario · NexusAcademix v2.2
+description: Guía práctica parametrizada por rol y ciclo de vida de cada módulo en NexusAcademix.
+template: splash
+hero:
+  tagline: Documentación oficial organizada por caso de uso. Selecciona tu rol para ver únicamente las pantallas y pasos que te corresponden.
+  image:
+    file: ../../assets/nexusacademix-mark.png
+  actions:
+    - text: Acceso y Seguridad
+      link: /manual/general/acceso/
+      icon: right-arrow
+    - text: Ir a la plataforma
+      link: https://preview-aiq6--school-management.amplify.app
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Estudiante" icon="open-book">
+    Consulta tu horario con Acto Cívico, el contador de días de tus tareas, la rúbrica sobre 20 puntos y confirma recepción tipo WhatsApp.
+    [Abrir guía de Estudiante](/manual/estudiante/inicio/)
+  </Card>
+  <Card title="Representante" icon="heart">
+    Cambia entre tus representados, revisa horarios, cumpleaños de su grado, alertas en la campana y boletas según solvencia.
+    [Abrir guía de Representante](/manual/representante/inicio/)
+  </Card>
+  <Card title="Docente" icon="pencil">
+    Solicita tu carga académica, carga notas masivamente por Excel/CSV, publica tareas con cuestionario y controla confirmaciones de lectura.
+    [Abrir guía de Docente](/manual/docente/inicio/)
+  </Card>
+  <Card title="Control de Estudios" icon="approve-check">
+    Otorga el visto bueno de asignaciones, aprueba solicitudes docentes y supervisa el calendario escolar 2026–2027.
+    [Abrir guía de Control de Estudios](/manual/control-estudio/visto-bueno/)
+  </Card>
+  <Card title="Administrador" icon="setting">
+    Acceso completo a todos los módulos: configuración global, tasa BCV en vivo, políticas 2FA de Telegram, finanzas y respaldos.
+    [Abrir guía de Administrador](/manual/administrador/inicio/)
+  </Card>
+</CardGrid>

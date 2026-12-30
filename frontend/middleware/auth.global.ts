@@ -4,8 +4,8 @@ import { useInstitution } from '~/composables/useInstitution'
 export default defineNuxtRouteMiddleware(async (to) => {
   const authStore = useAuthStore()
 
-  // Bypass middleware for server API routes and uploads
-  if (to.path.startsWith('/api') || to.path.startsWith('/uploads')) {
+  // Bypass middleware for server API routes, uploads and static Starlight manual
+  if (to.path.startsWith('/api') || to.path.startsWith('/uploads') || to.path.startsWith('/manual')) {
     return
   }
 
