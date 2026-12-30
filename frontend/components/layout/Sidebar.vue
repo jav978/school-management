@@ -78,12 +78,14 @@ import { computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useLanguage } from '~/composables/useLanguage'
 import { useInstitution } from '~/composables/useInstitution'
+import { useActiveStudent } from '~/composables/useActiveStudent'
 import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
 defineEmits(['close'])
 
 const authStore = useAuthStore()
 const { t } = useLanguage()
+const { activeStudent } = useActiveStudent()
 const { institution, videoExamsEnabled, fetchInstitution } = useInstitution()
 
 onMounted(() => {
@@ -245,6 +247,9 @@ const visibleSections = computed(() => {
       ...sec,
       items: sec.items.filter(item => {
         if (item.path === '/video-exams' && !videoExamsEnabled.value) return false
+        if (item.path === '/specialist-boletas' && ['parent', 'student'].includes(role) && activeStudent?.value?.level === 'media') {
+          return false
+        }
         if (role === 'admin') return true
         if (!item.roles.includes(role)) return false
         if (role === 'teacher') return teacherCanSeeItem(item)

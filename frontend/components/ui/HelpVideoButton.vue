@@ -1,5 +1,5 @@
 <template>
-  <div class="inline-flex">
+  <div v-if="helpVideosEnabled" class="inline-flex">
     <button
       type="button"
       @click="openHelp"
@@ -86,8 +86,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useApi } from '~/composables/useApi'
+import { useInstitution } from '~/composables/useInstitution'
 
 const props = withDefaults(defineProps<{
   moduleKey: string
@@ -97,6 +98,8 @@ const props = withDefaults(defineProps<{
 })
 
 const api = useApi()
+const { institution } = useInstitution()
+const helpVideosEnabled = computed(() => Boolean(institution.value?.settings?.help_videos_enabled === true))
 const open = ref(false)
 const loading = ref(false)
 const videos = ref<any[]>([])

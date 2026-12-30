@@ -137,25 +137,58 @@ module.exports = function (app) {
       } else if (user.role === 'parent') {
         const parentRow = await db('school.parents').where({ user_id: user.id, is_deleted: false }).first()
         if (parentRow) {
-          const links = await db('school.student_parents').where({ parent_id: parentRow.id }).select('student_id')
-          const ids = links.map(l => l.student_id)
-          if (ids.length > 0) studentQuery = studentQuery.whereIn('s.id', ids)
-          else studentQuery = studentQuery.whereRaw('1 = 0')
+          const childRows = await db('school.student_parents as sp')
+            .join('school.students as st', 'st.id', 'sp.student_id')
+            .where('sp.parent_id', parentRow.id)
+            .andWhere('sp.is_deleted', false)
+            .andWhere('st.is_deleted', false)
+            .select('st.id', 'st.current_class_id')
+          const allowedClassIds = [...new Set(childRows.map(r => Number(r.current_class_id)).filter(Boolean))]
+          const requestedClassId = req.query.class_id ? Number(req.query.class_id) : null
+          const targetClassIds = (requestedClassId && allowedClassIds.includes(requestedClassId))
+            ? [requestedClassId]
+            : allowedClassIds
+          if (targetClassIds.length > 0) {
+            studentQuery = studentQuery.whereIn('s.current_class_id', targetClassIds)
+          } else {
+            studentQuery = studentQuery.whereRaw('1 = 0')
+          }
+          req._parentTargetClassIds = targetClassIds
         } else {
           studentQuery = studentQuery.whereRaw('1 = 0')
+          req._parentTargetClassIds = []
         }
       }
 
-      // Teachers query (visible to admin, control_estudio, coordinator, teacher)
-      const canSeeTeachers = ['admin', 'control_estudio', 'coordinator', 'teacher'].includes(user.role)
+      // Teachers query:
+      // - admin/control_estudio/coordinator/teacher: all active teachers
+      // - parent/student: ONLY the homeroom teacher (Profesor Guía) of the active child's class
+      const canSeeAllTeachers = ['admin', 'control_estudio', 'coordinator', 'teacher'].includes(user.role)
+      let teacherQuery = null
+      if (canSeeAllTeachers) {
+        teacherQuery = db('school.teachers')
+          .where({ is_deleted: false })
+          .whereNotNull('date_of_birth')
+          .select('id', 'first_name', 'last_name', 'date_of_birth', 'photo_url', 'specialization', 'department')
+      } else if (user.role === 'parent' || user.role === 'student') {
+        let targetIds = req._parentTargetClassIds || []
+        if (user.role === 'student') {
+          const selfStu = await db('school.students').where({ user_id: user.id, is_deleted: false }).first()
+          targetIds = selfStu?.current_class_id ? [Number(selfStu.current_class_id)] : []
+        }
+        if (targetIds.length > 0) {
+          teacherQuery = db('school.classes as cl')
+            .join('school.teachers as t', 't.id', 'cl.homeroom_teacher_id')
+            .whereIn('cl.id', targetIds)
+            .andWhere('t.is_deleted', false)
+            .whereNotNull('t.date_of_birth')
+            .distinct('t.id', 't.first_name', 't.last_name', 't.date_of_birth', 't.photo_url', 't.specialization', 't.department')
+        }
+      }
+
       const [studentRows, teacherRows] = await Promise.all([
         studentQuery,
-        canSeeTeachers
-          ? db('school.teachers')
-              .where({ is_deleted: false })
-              .whereNotNull('date_of_birth')
-              .select('id', 'first_name', 'last_name', 'date_of_birth', 'photo_url', 'specialization', 'department')
-          : Promise.resolve([])
+        teacherQuery ? teacherQuery : Promise.resolve([])
       ])
 
       const todayStudents = []

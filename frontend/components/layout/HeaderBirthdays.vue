@@ -221,13 +221,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, computed, reactive, watch, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
+import { useActiveStudent } from '~/composables/useActiveStudent'
 
 const authStore = useAuthStore()
 const api = useApi()
+const { activeStudent, activeStudentKey } = useActiveStudent()
 
 const isOpen = ref(false)
 const loading = ref(false)
@@ -265,7 +267,9 @@ const fetchBirthdays = async () => {
   if (!authStore.isLoggedIn) return
   loading.value = true
   try {
-    const res = await api.get('birthdays')
+    const isParent = (authStore.userRole || authStore.user?.role) === 'parent'
+    const cid = isParent && activeStudent.value?.class_id ? `?class_id=${encodeURIComponent(String(activeStudent.value.class_id))}` : ''
+    const res = await api.get(`birthdays${cid}`, {}, { bypassCache: isParent })
     data.value = res
   } catch (_) {
     // Keep silent if offline or unauthenticated
@@ -273,6 +277,12 @@ const fetchBirthdays = async () => {
     loading.value = false
   }
 }
+
+watch(activeStudentKey, () => {
+  if ((authStore.userRole || authStore.user?.role) === 'parent') {
+    fetchBirthdays()
+  }
+})
 
 const toggleOpen = () => {
   isOpen.value = !isOpen.value
