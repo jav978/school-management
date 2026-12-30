@@ -598,9 +598,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useVectorPdf } from '~/composables/useVectorPdf'
+import { useActiveStudent } from '~/composables/useActiveStudent'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -636,8 +637,6 @@ const PRIMARIA_SLOTS = [
   { start: '11:25', end: '12:10', type: 'slot' }
 ]
 
-import { useAuthStore } from '~/stores/auth'
-import { useActiveStudent } from '~/composables/useActiveStudent'
 const authStore = useAuthStore()
 const { activeStudent, activeStudentKey } = useActiveStudent()
 const { $api } = useNuxtApp()
