@@ -65,9 +65,9 @@
       </nav>
     </div>
 
-    <!-- Clean Institutional Footer -->
+    <!-- Clean NexusAcademix Footer -->
     <div class="px-4 py-3 border-t border-[var(--border-color)] flex items-center justify-between text-xs text-[var(--text-muted)] flex-shrink-0">
-      <span>MPPE · 2026–2027</span>
+      <span>NexusAcademix · 2026–2027</span>
       <span class="tabular-nums font-medium">v2.2</span>
     </div>
   </aside>

@@ -82,14 +82,14 @@
           </NuxtErrorBoundary>
         </div>
 
-        <!-- Global White-Label Institutional Footer -->
+        <!-- Global White-Label Platform Footer -->
         <footer class="mt-10 pt-5 pb-2 border-t border-[var(--border-color)] text-xs text-[var(--text-muted)] print:hidden flex-shrink-0">
           <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <p class="truncate max-w-full">
-              {{ institution.footer_text || `© ${new Date().getFullYear()} ${institution.name || 'Institución Educativa'}` }}
+              © {{ new Date().getFullYear() }} <strong class="font-semibold text-slate-700 dark:text-slate-200">NexusAcademix</strong> · Desarrollado por <strong class="font-medium text-slate-600 dark:text-slate-300">José Vásquez</strong>
             </p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500">
-              {{ institution.system_subtitle || 'Plataforma de Gestión Escolar' }} · {{ institution.academic_year_label || '2026–2027' }}
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+              {{ institution.academic_year_label || '2026–2027' }} · v2.2 · Open Source (MIT)
             </p>
           </div>
         </footer>
