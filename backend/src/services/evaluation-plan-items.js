@@ -1,4 +1,5 @@
 const { BadRequest, Forbidden, NotFound } = require('@feathersjs/errors')
+const XLSX = require('xlsx')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { getTeacherClassSubjects } = require('../lib/teacher-scope')
 
@@ -547,6 +548,228 @@ module.exports = function (app) {
       find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
       create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
       remove: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')]
+    }
+  })
+
+  const resolvePlanUser = async (req, res) => {
+    const authHeader = req.headers.authorization || ''
+    if (!authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Autenticación requerida.' })
+      return null
+    }
+    try {
+      const payload = await app.service('authentication').verifyAccessToken(authHeader.slice(7))
+      const user = await db('school.users').where({ id: payload.sub, is_deleted: false }).first()
+      if (!user || !['admin', 'coordinator', 'control_estudio', 'teacher'].includes(user.role)) {
+        res.status(403).json({ error: 'No autorizado para gestionar plantillas de planificación.' })
+        return null
+      }
+      return user
+    } catch (_) {
+      res.status(401).json({ error: 'Token inválido o expirado.' })
+      return null
+    }
+  }
+
+  // Official Excel Template for Evaluation Plan / Projects
+  app.get('/evaluation-plan-items/template', async (req, res) => {
+    try {
+      const user = await resolvePlanUser(req, res)
+      if (!user) return
+
+      const classSubjectId = Number(req.query.class_subject_id)
+      const moment = Math.min(3, Math.max(1, Number(req.query.moment || 1)))
+      if (!classSubjectId) {
+        return res.status(400).json({ error: 'Se requiere class_subject_id.' })
+      }
+
+      const cs = await planService._assertAccess(user, classSubjectId)
+      const existing = await planService.find({ user, query: { class_subject_id: classSubjectId, moment } })
+      const items = existing?.data || []
+
+      const headerRow = ['N°', 'Fecha (AAAA-MM-DD)', 'Tema / Proyecto', 'Actividad Evaluativa', 'Instrumento / Estrategia', 'Ponderación (%)', 'Puntos (base 20)']
+      const rows = items.length > 0
+        ? items.map((it, idx) => [
+          idx + 1,
+          it.evaluation_date ? String(it.evaluation_date).slice(0, 10) : '',
+          it.topic_competency || '',
+          it.activity_name || '',
+          it.technique_instrument || '',
+          Number(it.weight_percent || 0),
+          Number(it.max_points || 0)
+        ])
+        : [
+          [1, '2026-10-15', 'Ejemplo: Proyecto de Investigación', 'Informe y exposición', 'Rúbrica', 20, 4]
+        ]
+
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['NEXUS ACADEMIX · PLANTILLA OFICIAL DE PLANIFICACIÓN Y PROYECTOS'],
+        [`Materia: ${cs.subject_name || ''}`, `Sección: ${cs.class_name || ''}`, `Momento: ${moment}°`],
+        [],
+        headerRow,
+        ...rows
+      ])
+      ws['!cols'] = [{ wch: 5 }, { wch: 18 }, { wch: 36 }, { wch: 28 }, { wch: 24 }, { wch: 16 }, { wch: 16 }]
+
+      const wsInfo = XLSX.utils.aoa_to_sheet([
+        ['INSTRUCCIONES DE PLANIFICACIÓN — NEXUS ACADEMIX'],
+        ['1. No elimine la fila de encabezados (Fila 4).'],
+        ['2. Use el formato de fecha AAAA-MM-DD (ej. 2026-10-15).'],
+        ['3. La suma total de ponderaciones del momento no puede exceder 100% (20 puntos).'],
+        ['4. No duplique la misma combinación de Fecha + Tema / Proyecto en el mismo momento.']
+      ])
+      wsInfo['!cols'] = [{ wch: 88 }]
+
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Planificación')
+      XLSX.utils.book_append_sheet(wb, wsInfo, 'Instrucciones')
+      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })
+
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      res.setHeader('Content-Disposition', `attachment; filename="Plantilla_Planificacion_M${moment}.xlsx"`)
+      return res.send(buf)
+    } catch (err) {
+      const code = err?.code && Number(err.code) >= 400 && Number(err.code) < 600 ? Number(err.code) : 500
+      return res.status(code).json({ error: err?.message || 'Error al generar plantilla de planificación.' })
+    }
+  })
+
+  // Bulk Excel/CSV Import for Evaluation Plan / Projects with Anti-Duplication & 100% Cap Validation
+  app.post('/evaluation-plan-items/import', async (req, res) => {
+    try {
+      const user = await resolvePlanUser(req, res)
+      if (!user) return
+
+      const classSubjectId = Number(req.body?.class_subject_id)
+      const moment = Math.min(3, Math.max(1, Number(req.body?.moment || 1)))
+      const dryRun = req.body?.dry_run !== false
+      const contentBase64 = String(req.body?.content_base64 || '')
+
+      if (!classSubjectId || !contentBase64) {
+        return res.status(400).json({ error: 'Se requiere class_subject_id y el archivo codificado en base64.' })
+      }
+
+      const cs = await planService._assertAccess(user, classSubjectId)
+      const existingRows = await db('school.evaluation_plan_items')
+        .where({ class_subject_id: classSubjectId, moment, is_deleted: false })
+      const existingKeys = new Set(
+        existingRows.map(r => `${String(r.evaluation_date || '').slice(0, 10)}|${String(r.topic_competency || '').trim().toLowerCase()}`)
+      )
+      const existingPct = existingRows.reduce((sum, r) => sum + Number(r.weight_percent || 0), 0)
+
+      const rawBase64 = contentBase64.includes(',') ? contentBase64.split(',').pop() : contentBase64
+      const buf = Buffer.from(rawBase64, 'base64')
+      const wb = XLSX.read(buf, { type: 'buffer' })
+      const sheetName = wb.SheetNames.includes('Planificación') ? 'Planificación' : wb.SheetNames[0]
+      const matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' })
+
+      let headerIdx = -1
+      for (let i = 0; i < Math.min(10, matrix.length); i++) {
+        const line = (matrix[i] || []).map(v => String(v || '').trim().toUpperCase())
+        if (line.some(c => c.includes('TEMA') || c.includes('PROYECTO') || c.includes('PONDERAC'))) {
+          headerIdx = i
+          break
+        }
+      }
+      if (headerIdx < 0) {
+        return res.status(400).json({ error: 'Formato no reconocido. Use la Plantilla Oficial de Planificación.' })
+      }
+
+      const headers = (matrix[headerIdx] || []).map(v => String(v || '').trim().toUpperCase())
+      const dateCol = headers.findIndex(h => h.includes('FECHA'))
+      const topicCol = headers.findIndex(h => h.includes('TEMA') || h.includes('PROYECTO'))
+      const actCol = headers.findIndex(h => h.includes('ACTIVIDAD'))
+      const instCol = headers.findIndex(h => h.includes('INSTRUMENTO') || h.includes('ESTRATEGIA'))
+      const pctCol = headers.findIndex(h => h.includes('PONDERAC') || h.includes('%'))
+      const ptsCol = headers.findIndex(h => h.includes('PUNTOS'))
+
+      const seenInFile = new Map()
+      const errors = []
+      const toCreate = []
+      let addedPct = 0
+      let duplicatesCount = 0
+
+      for (let r = headerIdx + 1; r < matrix.length; r++) {
+        const rowArr = matrix[r] || []
+        const excelRow = r + 1
+        const topic = topicCol >= 0 ? String(rowArr[topicCol] ?? '').trim() : ''
+        const dateRaw = dateCol >= 0 ? String(rowArr[dateCol] ?? '').trim().slice(0, 10) : ''
+        if (!topic && !dateRaw) continue
+
+        if (!topic) {
+          errors.push({ row: excelRow, column: 'Tema / Proyecto', value: '(vacío)', reason: 'El tema o proyecto es obligatorio.' })
+          continue
+        }
+
+        const key = `${dateRaw}|${topic.toLowerCase()}`
+        if (seenInFile.has(key)) {
+          duplicatesCount++
+          errors.push({ row: excelRow, column: 'Duplicado', value: topic, reason: `Evaluación duplicada: ya aparece en la fila ${seenInFile.get(key)}.` })
+          continue
+        }
+        if (existingKeys.has(key)) {
+          duplicatesCount++
+          errors.push({ row: excelRow, column: 'Duplicado', value: topic, reason: 'Esta evaluación ya existe en la planificación de este momento.' })
+          continue
+        }
+        seenInFile.set(key, excelRow)
+
+        let pct = pctCol >= 0 && String(rowArr[pctCol]).trim() !== '' ? Number(String(rowArr[pctCol]).replace(',', '.')) : 0
+        let pts = ptsCol >= 0 && String(rowArr[ptsCol]).trim() !== '' ? Number(String(rowArr[ptsCol]).replace(',', '.')) : 0
+        if (Number.isNaN(pct) || pct < 0 || pct > 100) {
+          errors.push({ row: excelRow, column: 'Ponderación (%)', value: String(rowArr[pctCol]), reason: 'Debe ser un número entre 0 y 100.' })
+          continue
+        }
+        if (!pts && pct > 0) pts = round2((pct / 100) * 20)
+        if (!pct && pts > 0) pct = round2((pts / 20) * 100)
+        addedPct += pct
+
+        toCreate.push({
+          class_subject_id: classSubjectId,
+          moment,
+          evaluation_date: /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : null,
+          topic_competency: topic,
+          activity_name: actCol >= 0 ? String(rowArr[actCol] ?? '').trim() : '',
+          technique_instrument: instCol >= 0 ? String(rowArr[instCol] ?? '').trim() : '',
+          weight_percent: pct,
+          max_points: pts
+        })
+      }
+
+      if (cs.grading_mode !== 'qualitative' && existingPct + addedPct > 100.01) {
+        errors.push({
+          row: 'Total',
+          column: 'Ponderación (%)',
+          value: `${round2(existingPct + addedPct)}%`,
+          reason: `Excede el 100% del momento (actual: ${round2(existingPct)}%, nuevo archivo: ${round2(addedPct)}%).`
+        })
+      }
+
+      if (dryRun) {
+        return res.json({
+          dry_run: true,
+          ok: errors.length === 0,
+          valid_items: toCreate.length,
+          added_percent: round2(addedPct),
+          total_percent_after: round2(existingPct + addedPct),
+          duplicates_count: duplicatesCount,
+          errors,
+          preview_items: toCreate
+        })
+      }
+
+      if (errors.length > 0) {
+        return res.status(400).json({ dry_run: false, ok: false, error: 'Corrija los errores antes de importar.', errors })
+      }
+
+      const created = []
+      for (const item of toCreate) {
+        created.push(await planService.create(item, { user }))
+      }
+      return res.json({ dry_run: false, ok: true, created_count: created.length, items: created })
+    } catch (err) {
+      const code = err?.code && Number(err.code) >= 400 && Number(err.code) < 600 ? Number(err.code) : 500
+      return res.status(code).json({ error: err?.message || 'Error al importar planificación.' })
     }
   })
 }
