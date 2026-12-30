@@ -12,9 +12,9 @@
       <span
         v-if="todayTotal > 0"
         data-testid="header-birthdays-badge"
-        class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
+        class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-[10px] leading-none rounded-full flex items-center justify-center tabular-nums ring-2 ring-[var(--bg-surface)] pointer-events-none"
       >
-        {{ todayTotal }}
+        {{ todayTotal > 99 ? '99+' : todayTotal }}
       </span>
     </button>
 

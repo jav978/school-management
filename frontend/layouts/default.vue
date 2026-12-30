@@ -45,7 +45,7 @@
         </button>
       </div>
 
-      <main class="flex-1 overflow-y-auto overflow-x-clip w-full max-w-full min-w-0 px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 pb-24 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
+      <main class="flex-1 overflow-y-auto overflow-x-clip w-full max-w-full min-w-0 px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 pb-6 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
         <div class="max-w-[1600px] mx-auto w-full min-w-0 flex-1 print:max-w-none print:p-0 print:block">
           <!-- Resilient View Error Boundary: isolates runtime exceptions without collapsing navigation -->
           <NuxtErrorBoundary @error="handleBoundaryError">
@@ -101,9 +101,6 @@
         </footer>
       </main>
     </div>
-
-    <!-- Mobile Bottom Navigation -->
-    <layout-bottom-nav @open-menu="isSidebarOpen = true" />
 
     <!-- Global Toast, Feedback & 5-Min Inactivity Guard -->
     <ui-toast />

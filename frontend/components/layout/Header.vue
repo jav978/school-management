@@ -297,9 +297,9 @@
             <span
               v-if="unreadMessagesCount > 0"
               data-testid="header-mail-badge"
-              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[var(--primary)] text-white font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
+              class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[var(--primary)] text-white font-bold text-[10px] leading-none rounded-full flex items-center justify-center tabular-nums ring-2 ring-[var(--bg-surface)] pointer-events-none"
             >
-              {{ unreadMessagesCount }}
+              {{ unreadMessagesCount > 99 ? '99+' : unreadMessagesCount }}
             </span>
           </button>
 
@@ -348,9 +348,9 @@
             <span
               v-if="bellBadgeCount > 0"
               data-testid="header-bell-badge"
-              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white font-semibold text-[10px] rounded-full flex items-center justify-center tabular-nums"
+              class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white font-bold text-[10px] leading-none rounded-full flex items-center justify-center tabular-nums ring-2 ring-[var(--bg-surface)] pointer-events-none"
             >
-              {{ bellBadgeCount }}
+              {{ bellBadgeCount > 99 ? '99+' : bellBadgeCount }}
             </span>
           </button>
 
