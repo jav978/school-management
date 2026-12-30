@@ -86,6 +86,14 @@
               <span class="px-2 py-0.5 rounded-md font-medium bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300">
                 {{ a.grading_mode === 'qualitative' ? 'C / P / I' : `${a.total_marks} pts (${a.weight_percent}%)` }}
               </span>
+              <span
+                class="px-2 py-0.5 rounded-md font-semibold"
+                :class="a.approval_status === 'approved'
+                  ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'"
+              >
+                {{ a.approval_status === 'approved' ? 'Avalado Control de Estudios' : 'Pendiente visto bueno' }}
+              </span>
               <span class="text-slate-500 dark:text-slate-400 tabular-nums">
                 Tope: {{ formatDate(a.due_date) }}
               </span>
@@ -160,6 +168,14 @@
                     <span class="px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300">
                       {{ a.grading_mode === 'qualitative' ? 'C / P / I' : '1–20' }}
                     </span>
+                    <span
+                      class="px-2 py-0.5 rounded-md text-[11px] font-semibold"
+                      :class="a.approval_status === 'approved'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'"
+                    >
+                      {{ a.approval_status === 'approved' ? 'Avalado CE' : 'Pendiente CE' }}
+                    </span>
                   </div>
                 </td>
                 <td class="py-3 px-4">
@@ -201,6 +217,17 @@
                     {{ a.my_receipt?.status === 'accepted' ? 'Ver detalle' : 'Ver y aceptar' }}
                   </button>
                   <template v-else>
+                    <button
+                      v-if="canApprove && a.approval_status !== 'approved'"
+                      type="button"
+                      class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                      @click="approveAssignment(a)"
+                    >
+                      Dar visto bueno
+                    </button>
+                    <button type="button" class="text-xs font-medium text-slate-700 dark:text-slate-300 hover:underline cursor-pointer" @click="openAssignmentDetail(a)">
+                      Ver guía
+                    </button>
                     <button type="button" class="text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline cursor-pointer" @click="openReceiptsModal(a)">
                       Confirmaciones
                     </button>
@@ -262,14 +289,59 @@
         </div>
 
         <div class="space-y-2">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Descripción</p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Descripción</p>
+            <span
+              class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+              :class="detailAssignment.approval_status === 'approved'
+                ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'"
+            >
+              {{ detailAssignment.approval_status === 'approved' ? 'Avalado por Control de Estudios' : 'Pendiente de visto bueno CE' }}
+            </span>
+          </div>
           <p class="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">
             {{ detailAssignment.description || 'Sin descripción adicional.' }}
           </p>
         </div>
 
-        <div v-if="detailAssignment.instructions" class="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/70 dark:border-blue-900/50 space-y-1.5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-blue-900 dark:text-blue-300">Instrucciones y entregables</p>
+        <!-- Required Formats -->
+        <div v-if="parseArray(detailAssignment.required_formats).length > 0" class="space-y-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Formatos de entrega exigidos</p>
+          <div class="flex flex-wrap gap-2">
+            <span
+              v-for="(fmt, idx) in parseArray(detailAssignment.required_formats)"
+              :key="`fmt-${idx}`"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-200"
+            >
+              <ui-icon name="file" size="xs" class="text-[var(--primary)]" />
+              {{ fmt }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Grading Rubric (Escala de estimación) -->
+        <div v-if="parseArray(detailAssignment.rubric).length > 0" class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-100">
+            <span>Escala de estimación y ponderación</span>
+            <span class="tabular-nums text-[var(--primary)]">Total: {{ detailAssignment.total_marks }} pts</span>
+          </div>
+          <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            <div
+              v-for="(row, rIdx) in parseArray(detailAssignment.rubric)"
+              :key="`rub-${rIdx}`"
+              class="px-3.5 py-2 flex items-center justify-between gap-3"
+            >
+              <span class="text-slate-700 dark:text-slate-200">{{ row.criterion }}</span>
+              <span class="flex-shrink-0 font-semibold tabular-nums text-slate-900 dark:text-white">
+                {{ row.points }} pts <span v-if="row.percent" class="text-slate-400 font-normal">({{ row.percent }}%)</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="detailAssignment.instructions" class="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/70 dark:border-blue-900/50 space-y-1.5 max-h-80 overflow-y-auto">
+          <p class="text-xs font-semibold uppercase tracking-wider text-blue-900 dark:text-blue-300">Instrucciones, cuestionario y entregables</p>
           <p class="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">
             {{ detailAssignment.instructions }}
           </p>
@@ -279,7 +351,16 @@
       <template #footer>
         <button type="button" class="btn-secondary" @click="detailAssignment = null">Cerrar</button>
         <button
-          v-if="detailAssignment && detailAssignment.my_receipt?.status !== 'accepted'"
+          v-if="canApprove && detailAssignment && detailAssignment.approval_status !== 'approved'"
+          type="button"
+          class="btn-primary"
+          @click="approveAssignment(detailAssignment)"
+        >
+          <ui-icon name="check" size="sm" />
+          <span>Dar visto bueno (CE)</span>
+        </button>
+        <button
+          v-else-if="isFamilyView && detailAssignment && detailAssignment.my_receipt?.status !== 'accepted'"
           type="button"
           class="btn-primary"
           :disabled="accepting"
@@ -288,7 +369,7 @@
           <ui-icon name="check" size="sm" />
           <span>{{ accepting ? 'Confirmando...' : 'Aceptar asignación' }}</span>
         </button>
-        <span v-else class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-semibold">
+        <span v-else-if="isFamilyView" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-semibold">
           <span class="font-bold tracking-tighter">✓✓</span>
           Asignación aceptada y notificada
         </span>
@@ -510,7 +591,32 @@ const search = ref('')
 const filterType = ref('')
 
 const canManage = computed(() => ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(authStore.userRole || ''))
+const canApprove = computed(() => ['admin', 'coordinator', 'control_estudio'].includes(authStore.userRole || ''))
 const isFamilyView = computed(() => ['student', 'parent'].includes(authStore.userRole || ''))
+
+const parseArray = (val: any): any[] => {
+  if (Array.isArray(val)) return val
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val)
+      return Array.isArray(parsed) ? parsed : []
+    } catch { return [] }
+  }
+  return []
+}
+
+const approveAssignment = async (assignment: any) => {
+  try {
+    const updated: any = await api.service('assignments').patch(assignment.id, { approval_status: 'approved' })
+    assignment.approval_status = updated?.approval_status || 'approved'
+    if (detailAssignment.value?.id === assignment.id) {
+      detailAssignment.value.approval_status = 'approved'
+    }
+    toast.success('Visto bueno registrado por Control de Estudios')
+  } catch (err: any) {
+    toast.error(err?.data?.message || 'No se pudo otorgar el visto bueno')
+  }
+}
 
 const selectedCsMode = computed(() => {
   const cs = classSubjects.value.find(c => Number(c.id) === Number(selectedClassSubjectId.value))

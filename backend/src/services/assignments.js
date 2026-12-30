@@ -23,7 +23,33 @@ const assignmentSchema = z.object({
   total_marks: z.coerce.number().min(1).max(100).default(20),
   weight_percent: z.coerce.number().min(0).max(100).default(10),
   allow_late: z.boolean().default(true),
-  is_published: z.boolean().default(true)
+  is_published: z.boolean().default(true),
+  approval_status: z.enum(['pending', 'approved']).optional(),
+  required_formats: z.array(z.string()).optional(),
+  rubric: z.array(z.object({
+    criterion: z.string(),
+    points: z.coerce.number().min(0).max(100),
+    percent: z.coerce.number().min(0).max(100).optional(),
+    scale: z.string().optional()
+  })).optional()
+})
+
+const approveAssignmentSchema = z.object({
+  approval_status: z.enum(['pending', 'approved']).optional(),
+  title: z.string().trim().min(3).max(200).optional(),
+  description: z.string().trim().max(4000).optional().nullable(),
+  instructions: z.string().trim().max(4000).optional().nullable(),
+  due_date: z.string().trim().min(4).optional(),
+  total_marks: z.coerce.number().min(1).max(100).optional(),
+  weight_percent: z.coerce.number().min(0).max(100).optional(),
+  is_published: z.boolean().optional(),
+  required_formats: z.array(z.string()).optional(),
+  rubric: z.array(z.object({
+    criterion: z.string(),
+    points: z.coerce.number().min(0).max(100),
+    percent: z.coerce.number().min(0).max(100).optional(),
+    scale: z.string().optional()
+  })).optional()
 })
 
 const submissionSchema = z.object({
@@ -206,6 +232,7 @@ class AssignmentsService extends KnexService {
       .leftJoin('school.classes as c', 'c.id', 'cs.class_id')
       .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
       .leftJoin('school.teachers as t', 't.id', 'cs.teacher_id')
+      .leftJoin('school.users as appu', 'appu.id', 'a.approved_by')
       .where('a.is_deleted', false)
       .select(
         'a.*',
@@ -217,7 +244,8 @@ class AssignmentsService extends KnexService {
         'g.education_level',
         'g.grading_mode',
         't.first_name as teacher_first_name',
-        't.last_name as teacher_last_name'
+        't.last_name as teacher_last_name',
+        'appu.username as approved_by_name'
       )
 
     let scopedStudents = []
@@ -333,18 +361,90 @@ class AssignmentsService extends KnexService {
         || await db('school.terms').where({ is_deleted: false }).first()
       termId = curTerm?.id || null
     }
+    const isTeacher = params?.user?.role === 'teacher'
+    const initialApproval = data.approval_status || (isTeacher ? 'pending' : 'approved')
     const [created] = await db('school.assignments')
       .insert({
         ...data,
         class_subject_id: csId,
         term_id: termId,
+        approval_status: initialApproval,
+        approved_by: initialApproval === 'approved' ? (params?.user?.id || null) : null,
+        approved_at: initialApproval === 'approved' ? db.fn.now() : null,
+        required_formats: JSON.stringify(data.required_formats || []),
+        rubric: JSON.stringify(data.rubric || []),
         assigned_date: data.assigned_date || new Date().toISOString().slice(0, 10),
         created_by: params?.user?.id || null
       })
       .returning('*')
 
+    if (initialApproval === 'pending') {
+      try {
+        const ceUsers = await db('school.users')
+          .whereIn('role', ['control_estudio', 'coordinator'])
+          .where({ is_active: true })
+          .select('id')
+        if (ceUsers.length > 0) {
+          await db('school.notifications').insert(
+            ceUsers.map(u => ({
+              user_id: u.id,
+              title: 'Tarea pendiente de visto bueno',
+              body: `El docente publicó "${created.title}" y requiere aval de Control de Estudios.`,
+              type: 'assignment_approval',
+              priority: 'high',
+              action_url: '/assignments',
+              icon: 'check',
+              data: JSON.stringify({ assignment_id: created.id })
+            }))
+          )
+        }
+      } catch (err) {
+        console.warn('Warning notifying control_estudio:', err.message)
+      }
+    }
+
     await notifyStudentsAndParentsForAssignment(db, created)
     return created
+  }
+
+  async patch(id, data, params) {
+    const db = this.getModel(params)
+    const user = params?.user
+    const existing = await db('school.assignments').where({ id, is_deleted: false }).first()
+    if (!existing) throw new NotFound('Tarea no encontrada')
+
+    const update = { ...data, updated_at: db.fn.now(), updated_by: user?.id || null }
+    if (data.required_formats) update.required_formats = JSON.stringify(data.required_formats)
+    if (data.rubric) update.rubric = JSON.stringify(data.rubric)
+
+    let justApproved = false
+    if (data.approval_status === 'approved') {
+      if (!['admin', 'coordinator', 'control_estudio'].includes(user?.role || '')) {
+        throw new Forbidden('Solo Control de Estudios, Coordinación o Administración pueden otorgar visto bueno')
+      }
+      if (existing.approval_status !== 'approved') justApproved = true
+      update.approved_by = user.id
+      update.approved_at = db.fn.now()
+    }
+
+    const [updated] = await db('school.assignments').where({ id }).update(update).returning('*')
+
+    if (justApproved && existing.created_by) {
+      try {
+        await db('school.notifications').insert({
+          user_id: existing.created_by,
+          title: 'Visto bueno aprobado — Control de Estudios',
+          body: `Tu asignación "${updated.title}" recibió el aval de Control de Estudios.`,
+          type: 'assignment_approved',
+          priority: 'normal',
+          action_url: '/assignments',
+          icon: 'check',
+          data: JSON.stringify({ assignment_id: updated.id })
+        })
+      } catch (_) {}
+    }
+
+    return updated
   }
 
   async remove(id, params) {
@@ -564,7 +664,7 @@ module.exports = function (app) {
     before: {
       all: [authenticateHook],
       create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher'), validateZod(assignmentSchema)],
-      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher'), validateZod(assignmentSchema), capturePreviousState('assignments')],
+      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher'), validateZod(approveAssignmentSchema), capturePreviousState('assignments')],
       remove: [restrictToRoles('admin', 'coordinator', 'teacher'), capturePreviousState('assignments')]
     },
     after: {
