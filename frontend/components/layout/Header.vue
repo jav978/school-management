@@ -305,7 +305,7 @@
 
           <div
             v-if="isMessagesOpen"
-            class="absolute right-0 mt-1.5 w-80 sm:w-96 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50"
+            class="fixed left-3 right-3 top-[68px] sm:left-auto sm:top-auto sm:absolute sm:right-0 sm:mt-1.5 sm:w-96 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50"
           >
             <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-slate-800">
               <span class="font-semibold text-slate-900 dark:text-white text-xs">{{ t('recentMessages', 'Mensajes recientes') }}</span>
@@ -356,7 +356,7 @@
 
           <div
             v-if="isNotificationsOpen"
-            class="absolute right-0 mt-1.5 w-80 sm:w-96 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50"
+            class="fixed left-3 right-3 top-[68px] sm:left-auto sm:top-auto sm:absolute sm:right-0 sm:mt-1.5 sm:w-96 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2 z-50"
           >
             <div class="flex items-center justify-between px-4 pb-2 border-b border-slate-100 dark:border-slate-800">
               <span class="font-semibold text-slate-900 dark:text-white text-xs">{{ t('institutionalAlerts', 'Notificaciones') }}</span>

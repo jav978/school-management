@@ -21,7 +21,7 @@
     <div
       v-if="isOpen"
       data-testid="header-birthdays-popover"
-      class="absolute right-0 mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50"
+      class="fixed left-3 right-3 top-[68px] sm:left-auto sm:top-auto sm:absolute sm:right-0 sm:mt-1.5 sm:w-96 bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50"
     >
       <!-- Header -->
       <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">

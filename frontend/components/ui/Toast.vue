@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div 
-      class="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-3 sm:px-0"
+      class="fixed top-4 left-3 right-3 sm:left-auto sm:right-5 sm:top-5 z-[9999] flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none"
       aria-live="polite"
     >
       <TransitionGroup 
