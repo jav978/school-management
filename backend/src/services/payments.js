@@ -101,8 +101,8 @@ class PaymentsService extends KnexService {
       throw new BadRequest(`Ya existe un pago registrado con el número de referencia ${data.reference_number}`)
     }
 
-    let paymentType = data.payment_type || 'pago movil'
-    const validTypes = ['pago movil', 'transferencia', 'efectivo', 'otro']
+    let paymentType = String(data.payment_type || 'pago movil').trim().toLowerCase()
+    const validTypes = ['pago movil', 'transferencia', 'efectivo', 'paypal', 'binance', 'zinli', 'zelle', 'otro']
     if (!validTypes.includes(paymentType)) {
       paymentType = 'transferencia'
     }

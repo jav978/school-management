@@ -483,6 +483,41 @@
                   </button>
                 </div>
               </div>
+
+              <!-- Optional International Wallets Flag (PayPal / Binance / Zinli — OFF by default) -->
+              <div class="pt-4 border-t border-[var(--border-color)] flex items-center justify-between gap-4">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="text-sm font-semibold text-[var(--text-heading)]">Billeteras internacionales (PayPal, Binance, Zinli)</p>
+                    <span
+                      :class="form.international_wallets_enabled
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                      class="px-2 py-0.5 rounded-md text-[10px] font-semibold border"
+                    >
+                      {{ form.international_wallets_enabled ? 'Habilitado' : 'Deshabilitado' }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-[var(--text-muted)]">
+                    Desactivado por defecto. Si se activa, aparecen PayPal, Binance Pay / USDT y Zinli en el registro de pagos de Finanzas.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="form.international_wallets_enabled"
+                  data-testid="toggle-intl-wallets-switch"
+                  @click="form.international_wallets_enabled = !form.international_wallets_enabled"
+                  :style="form.international_wallets_enabled ? { backgroundColor: 'var(--primary)' } : {}"
+                  :class="form.international_wallets_enabled ? '' : 'bg-slate-300 dark:bg-slate-700'"
+                  class="relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                >
+                  <span
+                    :class="form.international_wallets_enabled ? 'translate-x-6' : 'translate-x-1'"
+                    class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
+                  />
+                </button>
+              </div>
             </div>
           </ui-card>
 
@@ -666,7 +701,8 @@ const form = ref({
   hero_description: '',
   footer_text: '',
   video_exams_enabled: false,
-  name_format_mode: 'title_case'
+  name_format_mode: 'title_case',
+  international_wallets_enabled: false
 })
 
 const brandPresets = [
@@ -739,6 +775,7 @@ const syncFormWithInstitution = () => {
       footer_text: inst.footer_text || st.footer_text || '',
       video_exams_enabled: Boolean(inst.video_exams_enabled === true || st.video_exams_enabled === true),
       name_format_mode: st.name_format_mode === 'uppercase' ? 'uppercase' : 'title_case',
+      international_wallets_enabled: Boolean(st.international_wallets_enabled === true),
       signatures: Array.isArray(inst.signatures) && inst.signatures.length > 0 ? inst.signatures : (st.signatures || [
         { role: 'Directora', name: 'Sor María Dolores Amaya', title: 'Directora General', id_card: 'V-6.241.890', signature_url: null },
         { role: 'Control de Estudios', name: 'Prof. Elena Vargas', title: 'Control de Estudios', id_card: 'V-11.458.789', signature_url: null },
@@ -889,6 +926,7 @@ const saveSettings = async () => {
       footer_text: form.value.footer_text,
       video_exams_enabled: Boolean(form.value.video_exams_enabled),
       name_format_mode: form.value.name_format_mode === 'uppercase' ? 'uppercase' : 'title_case',
+      international_wallets_enabled: Boolean(form.value.international_wallets_enabled),
     })
     toast.success('La configuración institucional y el banner han sido actualizados con éxito.', 'Configuración Guardada')
   } catch (err) {

@@ -55,6 +55,43 @@
       </button>
     </div>
 
+    <!-- Live BCV Official Exchange Rate Strip (USD/Bs. & EUR/Bs.) -->
+    <section
+      data-testid="bcv-live-rate-strip"
+      class="surface-card rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full" :class="bcvLive.live ? 'bg-emerald-500' : 'bg-amber-500'"></span>
+          <span class="font-semibold text-[var(--text-heading)]">Tasa Oficial BCV</span>
+        </div>
+        <div class="flex items-center gap-1.5 tabular-nums">
+          <span class="text-[var(--text-muted)]">USD:</span>
+          <strong class="text-sm font-bold text-[var(--text-heading)] font-mono">
+            {{ bcvLive.usd_ves ? `${bcvLive.usd_ves.toFixed(2)} Bs.` : '—' }}
+          </strong>
+        </div>
+        <div class="flex items-center gap-1.5 tabular-nums">
+          <span class="text-[var(--text-muted)]">EUR:</span>
+          <strong class="text-sm font-bold text-[var(--text-heading)] font-mono">
+            {{ bcvLive.eur_ves ? `${bcvLive.eur_ves.toFixed(2)} Bs.` : '—' }}
+          </strong>
+        </div>
+        <span v-if="bcvLive.updated_at" class="text-[11px] text-[var(--text-muted)] tabular-nums">
+          {{ bcvLive.source }} · {{ formatBcvDate(bcvLive.updated_at) }}
+        </span>
+      </div>
+      <button
+        type="button"
+        :disabled="bcvLoading"
+        @click="fetchBcvLive(true)"
+        class="btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer disabled:opacity-50"
+      >
+        <ui-icon :name="bcvLoading ? 'loader' : 'refresh'" size="xs" :class="bcvLoading ? 'animate-spin' : ''" />
+        <span>{{ bcvLoading ? 'Consultando...' : 'Actualizar BCV' }}</span>
+      </button>
+    </section>
+
     <!-- Parent Account & Solvency Status Strip -->
     <section
       v-if="isParent"
@@ -245,7 +282,10 @@
           <option value="">Todos los métodos</option>
           <option value="pago movil">Pago Móvil</option>
           <option value="transferencia">Transferencia</option>
-          <option value="efectivo">Efectivo Divisas</option>
+          <option value="efectivo">Efectivo Divisas / Bs.</option>
+          <option v-if="intlWalletsEnabled" value="paypal">PayPal</option>
+          <option v-if="intlWalletsEnabled" value="binance">Binance Pay / USDT</option>
+          <option v-if="intlWalletsEnabled" value="zinli">Zinli</option>
           <option value="otro">Otro</option>
         </select>
 
@@ -699,9 +739,12 @@
                   data-testid="payment-type-select"
                   class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-850 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                 >
-                  <option value="pago movil">Pago Móvil</option>
-                  <option value="transferencia">Transferencia</option>
-                  <option value="efectivo">Efectivo en Divisas</option>
+                  <option value="pago movil">Pago Móvil (Bs.)</option>
+                  <option value="transferencia">Transferencia Bancaria (Bs.)</option>
+                  <option value="efectivo">Efectivo en Divisas ($ / € / Bs.)</option>
+                  <option v-if="intlWalletsEnabled" value="paypal">PayPal (USD)</option>
+                  <option v-if="intlWalletsEnabled" value="binance">Binance Pay / USDT</option>
+                  <option v-if="intlWalletsEnabled" value="zinli">Zinli (USD)</option>
                   <option value="otro">Otro</option>
                 </select>
               </div>
@@ -1132,10 +1175,51 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useVectorPdf } from '~/composables/useVectorPdf'
+import { useInstitution } from '~/composables/useInstitution'
 
 const authStore = useAuthStore()
 const api = useApi()
 const { downloadingKey, downloadVectorPdf } = useVectorPdf()
+const { institution } = useInstitution()
+
+const intlWalletsEnabled = computed(() =>
+  Boolean(institution.value?.settings?.international_wallets_enabled === true)
+)
+
+const bcvLoading = ref(false)
+const bcvLive = ref({
+  usd_ves: null,
+  eur_ves: null,
+  source: 'BCV Oficial',
+  updated_at: '',
+  live: false
+})
+
+const formatBcvDate = (iso) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return String(iso).slice(0, 10)
+  return d.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+const fetchBcvLive = async (force = false) => {
+  bcvLoading.value = true
+  try {
+    const res = await api.get(`exchange-rates/bcv-live${force ? '?force=1' : ''}`, {}, { bypassCache: true })
+    if (res) {
+      bcvLive.value = {
+        usd_ves: res.usd_ves ? Number(res.usd_ves) : null,
+        eur_ves: res.eur_ves ? Number(res.eur_ves) : null,
+        source: res.source || 'BCV Oficial',
+        updated_at: res.updated_at || '',
+        live: Boolean(res.live)
+      }
+    }
+  } catch (_) {}
+  finally {
+    bcvLoading.value = false
+  }
+}
 
 const userRole = computed(() => authStore.userRole || authStore.user?.role || 'parent')
 const isFinanceAdmin = computed(() => ['admin', 'staff'].includes(userRole.value))
@@ -1568,6 +1652,7 @@ const loadParentPortalAccount = async () => {
 }
 
 onMounted(async () => {
+  fetchBcvLive()
   await fetchPayments()
   if (isFinanceAdmin.value) {
     try {
