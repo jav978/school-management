@@ -201,7 +201,12 @@ class SchedulesService extends KnexService {
           classIds = [...new Set(rows.map(r => r.current_class_id).filter(Boolean))]
         }
       }
-      knexQuery = knexQuery.whereIn('s.class_id', classIds.length ? classIds : [-1])
+      const requestedClassId = query.class_id ? Number(query.class_id) : null
+      if (requestedClassId && classIds.includes(requestedClassId)) {
+        knexQuery = knexQuery.where('s.class_id', requestedClassId)
+      } else {
+        knexQuery = knexQuery.whereIn('s.class_id', classIds.length ? classIds : [-1])
+      }
     } else {
       // Admin / Control de Estudios / Coordinator filters
       if (query.teacher_id) knexQuery = knexQuery.andWhere('s.teacher_id', Number(query.teacher_id))

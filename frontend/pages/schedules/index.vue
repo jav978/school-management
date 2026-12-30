@@ -48,6 +48,7 @@
         </button>
 
         <button
+          v-if="!isParentOrStudent"
           type="button"
           data-testid="download-blank-media-btn"
           :disabled="downloadingKey !== null"
@@ -60,6 +61,7 @@
         </button>
 
         <button
+          v-if="!isParentOrStudent"
           type="button"
           data-testid="download-blank-primaria-btn"
           :disabled="downloadingKey !== null"
@@ -94,8 +96,30 @@
       <button type="button" @click="loadError = null; pdfError = null" class="text-xs font-semibold underline cursor-pointer">Cerrar</button>
     </div>
 
-    <!-- Compact Workload Summary Strip -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <!-- Clean Parent / Student Card: ONLY Active Student & Homeroom Teacher -->
+    <div
+      v-if="isParentOrStudent"
+      data-testid="parent-schedule-homeroom-card"
+      class="surface-card rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div class="space-y-0.5 min-w-0">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Profesor Guía</span>
+        <p class="text-base sm:text-lg font-bold font-display text-[var(--text-heading)] truncate">
+          {{ activeStudent?.homeroom_teacher || homeroomClass?.homeroom_teacher_name || 'Por asignar' }}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-3 py-1 rounded-lg bg-[var(--bg-alt)] border border-[var(--border-color)] font-semibold text-[var(--text-heading)]">
+          {{ activeStudent?.full_name || 'Estudiante' }}
+        </span>
+        <span class="px-3 py-1 rounded-lg bg-[var(--primary-soft)] border border-[var(--border-color)] font-semibold text-[var(--primary)]">
+          {{ activeStudent?.class_name || activeStudent?.grade || 'Sección activa' }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Compact Workload Summary Strip (Staff / Teachers ONLY) -->
+    <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4">
         <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
           <span class="text-[11px] font-semibold uppercase tracking-wider">Carga Media General</span>
@@ -612,7 +636,10 @@ const PRIMARIA_SLOTS = [
   { start: '11:25', end: '12:10', type: 'slot' }
 ]
 
+import { useAuthStore } from '~/stores/auth'
+import { useActiveStudent } from '~/composables/useActiveStudent'
 const authStore = useAuthStore()
+const { activeStudent, activeStudentKey } = useActiveStudent()
 const { $api } = useNuxtApp()
 const { downloadingKey, pdfError, downloadVectorPdf } = useVectorPdf()
 const scheduleStudioOpen = ref(false)
@@ -667,6 +694,7 @@ const form = ref({
 const userRole = computed(() => authStore.user?.role || 'student')
 const canManage = computed(() => ['admin', 'control_estudio', 'coordinator'].includes(userRole.value))
 const isTeacher = computed(() => userRole.value === 'teacher')
+const isParentOrStudent = computed(() => ['parent', 'student'].includes(userRole.value))
 
 const pageTitle = computed(() => {
   if (isTeacher.value) return 'Mi Horario Académico'
@@ -755,6 +783,11 @@ async function fetchSchedules() {
         query.class_id = selectedClassId.value
       } else if (activeView.value !== 'homeroom' && selectedTeacherId.value) {
         query.teacher_id = selectedTeacherId.value
+      }
+    } else if (isParentOrStudent.value) {
+      query.view = 'homeroom'
+      if (activeStudent.value?.class_id) {
+        query.class_id = activeStudent.value.class_id
       }
     }
 
@@ -947,6 +980,13 @@ async function handleDeleteBlock(item) {
     loadError.value = err?.message || 'No se pudo eliminar el bloque.'
   }
 }
+
+watch(activeStudentKey, () => {
+  if (isParentOrStudent.value) {
+    activeView.value = 'homeroom'
+    fetchSchedules()
+  }
+})
 
 onMounted(async () => {
   if (userRole.value === 'student' || userRole.value === 'parent') {

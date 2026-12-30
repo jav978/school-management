@@ -9,6 +9,8 @@ export interface RepresentedStudent {
   full_name: string
   id_card: string
   student_code: string
+  class_id?: number | null
+  class_name?: string
   grade: string
   section: string
   level: 'primaria' | 'media'
@@ -86,24 +88,27 @@ export const useActiveStudent = () => {
     if (Array.isArray(userChildren) && userChildren.length > 0) {
       return userChildren.map((c: any, index: number) => {
         const fallback = DEFAULT_STUDENTS[index] || DEFAULT_STUDENTS[0]
+        const uniqueKey = String(c.key || c.id || index)
         return {
           id: c.id || fallback.id,
-          key: c.key || (index === 0 ? 'carlos' : 'maria'),
+          key: uniqueKey,
           first_name: c.first_name || fallback.first_name,
           last_name: c.last_name || fallback.last_name,
           full_name: c.full_name || `${c.first_name || ''} ${c.last_name || ''}`.trim() || fallback.full_name,
-          id_card: c.id_card || fallback.id_card,
-          student_code: c.student_code || fallback.student_code,
+          id_card: c.id_card || '',
+          student_code: c.student_code || '',
+          class_id: c.class_id || null,
+          class_name: c.class_name || c.grade || '',
           grade: c.grade || fallback.grade,
           section: c.section || fallback.section,
           level: (c.level as 'primaria' | 'media') || fallback.level,
           level_name: c.level_name || fallback.level_name,
-          avatar: c.avatar || fallback.avatar,
-          academic_year: c.academic_year || fallback.academic_year,
-          classroom: c.classroom || fallback.classroom,
-          turn: c.turn || fallback.turn,
-          solvency_status: (c.solvency_status as 'solvente' | 'pendiente' | 'insolvente') || fallback.solvency_status,
-          homeroom_teacher: c.homeroom_teacher || fallback.homeroom_teacher
+          avatar: c.avatar || '',
+          academic_year: c.academic_year || '2026-2027',
+          classroom: c.classroom || c.class_name || '',
+          turn: c.turn || '',
+          solvency_status: (c.solvency_status as 'solvente' | 'pendiente' | 'insolvente') || 'solvente',
+          homeroom_teacher: c.homeroom_teacher || 'Por asignar'
         }
       })
     }
@@ -112,7 +117,7 @@ export const useActiveStudent = () => {
 
   const activeStudent = computed<RepresentedStudent>(() => {
     const list = representedStudents.value
-    return list.find(s => s.key === activeStudentKey.value || s.id === Number(activeStudentKey.value)) || list[0]
+    return list.find(s => String(s.key) === String(activeStudentKey.value) || s.id === Number(activeStudentKey.value)) || list[0]
   })
 
   const isCarlos = computed(() => activeStudent.value.key === 'carlos')
@@ -120,14 +125,15 @@ export const useActiveStudent = () => {
   const activeLevel = computed(() => activeStudent.value.level)
   const activeGrade = computed(() => activeStudent.value.grade)
   const activeSection = computed(() => activeStudent.value.section)
+  const activeClassId = computed(() => activeStudent.value.class_id || null)
 
   const setActiveStudent = (keyOrId: string | number) => {
     const list = representedStudents.value
-    const found = list.find(s => s.key === keyOrId || s.id === Number(keyOrId))
+    const found = list.find(s => String(s.key) === String(keyOrId) || s.id === Number(keyOrId))
     if (found) {
-      activeStudentKey.value = found.key
+      activeStudentKey.value = String(found.key)
       if (typeof window !== 'undefined') {
-        localStorage.setItem('active_represented_student', found.key)
+        localStorage.setItem('active_represented_student', String(found.key))
       }
     }
   }
@@ -136,6 +142,7 @@ export const useActiveStudent = () => {
     representedStudents,
     activeStudent,
     activeStudentKey,
+    activeClassId,
     isCarlos,
     isMaria,
     activeLevel,

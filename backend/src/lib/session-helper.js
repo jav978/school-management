@@ -135,7 +135,11 @@ async function enrichUserWithProfile(user, dbInstance) {
 
         const children = await db('school.student_parents')
           .join('school.students', 'school.student_parents.student_id', 'school.students.id')
+          .leftJoin('school.classes as c', 'c.id', 'school.students.current_class_id')
+          .leftJoin('school.grades as g', 'g.id', 'c.grade_id')
+          .leftJoin('school.teachers as ht', 'ht.id', 'c.homeroom_teacher_id')
           .where('school.student_parents.parent_id', parent.id)
+          .andWhere('school.student_parents.is_deleted', false)
           .andWhere('school.students.is_deleted', false)
           .select(
             'school.students.id',
@@ -144,17 +148,38 @@ async function enrichUserWithProfile(user, dbInstance) {
             'school.students.last_name',
             'school.students.gender',
             'school.students.status',
-            'school.students.photo_url'
+            'school.students.photo_url',
+            'school.students.current_class_id',
+            'c.name as class_name',
+            'c.section',
+            'g.name as grade_name',
+            'g.education_level',
+            'ht.first_name as ht_first_name',
+            'ht.last_name as ht_last_name'
           )
-        user.children = children.map(c => ({
-          id: c.id,
-          key: c.first_name.toLowerCase().includes('mar') ? 'maria' : 'carlos',
-          first_name: c.first_name,
-          last_name: c.last_name,
-          full_name: `${c.first_name} ${c.last_name}`.trim(),
-          student_code: c.student_id,
-          avatar: c.photo_url || ''
-        }))
+          .orderBy('school.students.first_name', 'asc')
+        user.children = children.map(c => {
+          const homeroomTeacher = `${c.ht_first_name || ''} ${c.ht_last_name || ''}`.trim()
+          const level = ['media', 'media_general', 'bachillerato'].includes(String(c.education_level || '').toLowerCase())
+            ? 'media'
+            : 'primaria'
+          return {
+            id: c.id,
+            key: String(c.id),
+            first_name: c.first_name,
+            last_name: c.last_name,
+            full_name: `${c.first_name || ''} ${c.last_name || ''}`.trim(),
+            student_code: c.student_id,
+            class_id: c.current_class_id || null,
+            class_name: c.class_name || `${c.grade_name || ''} ${c.section || ''}`.trim(),
+            grade: c.grade_name || c.class_name || '',
+            section: c.section || 'U',
+            level,
+            level_name: level === 'media' ? 'Educación Media General' : 'Educación Primaria / Inicial',
+            homeroom_teacher: homeroomTeacher ? `Prof. ${homeroomTeacher}` : 'Por asignar',
+            avatar: c.photo_url || ''
+          }
+        })
       }
     } else if (user.role === 'teacher') {
       const teacher = await db('school.teachers')
