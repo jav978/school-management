@@ -84,13 +84,19 @@
 
         <!-- Global White-Label Platform Footer -->
         <footer class="mt-10 pt-5 pb-2 border-t border-[var(--border-color)] text-xs text-[var(--text-muted)] print:hidden flex-shrink-0">
-          <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+          <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <p class="truncate max-w-full">
-              © {{ new Date().getFullYear() }} <strong class="font-semibold text-slate-700 dark:text-slate-200">NexusAcademix</strong> · Desarrollado por <strong class="font-medium text-slate-600 dark:text-slate-300">José Vásquez</strong>
+              © {{ new Date().getFullYear() }} <strong class="font-semibold text-slate-700 dark:text-slate-200">NexusAcademix</strong> · Desarrollado por
+              <a href="https://josevasquez-dev.vercel.app/" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-600 dark:text-slate-300 hover:text-[var(--primary)] hover:underline">José Vásquez</a>
             </p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
-              {{ institution.academic_year_label || '2026–2027' }} · v2.2 · Open Source (MIT)
-            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400 dark:text-slate-500">
+              <a href="https://www.linkedin.com/in/jose-vasquez978" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--primary)] transition-colors">LinkedIn</a>
+              <a href="https://github.com/jav978" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--primary)] transition-colors">GitHub</a>
+              <a href="https://www.instagram.com/jav_978/" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--primary)] transition-colors">Instagram</a>
+              <a href="https://x.com/JoseAntonio978" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--primary)] transition-colors">X</a>
+              <span class="hidden sm:inline opacity-50">|</span>
+              <span class="tabular-nums">{{ institution.academic_year_label || '2026–2027' }} · v2.2 · Open Source (MIT)</span>
+            </div>
           </div>
         </footer>
       </main>
