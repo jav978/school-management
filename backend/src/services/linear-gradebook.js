@@ -1,7 +1,22 @@
 const { BadRequest, Forbidden, NotFound } = require('@feathersjs/errors')
+const XLSX = require('xlsx')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { getTeacherClassSubjects, computeQuantitativeMppeLetter } = require('../lib/teacher-scope')
 const { evaluateStudentsSolvencyMap, resolveOwnedStudentsWithMeta } = require('../lib/solvency')
+
+const SPANISH_LOWER_PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'da', 'do', 'dos', 'das'])
+function toSpanishTitleCase(raw = '') {
+  const words = String(raw || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean)
+  return words.map((w, idx) => {
+    const low = w.toLowerCase()
+    if (idx > 0 && SPANISH_LOWER_PARTICLES.has(low)) return low
+    return low.charAt(0).toUpperCase() + low.slice(1)
+  }).join(' ')
+}
+
+function normalizeDniKey(raw = '') {
+  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+}
 
 const QUALITATIVE_ACRONYMS = [
   { code: 'C', label: 'Consolidado', description: 'Alcanzó plenamente la competencia o indicador evaluado.', points_weight: 20 },
@@ -668,13 +683,420 @@ class LinearGradebookService {
 }
 
 module.exports = function (app) {
-  app.use('linear-gradebook', new LinearGradebookService(app.get('knexClient')))
+  const db = app.get('knexClient')
+  const service = new LinearGradebookService(db)
+  app.use('linear-gradebook', service)
 
   app.service('linear-gradebook').hooks({
     before: {
       all: [authenticateHook],
       find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
       create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')]
+    }
+  })
+
+  const resolveAuthorizedUser = async (req, res) => {
+    const authHeader = req.headers.authorization || ''
+    if (!authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Autenticación requerida.' })
+      return null
+    }
+    try {
+      const payload = await app.service('authentication').verifyAccessToken(authHeader.slice(7))
+      const user = await db('school.users').where({ id: payload.sub, is_deleted: false }).first()
+      if (!user || !['admin', 'coordinator', 'control_estudio', 'teacher'].includes(user.role)) {
+        res.status(403).json({ error: 'No autorizado para gestionar plantillas de calificaciones.' })
+        return null
+      }
+      return user
+    } catch (_) {
+      res.status(401).json({ error: 'Token inválido o expirado.' })
+      return null
+    }
+  }
+
+  // Standardized Excel (.xlsx) Template Download pre-filled with enrolled students & planned columns
+  app.get('/linear-gradebook/template', async (req, res) => {
+    try {
+      const user = await resolveAuthorizedUser(req, res)
+      if (!user) return
+
+      const classSubjectId = Number(req.query.class_subject_id)
+      const moment = Math.min(3, Math.max(1, Number(req.query.moment || 1)))
+      if (!classSubjectId) {
+        return res.status(400).json({ error: 'Se requiere class_subject_id.' })
+      }
+
+      const data = await service.find({ user, query: { class_subject_id: classSubjectId, moment } })
+      const meta = data.meta || {}
+      const cols = data.columns || []
+      const rows = data.rows || []
+      const isQual = meta.grading_mode === 'qualitative'
+
+      const headerRow = [
+        'N°',
+        'ID_SISTEMA',
+        'DNI / C.I.',
+        'Apellidos y Nombres',
+        ...cols.map(c => {
+          const weightTag = !isQual && Number(c.max_points || 0) > 0 ? ` (${c.weight_percent}% · ${c.max_points}p)` : ''
+          return `${c.display_label}${weightTag}`
+        }),
+        'Aprec. (+)',
+        'Ajuste 6696',
+        'Definitiva'
+      ]
+
+      const sheetData = [
+        ['NEXUS ACADEMIX · PLANTILLA OFICIAL DE CALIFICACIONES'],
+        [
+          `Materia: ${meta.subject_name || ''}`,
+          `Sección: ${meta.class_name || ''}`,
+          `Momento: ${moment}°`,
+          `Escala: ${isQual ? 'Cualitativa (C/P/I/NE/NA)' : 'Cuantitativa (0–20 / NP / NA)'}`,
+          `Año: ${meta.academic_year || '2026-2027'}`
+        ],
+        [],
+        headerRow,
+        ...rows.map(r => [
+          r.row_num,
+          r.student_id,
+          r.dni || '',
+          toSpanishTitleCase(r.full_name || ''),
+          ...cols.map(c => r.cells?.[c.slot_index] ?? ''),
+          !isQual && r.bonus_points ? Number(r.bonus_points) : '',
+          !isQual && r.adjustment_points ? Number(r.adjustment_points) : '',
+          r.final_cohort_value || ''
+        ])
+      ]
+
+      const ws = XLSX.utils.aoa_to_sheet(sheetData)
+      ws['!cols'] = [
+        { wch: 5 },
+        { wch: 11 },
+        { wch: 18 },
+        { wch: 36 },
+        ...cols.map(() => ({ wch: 20 })),
+        { wch: 12 },
+        { wch: 13 },
+        { wch: 12 }
+      ]
+
+      const instructions = [
+        ['INSTRUCCIONES DE LLENADO — NEXUS ACADEMIX'],
+        ['1. No modifique la columna ID_SISTEMA ni elimine la fila de encabezados (Fila 4).'],
+        ['2. No duplique estudiantes: el importador bloqueará automáticamente cualquier fila duplicada por ID o Cédula/DNI.'],
+        [isQual
+          ? '3. Valores válidos por evaluación: C (Consolidado), P (En Proceso), I (Iniciado), NE (No Evaluado), NA (No Asistió).'
+          : '3. Valores válidos por evaluación: números del 0 al 20 (decimales con punto o coma), NP (No Presentó = 0 pts), o NA (Pendiente 6696).'],
+        ['4. Los campos Aprec. (+) y Ajuste 6696 aceptan valores numéricos entre -5 y +5.'],
+        ['5. La columna Definitiva se recalcula automáticamente al importar según la ponderación del Plan de Evaluación.'],
+        ['6. Guarde el archivo como .xlsx o .csv y súbalo desde el botón "Importar Excel" en /grades.']
+      ]
+      const wsInfo = XLSX.utils.aoa_to_sheet(instructions)
+      wsInfo['!cols'] = [{ wch: 95 }]
+
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Calificaciones')
+      XLSX.utils.book_append_sheet(wb, wsInfo, 'Instrucciones')
+
+      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })
+      const safeName = String(`${meta.subject_name || 'materia'}_${meta.class_name || 'seccion'}_M${moment}`)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .slice(0, 80)
+
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      res.setHeader('Content-Disposition', `attachment; filename="Plantilla_Notas_${safeName}.xlsx"`)
+      return res.send(buf)
+    } catch (err) {
+      const code = err?.code && Number(err.code) >= 400 && Number(err.code) < 600 ? Number(err.code) : 500
+      return res.status(code).json({ error: err?.message || 'Error al generar la plantilla Excel.' })
+    }
+  })
+
+  // Bulk Excel / CSV Import with Strict Validation & Anti-Duplication Check
+  app.post('/linear-gradebook/import', async (req, res) => {
+    try {
+      const user = await resolveAuthorizedUser(req, res)
+      if (!user) return
+
+      const classSubjectId = Number(req.body?.class_subject_id)
+      const moment = Math.min(3, Math.max(1, Number(req.body?.moment || 1)))
+      const dryRun = req.body?.dry_run !== false
+      const contentBase64 = String(req.body?.content_base64 || '')
+
+      if (!classSubjectId || !contentBase64) {
+        return res.status(400).json({ error: 'Se requiere class_subject_id y el archivo codificado en base64.' })
+      }
+
+      const rawBase64 = contentBase64.includes(',') ? contentBase64.split(',').pop() : contentBase64
+      const buf = Buffer.from(rawBase64, 'base64')
+      if (!buf.length) {
+        return res.status(400).json({ error: 'El archivo recibido está vacío.' })
+      }
+
+      const current = await service.find({ user, query: { class_subject_id: classSubjectId, moment } })
+      const meta = current.meta || {}
+      const cols = current.columns || []
+      const roster = current.rows || []
+      const isQual = meta.grading_mode === 'qualitative'
+
+      const wb = XLSX.read(buf, { type: 'buffer' })
+      const targetSheet = wb.SheetNames.includes('Calificaciones') ? 'Calificaciones' : wb.SheetNames[0]
+      if (!targetSheet) {
+        return res.status(400).json({ error: 'El archivo no contiene hojas válidas.' })
+      }
+
+      const matrix = XLSX.utils.sheet_to_json(wb.Sheets[targetSheet], { header: 1, defval: '' })
+      if (!matrix.length) {
+        return res.status(400).json({ error: 'La hoja de cálculo está vacía.' })
+      }
+
+      // Locate header row dynamically (looks for ID_SISTEMA or DNI / C.I. or Apellidos)
+      let headerIdx = -1
+      for (let i = 0; i < Math.min(10, matrix.length); i++) {
+        const line = (matrix[i] || []).map(v => String(v || '').trim().toUpperCase())
+        if (line.some(c => c === 'ID_SISTEMA' || c.includes('DNI') || c.includes('C.I') || c.includes('APELLIDOS'))) {
+          headerIdx = i
+          break
+        }
+      }
+      if (headerIdx < 0) {
+        return res.status(400).json({
+          error: 'Formato no reconocido. Descargue primero la Plantilla Excel oficial desde este módulo y no elimine la fila de encabezados.'
+        })
+      }
+
+      const headers = (matrix[headerIdx] || []).map(v => String(v || '').trim())
+      const idColIdx = headers.findIndex(h => h.toUpperCase() === 'ID_SISTEMA')
+      const dniColIdx = headers.findIndex(h => h.toUpperCase().includes('DNI') || h.toUpperCase().includes('C.I'))
+      const nameColIdx = headers.findIndex(h => h.toUpperCase().includes('APELLIDOS') || h.toUpperCase().includes('NOMBRE'))
+      const bonusColIdx = headers.findIndex(h => h.toUpperCase().includes('APREC'))
+      const adjColIdx = headers.findIndex(h => h.toUpperCase().includes('AJUSTE'))
+
+      // Map planned columns by display_label prefix (e.g. "Evaluación 1" / "Ev. 1")
+      const evalColMappings = cols.map(col => {
+        const labelLow = String(col.display_label || '').toLowerCase()
+        const idx = headers.findIndex(h => {
+          const hl = h.toLowerCase()
+          return hl.startsWith(labelLow) || hl.startsWith(`ev. ${col.eval_number}`) || hl.startsWith(`ev ${col.eval_number}`)
+        })
+        return { col, colIdx: idx }
+      }).filter(m => m.colIdx >= 0)
+
+      if (!evalColMappings.length) {
+        return res.status(400).json({
+          error: 'No se encontraron columnas de evaluación coincidentes con el Plan de Evaluación actual de este momento.'
+        })
+      }
+
+      const byId = new Map()
+      const byDni = new Map()
+      for (const s of roster) {
+        byId.set(Number(s.student_id), s)
+        const dniKey = normalizeDniKey(s.dni)
+        if (dniKey) byDni.set(dniKey, s)
+      }
+
+      const seenStudentRows = new Map()
+      const errors = []
+      const warnings = []
+      const changesToSave = []
+      const summariesToSave = []
+      const previewRows = []
+      let matchedStudents = 0
+      let changedCells = 0
+      let duplicatesCount = 0
+
+      for (let r = headerIdx + 1; r < matrix.length; r++) {
+        const rowArr = matrix[r] || []
+        const excelRowNum = r + 1
+        const hasAnyContent = rowArr.some(cell => String(cell ?? '').trim() !== '')
+        if (!hasAnyContent) continue
+
+        const rawId = idColIdx >= 0 ? String(rowArr[idColIdx] ?? '').trim() : ''
+        const rawDni = dniColIdx >= 0 ? String(rowArr[dniColIdx] ?? '').trim() : ''
+        const rawName = nameColIdx >= 0 ? String(rowArr[nameColIdx] ?? '').trim() : ''
+
+        let student = null
+        if (rawId && !Number.isNaN(Number(rawId))) {
+          student = byId.get(Number(rawId)) || null
+        }
+        if (!student && rawDni) {
+          student = byDni.get(normalizeDniKey(rawDni)) || null
+        }
+
+        if (!student) {
+          errors.push({
+            row: excelRowNum,
+            column: 'ID_SISTEMA / DNI',
+            value: rawId || rawDni || rawName || '(vacío)',
+            reason: 'Estudiante no encontrado en la nómina activa de esta sección.'
+          })
+          continue
+        }
+
+        // Anti-duplication check inside the uploaded file
+        if (seenStudentRows.has(student.student_id)) {
+          duplicatesCount++
+          errors.push({
+            row: excelRowNum,
+            column: 'Duplicado',
+            value: `${toSpanishTitleCase(student.full_name)} (${student.dni || student.student_id})`,
+            reason: `Estudiante duplicado: ya aparece en la fila ${seenStudentRows.get(student.student_id)}.`
+          })
+          continue
+        }
+        seenStudentRows.set(student.student_id, excelRowNum)
+        matchedStudents++
+
+        let rowChangedCount = 0
+        for (const { col, colIdx } of evalColMappings) {
+          const rawVal = String(rowArr[colIdx] ?? '').trim()
+          const upper = rawVal.toUpperCase()
+          const existingVal = String(student.cells?.[col.slot_index] ?? '').trim().toUpperCase()
+
+          if (upper !== '') {
+            if (isQual) {
+              if (!['C', 'P', 'I', 'NE', 'NA'].includes(upper)) {
+                errors.push({
+                  row: excelRowNum,
+                  column: col.display_label,
+                  value: rawVal,
+                  reason: 'Valor inválido para escala cualitativa. Use C, P, I, NE o NA.'
+                })
+                continue
+              }
+            } else if (upper !== 'NP' && upper !== 'NA') {
+              const num = Number(upper.replace(',', '.'))
+              if (Number.isNaN(num) || num < 0 || num > 20) {
+                errors.push({
+                  row: excelRowNum,
+                  column: col.display_label,
+                  value: rawVal,
+                  reason: 'Valor inválido para escala 0–20. Use número entre 0 y 20, NP o NA.'
+                })
+                continue
+              }
+            }
+          }
+
+          if (upper !== existingVal) {
+            rowChangedCount++
+            changedCells++
+            changesToSave.push({
+              student_id: student.student_id,
+              slot_index: col.slot_index,
+              raw_value: upper
+            })
+          }
+        }
+
+        // Validate optional special bonus / adjustment columns (quantitative only)
+        if (!isQual && (bonusColIdx >= 0 || adjColIdx >= 0)) {
+          const rawBonus = bonusColIdx >= 0 ? String(rowArr[bonusColIdx] ?? '').trim() : ''
+          const rawAdj = adjColIdx >= 0 ? String(rowArr[adjColIdx] ?? '').trim() : ''
+          let bonusNum = Number(student.bonus_points || 0)
+          let adjNum = Number(student.adjustment_points || 0)
+          let specialChanged = false
+
+          if (rawBonus !== '') {
+            const parsed = Number(rawBonus.replace(',', '.'))
+            if (Number.isNaN(parsed) || parsed < -5 || parsed > 5) {
+              errors.push({
+                row: excelRowNum,
+                column: 'Aprec. (+)',
+                value: rawBonus,
+                reason: 'Apreciación debe estar entre -5 y +5.'
+              })
+            } else if (parsed !== bonusNum) {
+              bonusNum = parsed
+              specialChanged = true
+            }
+          }
+
+          if (rawAdj !== '') {
+            const parsed = Number(rawAdj.replace(',', '.'))
+            if (Number.isNaN(parsed) || parsed < -5 || parsed > 5) {
+              errors.push({
+                row: excelRowNum,
+                column: 'Ajuste 6696',
+                value: rawAdj,
+                reason: 'Ajuste debe estar entre -5 y +5.'
+              })
+            } else if (parsed !== adjNum) {
+              adjNum = parsed
+              specialChanged = true
+            }
+          }
+
+          if (specialChanged) {
+            summariesToSave.push({
+              student_id: student.student_id,
+              bonus_points: bonusNum,
+              adjustment_points: adjNum
+            })
+          }
+        }
+
+        if (rowChangedCount > 0) {
+          previewRows.push({
+            student_id: student.student_id,
+            full_name: toSpanishTitleCase(student.full_name),
+            dni: student.dni || '—',
+            changed_cells: rowChangedCount
+          })
+        }
+      }
+
+      if (dryRun) {
+        return res.json({
+          dry_run: true,
+          ok: errors.length === 0,
+          matched_students: matchedStudents,
+          changed_cells: changedCells,
+          duplicates_count: duplicatesCount,
+          errors,
+          warnings,
+          preview_rows: previewRows.slice(0, 20),
+          mapped_columns: evalColMappings.map(m => m.col.display_label)
+        })
+      }
+
+      if (errors.length > 0) {
+        return res.status(400).json({
+          dry_run: false,
+          ok: false,
+          error: `Se detectaron ${errors.length} error(es) de validación. Corrija el archivo antes de importar.`,
+          errors,
+          duplicates_count: duplicatesCount
+        })
+      }
+
+      const updated = await service.create(
+        {
+          class_subject_id: classSubjectId,
+          moment,
+          entries: changesToSave,
+          summaries: summariesToSave
+        },
+        { user }
+      )
+
+      return res.json({
+        dry_run: false,
+        ok: true,
+        matched_students: matchedStudents,
+        saved_cells: changesToSave.length,
+        saved_summaries: summariesToSave.length,
+        duplicates_count: 0,
+        errors: [],
+        gradebook: updated
+      })
+    } catch (err) {
+      const code = err?.code && Number(err.code) >= 400 && Number(err.code) < 600 ? Number(err.code) : 500
+      return res.status(code).json({ error: err?.message || 'Error al procesar el archivo Excel/CSV.' })
     }
   })
 }

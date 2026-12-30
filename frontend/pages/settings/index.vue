@@ -447,6 +447,42 @@
                   />
                 </button>
               </div>
+
+              <!-- Name Formatting Flag (Title Case vs UPPERCASE) -->
+              <div class="pt-4 border-t border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <p class="text-sm font-semibold text-[var(--text-heading)]">Formato de nombres de estudiantes</p>
+                  <p class="text-xs text-[var(--text-muted)]">
+                    Define cómo se muestran y exportan los nombres en nóminas, calificaciones y plantillas Excel.
+                  </p>
+                  <p class="text-[11px] font-mono text-[var(--text-muted)]">
+                    Vista previa:
+                    <strong class="text-[var(--text-heading)]">
+                      {{ form.name_format_mode === 'uppercase' ? 'MARÍA ALEJANDRA PÉREZ DE GÓMEZ' : 'María Alejandra Pérez de Gómez' }}
+                    </strong>
+                  </p>
+                </div>
+                <div class="inline-flex items-center p-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-alt)] flex-shrink-0 self-start sm:self-center">
+                  <button
+                    type="button"
+                    data-testid="name-format-title-btn"
+                    @click="form.name_format_mode = 'title_case'"
+                    :class="form.name_format_mode !== 'uppercase' ? 'bg-[var(--primary)] text-white font-semibold' : 'text-[var(--text-muted)]'"
+                    class="px-3 py-1.5 rounded-md text-xs transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Tipo Título
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="name-format-upper-btn"
+                    @click="form.name_format_mode = 'uppercase'"
+                    :class="form.name_format_mode === 'uppercase' ? 'bg-[var(--primary)] text-white font-semibold' : 'text-[var(--text-muted)]'"
+                    class="px-3 py-1.5 rounded-md text-xs transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    MAYÚSCULAS
+                  </button>
+                </div>
+              </div>
             </div>
           </ui-card>
 
@@ -629,7 +665,8 @@ const form = ref({
   hero_title: '',
   hero_description: '',
   footer_text: '',
-  video_exams_enabled: false
+  video_exams_enabled: false,
+  name_format_mode: 'title_case'
 })
 
 const brandPresets = [
@@ -701,6 +738,7 @@ const syncFormWithInstitution = () => {
       hero_description: inst.hero_description || st.hero_description || '',
       footer_text: inst.footer_text || st.footer_text || '',
       video_exams_enabled: Boolean(inst.video_exams_enabled === true || st.video_exams_enabled === true),
+      name_format_mode: st.name_format_mode === 'uppercase' ? 'uppercase' : 'title_case',
       signatures: Array.isArray(inst.signatures) && inst.signatures.length > 0 ? inst.signatures : (st.signatures || [
         { role: 'Directora', name: 'Sor María Dolores Amaya', title: 'Directora General', id_card: 'V-6.241.890', signature_url: null },
         { role: 'Control de Estudios', name: 'Prof. Elena Vargas', title: 'Control de Estudios', id_card: 'V-11.458.789', signature_url: null },
@@ -849,7 +887,8 @@ const saveSettings = async () => {
       hero_title: form.value.hero_title,
       hero_description: form.value.hero_description,
       footer_text: form.value.footer_text,
-      video_exams_enabled: Boolean(form.value.video_exams_enabled)
+      video_exams_enabled: Boolean(form.value.video_exams_enabled),
+      name_format_mode: form.value.name_format_mode === 'uppercase' ? 'uppercase' : 'title_case',
     })
     toast.success('La configuración institucional y el banner han sido actualizados con éxito.', 'Configuración Guardada')
   } catch (err) {

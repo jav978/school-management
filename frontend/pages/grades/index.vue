@@ -59,6 +59,30 @@
 
         <button
           type="button"
+          data-testid="download-grades-excel-btn"
+          :disabled="!gradebook || downloadingTemplate"
+          @click="downloadGradesExcelTemplate"
+          class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+          title="Descargar plantilla oficial Excel (.xlsx) prellenada con la nómina"
+        >
+          <ui-icon :name="downloadingTemplate ? 'loader' : 'fileText'" size="xs" :class="downloadingTemplate ? 'animate-spin' : ''" />
+          <span>{{ downloadingTemplate ? 'Preparando...' : 'Plantilla Excel' }}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="open-grades-import-btn"
+          :disabled="!gradebook || plannedColumns.length === 0"
+          @click="openExcelImportModal"
+          class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+          title="Importar calificaciones masivamente desde Excel o CSV con validación anti-duplicidad"
+        >
+          <ui-icon name="upload" size="xs" />
+          <span>Importar Excel</span>
+        </button>
+
+        <button
+          type="button"
           data-testid="save-linear-gradebook-btn"
           :disabled="saving || !hasDirtyChanges"
           @click="saveAllChanges"
@@ -360,7 +384,7 @@
                       {{ row.row_num }}
                     </span>
                     <div class="min-w-0">
-                      <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{{ row.full_name }}</p>
+                      <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{{ formatPersonName(row.full_name) }}</p>
                       <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                         {{ row.dni || 'Sin C.I.' }} · Acum: {{ formatAccum(row) }}
                       </p>
@@ -482,7 +506,7 @@
               >
                 <div class="min-w-0 flex-1">
                   <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                    <span class="font-mono text-slate-400 mr-1">{{ row.row_num }}.</span>{{ row.full_name }}
+                    <span class="font-mono text-slate-400 mr-1">{{ row.row_num }}.</span>{{ formatPersonName(row.full_name) }}
                   </p>
                   <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     Def: {{ row.final_cohort_value || '—' }}
@@ -656,7 +680,7 @@
                     {{ row.dni || '—' }}
                   </td>
                   <td class="py-1.5 px-3 font-medium text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 sm:sticky sm:left-[162px] z-10 bg-white dark:bg-slate-900 whitespace-nowrap">
-                    {{ row.full_name }}
+                    {{ formatPersonName(row.full_name) }}
                   </td>
 
                   <!-- Dynamic Planned Evaluation Editable Cells (Always 0–20 with live weighted pts preview) -->
@@ -1314,6 +1338,128 @@
       </div>
     </Teleport>
 
+    <!-- Excel / CSV Bulk Import & Validation Modal -->
+    <Teleport to="body">
+      <div
+        v-if="importModal.open"
+        class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+        @click.self="closeExcelImportModal"
+      >
+        <div class="modal-panel rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-5 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold font-display text-[var(--text-heading)]">
+                Importar Calificaciones (Excel / CSV)
+              </h2>
+              <p class="text-[11px] text-[var(--text-muted)]">
+                Validación estricta por celda, comprobación anti-duplicidad por ID/DNI y vista previa segura antes de guardar.
+              </p>
+            </div>
+            <button type="button" @click="closeExcelImportModal" class="p-1 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer">
+              <ui-icon name="x" size="sm" />
+            </button>
+          </div>
+
+          <div class="p-5 overflow-y-auto space-y-4 text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-alt)]/60 border border-[var(--border-color)]">
+              <div class="space-y-0.5">
+                <p class="font-semibold text-[var(--text-heading)]">1. Selecciona tu archivo (.xlsx, .xls o .csv)</p>
+                <p class="text-[11px] text-[var(--text-muted)]">Recomendado: usa primero el botón «Plantilla Excel» para evitar errores de encabezado.</p>
+              </div>
+              <label class="btn-secondary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 flex-shrink-0">
+                <ui-icon name="upload" size="xs" />
+                <span>{{ importModal.filename ? 'Cambiar archivo' : 'Elegir archivo' }}</span>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  class="sr-only"
+                  @change="onImportFileSelected"
+                />
+              </label>
+            </div>
+
+            <div v-if="importModal.filename" class="flex items-center justify-between px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)]">
+              <span class="font-mono text-[11px] text-[var(--text-heading)] truncate">{{ importModal.filename }}</span>
+              <span v-if="importModal.loading" class="text-[11px] text-[var(--text-muted)]">Validando...</span>
+            </div>
+
+            <div v-if="importModal.report" class="space-y-3">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-alt)]/50">
+                  <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Estudiantes</p>
+                  <p class="text-lg font-bold tabular-nums text-[var(--text-heading)]">{{ importModal.report.matched_students || 0 }}</p>
+                </div>
+                <div class="p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-alt)]/50">
+                  <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Cambios</p>
+                  <p class="text-lg font-bold tabular-nums text-[var(--primary)]">{{ importModal.report.changed_cells || 0 }}</p>
+                </div>
+                <div class="p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-alt)]/50">
+                  <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Duplicados</p>
+                  <p class="text-lg font-bold tabular-nums" :class="importModal.report.duplicates_count > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'">
+                    {{ importModal.report.duplicates_count || 0 }}
+                  </p>
+                </div>
+                <div class="p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-alt)]/50">
+                  <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Errores</p>
+                  <p class="text-lg font-bold tabular-nums" :class="importModal.report.errors?.length > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'">
+                    {{ importModal.report.errors?.length || 0 }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Errors List -->
+              <div v-if="importModal.report.errors?.length > 0" class="rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/60 dark:bg-rose-950/25 overflow-hidden">
+                <div class="px-3.5 py-2 border-b border-rose-200 dark:border-rose-800/70 font-semibold text-rose-700 dark:text-rose-300">
+                  Corrige estos errores en el archivo antes de importar:
+                </div>
+                <ul class="divide-y divide-rose-200/70 dark:divide-rose-800/50 max-h-44 overflow-y-auto">
+                  <li v-for="(err, idx) in importModal.report.errors" :key="idx" class="px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px]">
+                    <span class="font-semibold text-rose-800 dark:text-rose-200">
+                      Fila {{ err.row }} · {{ err.column }} <span class="font-mono font-normal">({{ err.value }})</span>
+                    </span>
+                    <span class="text-rose-700 dark:text-rose-300">{{ err.reason }}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Preview Changed Students -->
+              <div v-else-if="importModal.report.preview_rows?.length > 0" class="rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/20 overflow-hidden">
+                <div class="px-3.5 py-2 border-b border-emerald-200 dark:border-emerald-800/70 font-semibold text-emerald-700 dark:text-emerald-300">
+                  Validación exitosa — Sin duplicados ni errores. Listo para importar:
+                </div>
+                <ul class="divide-y divide-emerald-200/60 dark:divide-emerald-800/40 max-h-40 overflow-y-auto">
+                  <li v-for="pr in importModal.report.preview_rows" :key="pr.student_id" class="px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-medium text-[var(--text-heading)] truncate">{{ pr.full_name }} <span class="font-mono text-[var(--text-muted)]">({{ pr.dni }})</span></span>
+                    <span class="font-semibold text-emerald-700 dark:text-emerald-300 flex-shrink-0">{{ pr.changed_cells }} cambio{{ pr.changed_cells !== 1 ? 's' : '' }}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div v-else class="p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-alt)]/50 text-[var(--text-muted)] text-center">
+                El archivo es válido pero no contiene cambios nuevos respecto a las calificaciones guardadas.
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 py-3.5 border-t border-[var(--border-color)] flex items-center justify-end gap-2">
+            <button type="button" @click="closeExcelImportModal" class="btn-secondary px-4 py-2 text-xs rounded-lg cursor-pointer">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              data-testid="confirm-grades-import-btn"
+              :disabled="!canConfirmImport || importModal.loading"
+              @click="confirmExcelImport"
+              class="btn-primary px-5 py-2 text-xs rounded-lg disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ui-icon :name="importModal.loading ? 'loader' : 'check'" size="xs" :class="importModal.loading ? 'animate-spin' : ''" />
+              <span>{{ importModal.loading ? 'Importando...' : 'Confirmar e Importar' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <!-- PDF Studio Modal (Native Vector PDF Preview & Print) -->
     <ui-pdf-studio-modal
       :open="sabanaStudioOpen"
@@ -1329,13 +1475,144 @@ import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useVectorPdf } from '~/composables/useVectorPdf'
+import { useTextFormat } from '~/composables/useTextFormat'
+import { useSearchFilter } from '~/composables/useSearchFilter'
 
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
 const { downloadingKey, downloadVectorPdf } = useVectorPdf()
+const { formatPersonName } = useTextFormat()
+const { matchesSearchTokens } = useSearchFilter()
+const config = useRuntimeConfig()
 const sabanaStudioOpen = ref(false)
 const sabanaStudioConfig = ref<any>(null)
+const downloadingTemplate = ref(false)
+
+const importModal = reactive({
+  open: false,
+  loading: false,
+  filename: '',
+  contentBase64: '',
+  report: null as any
+})
+
+const canConfirmImport = computed(() =>
+  Boolean(
+    importModal.contentBase64 &&
+    importModal.report &&
+    importModal.report.ok &&
+    Number(importModal.report.changed_cells || 0) > 0
+  )
+)
+
+const downloadGradesExcelTemplate = async () => {
+  if (!selectedClassSubjectId.value) return
+  downloadingTemplate.value = true
+  try {
+    const baseUrl = String(config.public.apiBase || '').replace(/\/$/, '')
+    const token = authStore.token || (typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : '')
+    const resp = await fetch(
+      `${baseUrl}/linear-gradebook/template?class_subject_id=${encodeURIComponent(String(selectedClassSubjectId.value))}&moment=${encodeURIComponent(String(activeMoment.value))}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    )
+    if (!resp.ok) {
+      const errJson = await resp.json().catch(() => ({}))
+      throw new Error(errJson?.error || 'No se pudo descargar la plantilla Excel.')
+    }
+    const blob = await resp.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `Plantilla_Notas_M${activeMoment.value}.xlsx`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    toast.success('Plantilla lista', 'Se descargó la plantilla oficial en Excel (.xlsx).')
+  } catch (err: any) {
+    toast.error('Error', err?.message || 'No se pudo generar la plantilla Excel.')
+  } finally {
+    downloadingTemplate.value = false
+  }
+}
+
+const openExcelImportModal = () => {
+  importModal.open = true
+  importModal.loading = false
+  importModal.filename = ''
+  importModal.contentBase64 = ''
+  importModal.report = null
+}
+
+const closeExcelImportModal = () => {
+  importModal.open = false
+}
+
+const onImportFileSelected = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input?.files?.[0]
+  if (!file) return
+  importModal.filename = file.name
+  importModal.report = null
+  importModal.loading = true
+  try {
+    const b64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ''))
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo.'))
+      reader.readAsDataURL(file)
+    })
+    importModal.contentBase64 = b64
+    const res: any = await api.post('linear-gradebook/import', {
+      class_subject_id: Number(selectedClassSubjectId.value),
+      moment: activeMoment.value,
+      filename: file.name,
+      content_base64: b64,
+      dry_run: true
+    })
+    importModal.report = res
+  } catch (err: any) {
+    importModal.report = {
+      ok: false,
+      matched_students: 0,
+      changed_cells: 0,
+      duplicates_count: 0,
+      errors: [{ row: '—', column: 'Archivo', value: file.name, reason: err?.data?.error || err?.message || 'Error al validar el archivo.' }]
+    }
+  } finally {
+    importModal.loading = false
+    if (input) input.value = ''
+  }
+}
+
+const confirmExcelImport = async () => {
+  if (!canConfirmImport.value) return
+  importModal.loading = true
+  try {
+    const res: any = await api.post('linear-gradebook/import', {
+      class_subject_id: Number(selectedClassSubjectId.value),
+      moment: activeMoment.value,
+      filename: importModal.filename,
+      content_base64: importModal.contentBase64,
+      dry_run: false
+    })
+    if (res?.gradebook) {
+      gradebook.value = res.gradebook
+      dirtyCells.value = {}
+      dirtySummaries.value = {}
+      dirtyToggles.value = {}
+    } else {
+      await loadGradebook()
+    }
+    toast.success('Importación completada', `Se guardaron ${res?.saved_cells || 0} calificaciones en la base de datos.`)
+    closeExcelImportModal()
+  } catch (err: any) {
+    toast.error('Error al importar', err?.data?.error || err?.message || 'No se pudieron guardar los datos.')
+  } finally {
+    importModal.loading = false
+  }
+}
 
 const WEIGHT_PRESETS = [
   { pct: 10, pts: 2 },
@@ -1383,10 +1660,8 @@ const normalizeSearchText = (val: unknown) =>
 
 const mobileFilteredRows = computed(() => {
   const rows = gradebook.value?.rows || []
-  const q = normalizeSearchText(mobileSearchQuery.value).trim()
-  if (!q) return rows
   return rows.filter((row: any) =>
-    normalizeSearchText(`${row.full_name || ''} ${row.dni || ''}`).includes(q)
+    matchesSearchTokens([row.full_name, row.dni, row.student_id], mobileSearchQuery.value)
   )
 })
 

@@ -286,10 +286,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useAuthStore } from '~/stores/auth'
 import { useToast } from '~/composables/useToast'
+import { useSearchFilter } from '~/composables/useSearchFilter'
 
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()
+const { matchesSearchTokens } = useSearchFilter()
 
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || '')
 const canManage = computed(() => ['admin', 'control_estudio', 'coordinator', 'teacher'].includes(currentRole.value))
@@ -349,12 +351,11 @@ const categoryLabel = (type: string) => {
 const eventIsoDate = (ev: any) => String(ev?.start_datetime || '').slice(0, 10)
 
 const filteredEvents = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
   return events.value.filter(ev => {
     const catOk = selectedCategory.value === 'all'
       || ev.event_type === selectedCategory.value
       || (selectedCategory.value === 'meeting' && ['meeting', 'workshop', 'sports'].includes(ev.event_type))
-    const qOk = !q || `${ev.title || ''} ${ev.description || ''}`.toLowerCase().includes(q)
+    const qOk = matchesSearchTokens([ev.title, ev.description, eventIsoDate(ev), categoryLabel(ev.event_type)], searchQuery.value)
     return catOk && qOk
   })
 })

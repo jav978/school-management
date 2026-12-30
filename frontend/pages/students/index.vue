@@ -257,7 +257,7 @@
               </div>
               <div class="min-w-0 flex-1">
                 <h3 class="font-semibold text-sm text-slate-900 dark:text-white leading-snug truncate font-display">
-                  {{ student.full_name }}
+                  {{ formatPersonName(student.full_name) }}
                 </h3>
                 <div class="flex items-center gap-2 mt-0.5 flex-wrap">
                   <span class="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
@@ -397,7 +397,7 @@
                 <span v-else>{{ student.initials }}</span>
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">{{ student.full_name }}</p>
+                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">{{ formatPersonName(student.full_name) }}</p>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
                   {{ student.student_id }} · C.I.: {{ student.national_id || 'S/R' }}
                 </p>
@@ -477,7 +477,7 @@
                     {{ student.initials }}
                   </div>
                   <div class="min-w-0">
-                    <p class="font-medium text-slate-900 dark:text-white leading-tight truncate">{{ student.full_name }}</p>
+                    <p class="font-medium text-slate-900 dark:text-white leading-tight truncate">{{ formatPersonName(student.full_name) }}</p>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       C.I./C.E.: {{ student.national_id || 'Sin registrar' }}
                     </p>
@@ -1190,6 +1190,11 @@ import { useToast } from '~/composables/useToast'
 import { useAuthStore } from '~/stores/auth'
 import { useInstitution } from '~/composables/useInstitution'
 import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
+import { useTextFormat } from '~/composables/useTextFormat'
+import { useSearchFilter } from '~/composables/useSearchFilter'
+
+const { formatPersonName } = useTextFormat()
+const { matchesSearchTokens } = useSearchFilter()
 
 const toast = useToast()
 const authStore = useAuthStore()
@@ -1504,16 +1509,11 @@ const normalizeLocalSearch = (str) =>
     .trim()
 
 const filteredStudents = computed(() => {
-  const tokens = normalizeLocalSearch(search.value).split(' ').filter(Boolean)
   return students.value.filter(s => {
-    let matchesSearch = true
-    if (tokens.length > 0) {
-      const hay = normalizeLocalSearch(
-        `${s.full_name || ''} ${s.first_name || ''} ${s.middle_name || ''} ${s.last_name || ''} ${s.student_id || ''} ${s.national_id || ''} ${s.grade || ''} ${s.class_name || ''}`
-      )
-      matchesSearch = tokens.every(tok => hay.includes(tok))
-    }
-
+    const matchesSearch = matchesSearchTokens(
+      [s.full_name, s.first_name, s.middle_name, s.last_name, s.student_id, s.national_id, s.grade, s.class_name],
+      search.value
+    )
     const matchesGrade = !filterGrade.value || s.grade === filterGrade.value
     const matchesStatus = !filterStatus.value ||
       (filterStatus.value === 'active' ? s.status === 'active' : s.status !== 'active')
