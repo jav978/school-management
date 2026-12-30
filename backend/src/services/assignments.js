@@ -1,5 +1,5 @@
 const { KnexService } = require('@feathersjs/knex')
-const { NotFound } = require('@feathersjs/errors')
+const { Forbidden, NotFound, BadRequest } = require('@feathersjs/errors')
 const { z } = require('zod')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { validateZod } = require('../hooks/validation')
@@ -16,6 +16,7 @@ const assignmentSchema = z.object({
   term_id: z.coerce.number().int().positive().optional().nullable(),
   title: z.string().trim().min(3, 'El título de la tarea es obligatorio').max(200),
   description: z.string().trim().max(4000).optional().nullable(),
+  instructions: z.string().trim().max(4000).optional().nullable(),
   assignment_type: z.enum(['homework', 'project', 'lab', 'research', 'presentation']).default('homework'),
   assigned_date: z.string().trim().optional(),
   due_date: z.string().trim().min(4, 'La fecha de entrega es obligatoria'),
@@ -39,10 +40,163 @@ const submissionSchema = z.object({
   status: z.enum(['pending', 'submitted', 'late', 'graded', 'resubmit']).optional()
 })
 
+const receiptSchema = z.object({
+  assignment_id: z.coerce.number().int().positive(),
+  student_id: z.coerce.number().int().positive().optional().nullable(),
+  action: z.enum(['viewed', 'accepted']).default('viewed')
+})
+
+async function resolveAllowedStudentIdsForUser(db, user) {
+  if (!user) return []
+  if (user.role === 'student') {
+    const rows = await db('school.students')
+      .where({ user_id: user.id, is_deleted: false })
+      .select('id', 'current_class_id', 'first_name', 'last_name')
+    return rows
+  }
+  if (user.role === 'parent') {
+    const rows = await db('school.parents as p')
+      .join('school.student_parents as sp', 'sp.parent_id', 'p.id')
+      .join('school.students as st', 'st.id', 'sp.student_id')
+      .where('p.user_id', user.id)
+      .where('st.is_deleted', false)
+      .select('st.id', 'st.current_class_id', 'st.first_name', 'st.last_name')
+    return rows
+  }
+  return []
+}
+
+async function notifyStudentsAndParentsForAssignment(db, assignment) {
+  try {
+    if (!assignment || !assignment.is_published || !assignment.class_subject_id) return
+    const cs = await db('school.class_subjects as cs')
+      .join('school.classes as c', 'c.id', 'cs.class_id')
+      .join('school.subjects as s', 's.id', 'cs.subject_id')
+      .where('cs.id', assignment.class_subject_id)
+      .select('cs.class_id', 'c.name as class_name', 's.name as subject_name')
+      .first()
+    if (!cs) return
+
+    const students = await db('school.students')
+      .where({ current_class_id: cs.class_id, is_deleted: false })
+      .select('id', 'user_id', 'first_name', 'last_name')
+
+    if (students.length === 0) return
+
+    // 1. Initialize WhatsApp-style 'sent' receipt rows
+    const receiptRows = students.map(st => ({
+      assignment_id: assignment.id,
+      student_id: st.id,
+      status: 'sent'
+    }))
+    await db('school.assignment_receipts')
+      .insert(receiptRows)
+      .onConflict(['assignment_id', 'student_id'])
+      .ignore()
+
+    const dueLabel = assignment.due_date
+      ? new Date(assignment.due_date).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      : ''
+
+    // 2. Notify students with user accounts
+    const notifRows = []
+    for (const st of students) {
+      if (st.user_id) {
+        notifRows.push({
+          user_id: st.user_id,
+          title: `Nueva asignación de ${cs.subject_name}`,
+          body: `Tienes una nueva tarea: "${assignment.title}".${dueLabel ? ` Fecha tope: ${dueLabel}.` : ''} Entra a Tareas para verla y aceptarla.`,
+          type: 'assignment',
+          priority: 'high',
+          action_url: '/assignments',
+          icon: 'assignments',
+          data: JSON.stringify({ assignment_id: assignment.id, student_id: st.id, class_name: cs.class_name })
+        })
+      }
+    }
+
+    // 3. Notify linked parents with user accounts
+    const studentIds = students.map(s => s.id)
+    const parents = await db('school.student_parents as sp')
+      .join('school.parents as p', 'p.id', 'sp.parent_id')
+      .whereIn('sp.student_id', studentIds)
+      .whereNotNull('p.user_id')
+      .select('sp.student_id', 'p.user_id')
+
+    const studentMap = Object.fromEntries(students.map(s => [s.id, s]))
+    const seenParentNotif = new Set()
+    for (const pr of parents) {
+      const key = `${pr.user_id}-${pr.student_id}`
+      if (seenParentNotif.has(key)) continue
+      seenParentNotif.add(key)
+      const st = studentMap[pr.student_id]
+      const firstName = st?.first_name ? st.first_name.charAt(0).toUpperCase() + st.first_name.slice(1).toLowerCase() : 'tu representado'
+      notifRows.push({
+        user_id: pr.user_id,
+        title: `Nueva tarea asignada — ${firstName} (${cs.class_name})`,
+        body: `${cs.subject_name} asignó "${assignment.title}".${dueLabel ? ` Fecha tope de entrega: ${dueLabel}.` : ''}`,
+        type: 'assignment',
+        priority: 'normal',
+        action_url: '/assignments',
+        icon: 'assignments',
+        data: JSON.stringify({ assignment_id: assignment.id, student_id: pr.student_id, class_name: cs.class_name })
+      })
+    }
+
+    if (notifRows.length > 0) {
+      await db('school.notifications').insert(notifRows)
+    }
+  } catch (err) {
+    console.warn('Warning creating assignment receipts/notifications:', err.message)
+  }
+}
+
+async function notifyStaffOnAssignmentAccepted(db, assignmentId, studentRow) {
+  try {
+    const info = await db('school.assignments as a')
+      .join('school.class_subjects as cs', 'cs.id', 'a.class_subject_id')
+      .join('school.classes as c', 'c.id', 'cs.class_id')
+      .join('school.subjects as s', 's.id', 'cs.subject_id')
+      .leftJoin('school.teachers as t', 't.id', 'cs.teacher_id')
+      .where('a.id', assignmentId)
+      .select('a.id', 'a.title', 'c.name as class_name', 's.name as subject_name', 't.user_id as teacher_user_id')
+      .first()
+    if (!info) return
+
+    const recipientIds = new Set()
+    if (info.teacher_user_id) recipientIds.add(info.teacher_user_id)
+
+    const coordUsers = await db('school.users')
+      .whereIn('role', ['coordinator', 'control_estudio'])
+      .where({ is_active: true })
+      .select('id')
+    for (const u of coordUsers) recipientIds.add(u.id)
+
+    if (recipientIds.size === 0) return
+
+    const studentName = `${studentRow.first_name || ''} ${studentRow.last_name || ''}`.trim()
+    const notifRows = [...recipientIds].map(uid => ({
+      user_id: uid,
+      title: `Asignación aceptada — ${info.class_name}`,
+      body: `${studentName} confirmó y aceptó la tarea "${info.title}" (${info.subject_name}).`,
+      type: 'assignment_accepted',
+      priority: 'normal',
+      action_url: '/assignments',
+      icon: 'check',
+      data: JSON.stringify({ assignment_id: info.id, student_id: studentRow.id, class_name: info.class_name })
+    }))
+
+    await db('school.notifications').insert(notifRows)
+  } catch (err) {
+    console.warn('Warning notifying staff on assignment acceptance:', err.message)
+  }
+}
+
 class AssignmentsService extends KnexService {
   async find(params) {
     const db = this.getModel(params)
     const query = { ...params?.query }
+    const user = params?.user
     const limit = Math.min(Math.max(parseInt(query.$limit || '30', 10) || 30, 1), 100)
     const skip = Math.max(parseInt(query.$skip || '0', 10) || 0, 0)
 
@@ -66,9 +220,24 @@ class AssignmentsService extends KnexService {
         't.last_name as teacher_last_name'
       )
 
-    if (params?.user?.role === 'teacher') {
-      const teacherId = await resolveTeacherId(db, params.user)
+    let scopedStudents = []
+    if (user?.role === 'teacher') {
+      const teacherId = await resolveTeacherId(db, user)
       q = q.where('cs.teacher_id', teacherId || -1)
+    } else if (user && ['student', 'parent'].includes(user.role)) {
+      q = q.where('a.is_published', true)
+      scopedStudents = await resolveAllowedStudentIdsForUser(db, user)
+      if (query.student_id) {
+        const reqStudentId = Number(query.student_id)
+        const match = scopedStudents.filter(s => Number(s.id) === reqStudentId)
+        scopedStudents = match
+      }
+      const allowedClassIds = [...new Set(scopedStudents.map(s => s.current_class_id).filter(Boolean))]
+      if (allowedClassIds.length > 0) {
+        q = q.whereIn('c.id', allowedClassIds)
+      } else {
+        return { total: 0, limit, skip, data: [] }
+      }
     } else if (query.teacher_id) {
       q = q.where('cs.teacher_id', query.teacher_id)
     }
@@ -76,17 +245,16 @@ class AssignmentsService extends KnexService {
     if (query.term_id) q = q.where('a.term_id', query.term_id)
     if (query.class_subject_id) q = q.where('a.class_subject_id', query.class_subject_id)
     if (query.assignment_type) q = q.where('a.assignment_type', query.assignment_type)
-    if (params?.user && ['student', 'parent'].includes(params.user.role)) {
-      q = q.where('a.is_published', true)
-    }
 
     const totalRow = await q.clone().clearSelect().count('a.id as cnt').first()
     const total = parseInt(totalRow?.cnt || '0', 10)
     const rows = await q.orderBy('a.due_date', 'asc').limit(limit).offset(skip)
 
-    // Attach submission counts
     const ids = rows.map(r => r.id)
     const countMap = {}
+    const receiptSummaryMap = {}
+    const myReceiptMap = {}
+
     if (ids.length > 0) {
       const counts = await db('school.assignment_submissions')
         .whereIn('assignment_id', ids)
@@ -101,23 +269,59 @@ class AssignmentsService extends KnexService {
           graded: parseInt(c.graded || '0', 10)
         }
       }
+
+      const rCounts = await db('school.assignment_receipts')
+        .whereIn('assignment_id', ids)
+        .groupBy('assignment_id')
+        .select('assignment_id')
+        .count('id as total')
+        .select(db.raw("COUNT(*) FILTER (WHERE status = 'sent') as sent_count"))
+        .select(db.raw("COUNT(*) FILTER (WHERE status = 'viewed') as viewed_count"))
+        .select(db.raw("COUNT(*) FILTER (WHERE status = 'accepted') as accepted_count"))
+      for (const rc of rCounts) {
+        receiptSummaryMap[rc.assignment_id] = {
+          total_students: parseInt(rc.total || '0', 10),
+          sent_count: parseInt(rc.sent_count || '0', 10),
+          viewed_count: parseInt(rc.viewed_count || '0', 10),
+          accepted_count: parseInt(rc.accepted_count || '0', 10)
+        }
+      }
+
+      if (scopedStudents.length > 0) {
+        const stIds = scopedStudents.map(s => s.id)
+        const myReceipts = await db('school.assignment_receipts')
+          .whereIn('assignment_id', ids)
+          .whereIn('student_id', stIds)
+          .select('assignment_id', 'student_id', 'status', 'viewed_at', 'accepted_at')
+        for (const mr of myReceipts) {
+          if (!myReceiptMap[mr.assignment_id]) myReceiptMap[mr.assignment_id] = []
+          myReceiptMap[mr.assignment_id].push(mr)
+        }
+      }
     }
 
     return {
       total,
       limit,
       skip,
-      data: rows.map(r => ({
-        ...r,
-        submissions_count: countMap[r.id]?.submitted || 0,
-        graded_count: countMap[r.id]?.graded || 0
-      }))
+      data: rows.map(r => {
+        const myList = myReceiptMap[r.id] || []
+        const primaryReceipt = myList[0] || null
+        const rc = receiptSummaryMap[r.id] || { total_students: 0, sent_count: 0, viewed_count: 0, accepted_count: 0 }
+        return {
+          ...r,
+          submissions_count: countMap[r.id]?.submitted || 0,
+          graded_count: countMap[r.id]?.graded || 0,
+          receipt_summary: rc,
+          my_receipt: primaryReceipt,
+          my_receipts: myList
+        }
+      })
     }
   }
 
   async create(data, params) {
     const db = this.getModel(params)
-    // Ensure valid class_subject_id and teacher_id fallback if omitted
     let csId = data.class_subject_id
     if (!csId) {
       const firstCs = await db('school.class_subjects').where({ is_deleted: false }).first()
@@ -138,6 +342,8 @@ class AssignmentsService extends KnexService {
         created_by: params?.user?.id || null
       })
       .returning('*')
+
+    await notifyStudentsAndParentsForAssignment(db, created)
     return created
   }
 
@@ -149,6 +355,133 @@ class AssignmentsService extends KnexService {
       .returning('*')
     if (!removed) throw new NotFound('Tarea no encontrada')
     return removed
+  }
+}
+
+class AssignmentReceiptsService extends KnexService {
+  async find(params) {
+    const db = this.getModel(params)
+    const user = params?.user
+    const assignmentId = Number(params?.query?.assignment_id || 0)
+    if (!assignmentId) {
+      return { total: 0, data: [] }
+    }
+
+    const isStaff = user && ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(user.role)
+    let q = db('school.assignment_receipts as r')
+      .join('school.students as st', 'st.id', 'r.student_id')
+      .where('r.assignment_id', assignmentId)
+      .where('st.is_deleted', false)
+      .select(
+        'r.id',
+        'r.assignment_id',
+        'r.student_id',
+        'r.status',
+        'r.viewed_at',
+        'r.accepted_at',
+        'st.first_name as student_first_name',
+        'st.last_name as student_last_name',
+        'st.student_id as student_code'
+      )
+
+    if (!isStaff) {
+      const allowed = await resolveAllowedStudentIdsForUser(db, user)
+      const allowedIds = allowed.map(s => s.id)
+      if (allowedIds.length === 0) return { total: 0, data: [] }
+      q = q.whereIn('r.student_id', allowedIds)
+    }
+
+    const data = await q.orderByRaw("CASE r.status WHEN 'accepted' THEN 1 WHEN 'viewed' THEN 2 ELSE 3 END, st.last_name ASC, st.first_name ASC")
+    return { total: data.length, data }
+  }
+
+  async create(data, params) {
+    const db = this.getModel(params)
+    const user = params?.user
+    const assignmentId = Number(data.assignment_id)
+    const action = data.action || 'viewed'
+
+    const assignment = await db('school.assignments as a')
+      .join('school.class_subjects as cs', 'cs.id', 'a.class_subject_id')
+      .where('a.id', assignmentId)
+      .where('a.is_deleted', false)
+      .select('a.id', 'cs.class_id')
+      .first()
+    if (!assignment) throw new NotFound('Asignación no encontrada')
+
+    let targetStudent = null
+    if (user && ['student', 'parent'].includes(user.role)) {
+      const allowed = await resolveAllowedStudentIdsForUser(db, user)
+      if (data.student_id) {
+        targetStudent = allowed.find(s => Number(s.id) === Number(data.student_id))
+      } else {
+        targetStudent = allowed.find(s => Number(s.current_class_id) === Number(assignment.class_id)) || allowed[0]
+      }
+      if (!targetStudent) throw new Forbidden('No tienes permiso para confirmar esta asignación')
+    } else if (data.student_id) {
+      targetStudent = await db('school.students').where({ id: Number(data.student_id), is_deleted: false }).first()
+    }
+
+    if (!targetStudent) throw new BadRequest('Estudiante no especificado')
+
+    const existing = await db('school.assignment_receipts')
+      .where({ assignment_id: assignmentId, student_id: targetStudent.id })
+      .first()
+
+    const now = new Date()
+    let nextStatus = existing?.status || 'sent'
+    let viewedAt = existing?.viewed_at || null
+    let acceptedAt = existing?.accepted_at || null
+    let viewedBy = existing?.viewed_by_user_id || null
+    let acceptedBy = existing?.accepted_by_user_id || null
+    let justAccepted = false
+
+    if (action === 'viewed') {
+      if (nextStatus === 'sent') nextStatus = 'viewed'
+      if (!viewedAt) {
+        viewedAt = now
+        viewedBy = user?.id || null
+      }
+    } else if (action === 'accepted') {
+      if (nextStatus !== 'accepted') justAccepted = true
+      nextStatus = 'accepted'
+      if (!viewedAt) {
+        viewedAt = now
+        viewedBy = user?.id || null
+      }
+      if (!acceptedAt) {
+        acceptedAt = now
+        acceptedBy = user?.id || null
+      }
+    }
+
+    const [saved] = await db('school.assignment_receipts')
+      .insert({
+        assignment_id: assignmentId,
+        student_id: targetStudent.id,
+        status: nextStatus,
+        viewed_at: viewedAt,
+        accepted_at: acceptedAt,
+        viewed_by_user_id: viewedBy,
+        accepted_by_user_id: acceptedBy,
+        updated_at: now
+      })
+      .onConflict(['assignment_id', 'student_id'])
+      .merge({
+        status: nextStatus,
+        viewed_at: viewedAt,
+        accepted_at: acceptedAt,
+        viewed_by_user_id: viewedBy,
+        accepted_by_user_id: acceptedBy,
+        updated_at: now
+      })
+      .returning('*')
+
+    if (justAccepted) {
+      await notifyStaffOnAssignmentAccepted(db, assignmentId, targetStudent)
+    }
+
+    return saved
   }
 }
 
@@ -238,6 +571,19 @@ module.exports = function (app) {
       create: [recordAuditLog('assignments')],
       patch: [recordAuditLog('assignments')],
       remove: [recordAuditLog('assignments')]
+    }
+  })
+
+  app.use('assignment-receipts', new AssignmentReceiptsService({
+    Model: knex,
+    name: 'school.assignment_receipts',
+    paginate: { default: 100, max: 200 }
+  }))
+
+  app.service('assignment-receipts').hooks({
+    before: {
+      all: [authenticateHook],
+      create: [validateZod(receiptSchema)]
     }
   })
 

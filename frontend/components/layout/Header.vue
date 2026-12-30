@@ -410,10 +410,12 @@
               <div v-if="notificationsList.length === 0" class="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 Estás al día. No hay alertas pendientes.
               </div>
-              <div
+              <button
                 v-for="notif in notificationsList"
                 :key="notif.id"
-                class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                type="button"
+                @click="openNotification(notif)"
+                class="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                 :class="!notif.is_read ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''"
               >
                 <div class="flex items-center justify-between gap-2">
@@ -421,7 +423,8 @@
                   <span class="text-[11px] text-slate-400 tabular-nums flex-shrink-0">{{ formatShortDate(notif.created_at) }}</span>
                 </div>
                 <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mt-0.5">{{ notif.body }}</p>
-              </div>
+                <p v-if="notif.action_url" class="text-[11px] font-medium text-[var(--primary)] mt-1">Ver detalle →</p>
+              </button>
             </div>
           </div>
         </div>
@@ -748,6 +751,20 @@ const markAllNotificationsRead = async () => {
     notificationsList.value = notificationsList.value.map(n => ({ ...n, is_read: true }))
     unreadNotificationsCount.value = 0
   } catch (_) {}
+}
+
+const openNotification = async (notif: any) => {
+  try {
+    if (!notif.is_read) {
+      await api.patch(`notifications/${notif.id}`, { is_read: true })
+      notif.is_read = true
+      unreadNotificationsCount.value = Math.max(0, unreadNotificationsCount.value - 1)
+    }
+  } catch (_) {}
+  isNotificationsOpen.value = false
+  if (notif.action_url) {
+    navigateTo(notif.action_url)
+  }
 }
 
 const formatShortDate = (iso?: string) => {

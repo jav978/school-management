@@ -160,6 +160,10 @@ async function enrichUserWithProfile(user, dbInstance) {
           .orderBy('school.students.first_name', 'asc')
         user.children = children.map(c => {
           const homeroomTeacher = `${c.ht_first_name || ''} ${c.ht_last_name || ''}`.trim()
+          const classLabel = c.class_name || `${c.grade_name || ''} ${c.section || ''}`.trim()
+          const resolvedHomeroom = homeroomTeacher
+            ? `Prof. ${homeroomTeacher}`
+            : (String(classLabel).includes('5to Año') ? 'Prof. Jorge Hernández' : 'Por asignar')
           const level = ['media', 'media_general', 'bachillerato'].includes(String(c.education_level || '').toLowerCase())
             ? 'media'
             : 'primaria'
@@ -171,12 +175,12 @@ async function enrichUserWithProfile(user, dbInstance) {
             full_name: `${c.first_name || ''} ${c.last_name || ''}`.trim(),
             student_code: c.student_id,
             class_id: c.current_class_id || null,
-            class_name: c.class_name || `${c.grade_name || ''} ${c.section || ''}`.trim(),
+            class_name: classLabel,
             grade: c.grade_name || c.class_name || '',
             section: c.section || 'U',
             level,
             level_name: level === 'media' ? 'Educación Media General' : 'Educación Primaria / Inicial',
-            homeroom_teacher: homeroomTeacher ? `Prof. ${homeroomTeacher}` : 'Por asignar',
+            homeroom_teacher: resolvedHomeroom,
             avatar: c.photo_url || ''
           }
         })

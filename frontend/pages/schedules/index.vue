@@ -223,13 +223,10 @@
         </div>
 
         <!-- Context Banner for Teacher -->
-        <div v-else class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
+        <div v-else-if="activeView === 'homeroom' && homeroomClass" class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
           <ui-icon name="shield" size="xs" class="text-slate-500" />
-          <span v-if="activeView === 'homeroom' && homeroomClass">
+          <span>
             Profesor Orientador / Guía: <strong>{{ homeroomClass.name }}</strong> · {{ summary.academic_hours }}h Académicas + {{ summary.ed_fe_hours }}h Edc. de la Fe = <strong>{{ summary.view_total_hours }}h Totales</strong>
-          </span>
-          <span v-else>
-            Vista privada del docente: <strong>{{ meta.teacher_name || authStore.user?.username }}</strong>
           </span>
         </div>
       </div>
@@ -608,6 +605,7 @@ definePageMeta({ middleware: 'auth' })
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
 
 const MEDIA_SLOTS = [
+  { start: '07:00', end: '07:15', type: 'break', label: 'Acto Cívico y Espiritual (15 min)' },
   { num: 1, start: '07:00', end: '07:45', type: 'slot' },
   { num: 2, start: '07:45', end: '08:30', type: 'slot' },
   { start: '08:30', end: '08:45', type: 'break', label: 'Desayuno (15 min)' },
@@ -626,8 +624,8 @@ const MEDIA_SLOTS = [
 const HOMEROOM_SLOTS = MEDIA_SLOTS
 
 const PRIMARIA_SLOTS = [
-  { start: '07:00', end: '07:10', type: 'break', label: 'Acto Espiritual y Cívico' },
-  { start: '07:10', end: '07:55', type: 'slot' },
+  { start: '07:00', end: '07:15', type: 'break', label: 'Acto Cívico y Espiritual (15 min)' },
+  { start: '07:15', end: '07:55', type: 'slot' },
   { start: '07:55', end: '08:40', type: 'slot' },
   { start: '08:40', end: '08:55', type: 'break', label: 'Desayuno' },
   { start: '08:55', end: '09:40', type: 'slot' },
