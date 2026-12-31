@@ -92,6 +92,9 @@
       </button>
     </section>
 
+    <!-- Editable Official Bank Accounts & Payment Details -->
+    <finance-bank-accounts-panel />
+
     <!-- Parent Account & Solvency Status Strip -->
     <section
       v-if="isParent"

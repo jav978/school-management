@@ -282,4 +282,64 @@ module.exports = function (app) {
       remove: [authenticateHook, restrictToRoles('admin')]
     }
   })
+
+  // Editable institutional bank accounts & payment instructions (shared between Admin/Staff & Parents)
+  app.use('payment-instructions', {
+    async find() {
+      const db = app.get('knexClient')
+      const inst = await db('school.institutions').where({ is_deleted: false }).orderBy('id', 'asc').first()
+      const settings = typeof inst?.settings === 'string'
+        ? (() => { try { return JSON.parse(inst.settings) } catch { return {} } })()
+        : (inst?.settings || {})
+      return settings.payment_instructions || { accounts: [] }
+    },
+    async create(data, params) {
+      const db = app.get('knexClient')
+      if (data?.action === 'notify_parents') {
+        const inst = await db('school.institutions').where({ is_deleted: false }).orderBy('id', 'asc').first()
+        const settings = typeof inst?.settings === 'string'
+          ? (() => { try { return JSON.parse(inst.settings) } catch { return {} } })()
+          : (inst?.settings || {})
+        const info = settings.payment_instructions || { accounts: [] }
+        const parents = await db('school.users')
+          .where({ role: 'parent', is_active: true })
+          .select('id')
+        if (parents.length === 0) return { notified: 0 }
+        const accSummary = (info.accounts || [])
+          .map(a => `${a.bank_name} (${a.bank_code}) · Pago Móvil ${a.pago_movil_phone}`)
+          .join(' | ')
+        await db('school.notifications').insert(
+          parents.map(p => ({
+            user_id: p.id,
+            title: 'Datos bancarios y aranceles actualizados',
+            body: `${accSummary}. ${info.due_note || ''} RIF: ${info.rif || ''}. Reporta tu comprobante en Finanzas.`,
+            type: 'payment_info',
+            priority: 'high',
+            action_url: '/finance',
+            icon: 'finance',
+            data: JSON.stringify({ updated_by: params?.user?.id || null })
+          }))
+        )
+        return { notified: parents.length }
+      }
+
+      const inst = await db('school.institutions').where({ is_deleted: false }).orderBy('id', 'asc').first()
+      if (!inst) throw new NotFound('Institución no encontrada')
+      const currentSettings = typeof inst.settings === 'string'
+        ? (() => { try { return JSON.parse(inst.settings) } catch { return {} } })()
+        : (inst.settings || {})
+      const merged = { ...currentSettings, payment_instructions: data }
+      await db('school.institutions')
+        .where({ id: inst.id })
+        .update({ settings: JSON.stringify(merged), updated_at: db.fn.now() })
+      return data
+    }
+  })
+
+  app.service('payment-instructions').hooks({
+    before: {
+      find: [authenticateHook],
+      create: [authenticateHook, restrictToRoles('admin', 'staff')]
+    }
+  })
 }
