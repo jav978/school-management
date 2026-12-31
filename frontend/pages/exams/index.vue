@@ -587,26 +587,27 @@
                   <input v-model="examForm.exam_date" type="date" required class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Duración (min)</label>
-                  <input v-model.number="examForm.duration_minutes" type="number" min="15" max="300" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Duración (min) *</label>
+                  <input v-model.number="examForm.duration_minutes" type="number" min="15" max="300" required class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
                 </div>
               </div>
 
               <div v-if="!examFormIsQualitative" class="grid grid-cols-3 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Puntaje Total</label>
-                  <input v-model.number="examForm.total_marks" type="number" min="1" max="20" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Puntaje Total *</label>
+                  <input v-model.number="examForm.total_marks" type="number" min="1" max="20" required class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ponderación (%)</label>
-                  <input v-model.number="examForm.weight_percent" type="number" min="1" max="100" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ponderación (%) *</label>
+                  <input v-model.number="examForm.weight_percent" type="number" min="1" max="100" required class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipo</label>
-                  <select v-model="examForm.exam_type" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 cursor-pointer">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipo *</label>
+                  <select v-model="examForm.exam_type" required class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 cursor-pointer">
                     <option value="written">Escrito</option>
                     <option value="practical">Práctico</option>
                     <option value="oral">Oral</option>
+                    <option value="online">En Línea / Interactivo</option>
                   </select>
                 </div>
               </div>
@@ -616,8 +617,8 @@
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Instrucciones</label>
-                <textarea v-model="examForm.instructions" rows="2" placeholder="Instrucciones para los estudiantes..." class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 resize-none"></textarea>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Instrucciones *</label>
+                <textarea v-model="examForm.instructions" rows="2" required placeholder="Instrucciones para los estudiantes..." class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 resize-none"></textarea>
               </div>
 
               <!-- Modalidad Dual: Escrito Oficial vs Interactivo Gamificado -->
@@ -1160,22 +1161,28 @@ const confirmDeleteExam = async () => {
 
 const saveExam = async () => {
   const title = String(examForm.value.title || '').trim()
-  if (!title) {
-    toast.warning('Campo requerido: ingresa el título de la evaluación.')
-    return
+  const instructions = String(examForm.value.instructions || '').trim()
+  const missing = []
+  if (!examForm.value.class_subject_id) missing.push('Cátedra y Sección')
+  if (!title) missing.push('Título de la Prueba')
+  if (!examForm.value.exam_date) missing.push('Fecha')
+  if (!examForm.value.duration_minutes || Number(examForm.value.duration_minutes) < 15) missing.push('Duración (mín. 15 min)')
+  if (!examFormIsQualitative.value) {
+    if (!examForm.value.total_marks || Number(examForm.value.total_marks) < 1) missing.push('Puntaje Total')
+    if (!examForm.value.weight_percent || Number(examForm.value.weight_percent) < 1) missing.push('Ponderación (%)')
+    if (!examForm.value.exam_type) missing.push('Tipo de Examen')
   }
-  if (!examForm.value.class_subject_id) {
-    toast.warning('Campo requerido: selecciona la cátedra y sección.')
-    return
-  }
-  if (!examForm.value.exam_date) {
-    toast.warning('Campo requerido: selecciona la fecha de la evaluación.')
+  if (!instructions) missing.push('Instrucciones')
+
+  if (missing.length > 0) {
+    toast.warning(`Campos requeridos: ${missing.join(', ')}.`)
     return
   }
 
   const payload = {
     ...examForm.value,
-    title
+    title,
+    instructions
   }
   try {
     if (isEditingExam.value && editingExamId.value) {
