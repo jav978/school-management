@@ -117,10 +117,10 @@ module.exports = function (app) {
   app.service('student-distinctions').hooks({
     before: {
       all: [authenticateHook],
-      find: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher', 'parent', 'student')],
-      create: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')],
-      remove: [restrictToRoles('admin', 'coordinator', 'control_estudio', 'teacher')]
+      find: [restrictToRoles('admin', 'coordinator', 'control_estudio')],
+      create: [restrictToRoles('admin', 'coordinator', 'control_estudio')],
+      patch: [restrictToRoles('admin', 'coordinator', 'control_estudio')],
+      remove: [restrictToRoles('admin', 'coordinator', 'control_estudio')]
     }
   })
 }

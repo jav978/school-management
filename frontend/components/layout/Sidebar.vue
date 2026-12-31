@@ -182,7 +182,7 @@ const navSections: NavSection[] = [
     title: 'Evaluación y documentos',
     items: [
       { path: '/grades', key: 'grades', fallback: 'Calificaciones', icon: 'grades', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
-      { path: '/distinctions', key: 'distinctions', fallback: 'Sobresalientes', icon: 'trophy', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/distinctions', key: 'distinctions', fallback: 'Sobresalientes', icon: 'trophy', roles: ['admin', 'control_estudio', 'coordinator'] },
       { path: '/attendance', key: 'attendance', fallback: 'Asistencia', icon: 'attendance', roles: ['admin', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       {
         path: '/behavior',
