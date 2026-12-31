@@ -18,6 +18,7 @@
 
       <div class="flex items-center gap-2.5 w-full sm:w-auto">
         <button
+          v-if="canEditExams"
           data-testid="create-exam-btn"
           @click="openExamModal()"
           type="button"
@@ -120,7 +121,7 @@
                   <p v-if="exam.class_name" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ exam.class_name }}</p>
                 </div>
 
-                <div class="flex items-center gap-1 flex-shrink-0">
+                <div v-if="canEditExams" class="flex items-center gap-1 flex-shrink-0">
                   <button
                     data-testid="edit-exam-btn"
                     @click.stop="openEditExamModal(exam)"
@@ -192,6 +193,17 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <button
+                v-if="examQuestions.length > 0"
+                data-testid="launch-interactive-exam-btn"
+                @click="isPlayerOpen = true"
+                type="button"
+                class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ui-icon name="play" size="xs" />
+                <span>{{ canEditExams ? 'Probar Interactivo' : 'Iniciar Examen' }}</span>
+              </button>
+              <button
+                v-if="canEditExams"
                 @click="openQuestionModal()"
                 type="button"
                 class="px-3 py-2 bg-brand-primary hover:bg-brand-primary/90 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
@@ -200,6 +212,16 @@
                 <span>Pregunta</span>
               </button>
               <button
+                v-if="canEditExams && examQuestions.length > 1 && !reorderMode"
+                @click="enterReorderMode"
+                type="button"
+                class="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ui-icon name="listChecks" size="xs" />
+                <span>Reordenar</span>
+              </button>
+              <button
+                v-if="canEditExams"
                 @click="openEditExamModal(selectedExam)"
                 type="button"
                 class="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
@@ -218,13 +240,66 @@
             </div>
           </div>
 
+          <!-- Phase 1: 45-min Time Estimator & 80% Completeness Checklist -->
+          <div v-if="canEditExams" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-bold">
+                <span class="text-slate-500 uppercase tracking-wider">Tiempo Estimado (Bloque 45 min)</span>
+                <span
+                  :class="timeBudgetStatus === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : timeBudgetStatus === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'"
+                >
+                  {{ formattedTotalDuration }} / 30:00
+                </span>
+              </div>
+              <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  :class="timeBudgetStatus === 'ok' ? 'bg-emerald-500' : timeBudgetStatus === 'warn' ? 'bg-amber-500' : 'bg-rose-500'"
+                  class="h-full transition-all"
+                  :style="{ width: `${Math.min(100, (totalSeconds / 1800) * 100)}%` }"
+                />
+              </div>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400">
+                {{ timeBudgetStatus === 'ok' ? 'Ideal: deja margen para ingreso QR y cierre.' : timeBudgetStatus === 'warn' ? 'Al límite: deja solo 5 min para acceso.' : 'Excede los 30 min recomendados por bloque.' }}
+              </p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-bold">
+                <span class="text-slate-500 uppercase tracking-wider">Completitud (Meta 80%)</span>
+                <span :class="completenessPercent >= 80 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'">
+                  {{ completenessPercent }}%
+                </span>
+              </div>
+              <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  :class="completenessPercent >= 80 ? 'bg-emerald-500' : 'bg-amber-500'"
+                  class="h-full transition-all"
+                  :style="{ width: `${completenessPercent}%` }"
+                />
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[10px]">
+                <span v-for="item in completenessChecklist" :key="item.label" :class="item.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'">
+                  {{ item.done ? '✓' : '○' }} {{ item.label }}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <!-- Questions List -->
           <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5">
-            <div class="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">
-                Preguntas Configuradas ({{ examQuestions.length }})
+                {{ reorderMode ? 'Arrastre para reordenar los recursos' : `Preguntas Configuradas (${examQuestions.length})` }}
               </h3>
-              <span v-if="selectedExam.grading_mode !== 'qualitative'" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div v-if="reorderMode" class="flex items-center gap-2">
+                <button @click="cancelReorder" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  Deshacer
+                </button>
+                <button @click="saveReorder" type="button" class="px-3 py-1.5 rounded-lg bg-brand-primary text-white text-xs font-semibold cursor-pointer">
+                  Aceptar
+                </button>
+              </div>
+              <span v-else-if="selectedExam.grading_mode !== 'qualitative'" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Puntaje Acumulado: <strong class="text-slate-900 dark:text-white">{{ totalPoints }} / {{ selectedExam.total_marks || 20 }} pts</strong>
               </span>
               <span v-else class="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -234,9 +309,35 @@
 
             <div v-if="examQuestions.length === 0" class="text-center py-8">
               <p class="text-slate-500 text-xs">Este examen aún no tiene preguntas configuradas.</p>
-              <button @click="openQuestionModal()" type="button" class="mt-2 text-xs font-semibold text-brand-primary dark:text-slate-200 hover:underline cursor-pointer">
+              <button v-if="canEditExams" @click="openQuestionModal()" type="button" class="mt-2 text-xs font-semibold text-brand-primary dark:text-slate-200 hover:underline cursor-pointer">
                 + Agregar la primera pregunta
               </button>
+            </div>
+
+            <!-- Drag & Drop Reorder Mode -->
+            <div v-else-if="reorderMode" class="space-y-2">
+              <div
+                v-for="(q, idx) in reorderDraft"
+                :key="q.id"
+                draggable="true"
+                @dragstart="onDragStart(idx)"
+                @dragover.prevent
+                @drop="onDrop(idx)"
+                class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-dashed border-indigo-400/70 flex items-center gap-3 cursor-move select-none"
+              >
+                <span class="text-slate-400 font-bold text-sm">⋮⋮</span>
+                <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                  {{ idx + 1 }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ q.question_text }}</p>
+                  <p class="text-[10px] text-slate-500">{{ formatQuestionType(q.question_type) }} · {{ q.time_limit_seconds || 60 }}s</p>
+                </div>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                  <button type="button" :disabled="idx === 0" @click="moveDraftItem(idx, -1)" class="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs disabled:opacity-30 cursor-pointer">↑</button>
+                  <button type="button" :disabled="idx === reorderDraft.length - 1" @click="moveDraftItem(idx, 1)" class="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs disabled:opacity-30 cursor-pointer">↓</button>
+                </div>
+              </div>
             </div>
 
             <div v-else class="space-y-3">
@@ -246,22 +347,25 @@
                 class="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200/70 dark:border-slate-800 space-y-2"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <span class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-center">
                       {{ idx + 1 }}
                     </span>
                     <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
                       {{ formatQuestionType(q.question_type) }}
                     </span>
+                    <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+                      <ui-icon name="clock" size="xs" /> {{ q.time_limit_seconds || 60 }}s
+                    </span>
                   </div>
                   <div class="flex items-center gap-2">
                     <span v-if="selectedExam.grading_mode !== 'qualitative'" class="text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded-md">
                       {{ q.marks || 5 }} pts
                     </span>
-                    <button @click="openEditQuestionModal(q)" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer" title="Editar">
+                    <button v-if="canEditExams" @click="openEditQuestionModal(q)" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer" title="Editar">
                       <ui-icon name="edit" size="xs" />
                     </button>
-                    <button @click="promptDeleteQuestion(q)" type="button" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer" title="Eliminar">
+                    <button v-if="canEditExams" @click="promptDeleteQuestion(q)" type="button" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer" title="Eliminar">
                       <ui-icon name="trash" size="xs" />
                     </button>
                   </div>
@@ -479,6 +583,39 @@
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Instrucciones</label>
                 <textarea v-model="examForm.instructions" rows="2" placeholder="Instrucciones para los estudiantes..." class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 resize-none"></textarea>
               </div>
+
+              <!-- Modalidad Dual: Escrito Oficial vs Interactivo Gamificado -->
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Modalidad de Evaluación</label>
+                  <div class="inline-flex rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 text-[11px] font-semibold">
+                    <button type="button" @click="examForm.delivery_mode = 'written'" :class="examForm.delivery_mode === 'written' ? 'bg-brand-primary text-white' : 'text-slate-600 dark:text-slate-300'" class="px-2.5 py-1 rounded-md cursor-pointer">
+                      Escrito Oficial
+                    </button>
+                    <button type="button" @click="examForm.delivery_mode = 'gamified'" :class="examForm.delivery_mode === 'gamified' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'" class="px-2.5 py-1 rounded-md cursor-pointer">
+                      Interactivo
+                    </button>
+                  </div>
+                </div>
+                <div v-if="examForm.delivery_mode === 'gamified'" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" v-model="examForm.gamified_settings.recovery_mode" class="rounded" />
+                    <span>Recuperación de estudiantes</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" v-model="examForm.gamified_settings.competition_mode" class="rounded" />
+                    <span>Modo competencia (timer)</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" v-model="examForm.gamified_settings.shuffle_options" class="rounded" />
+                    <span>Opciones aleatorias</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" v-model="examForm.gamified_settings.partial_credit_multiple" class="rounded" />
+                    <span>Crédito parcial (múltiple)</span>
+                  </label>
+                </div>
+              </div>
             </div>
 
             <div class="flex-shrink-0 px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5">
@@ -541,14 +678,15 @@
 
           <form @submit.prevent="saveQuestion" class="flex-1 flex flex-col min-h-0">
             <div class="flex-1 overflow-y-auto min-h-0 p-6 space-y-4">
-              <div class="grid grid-cols-2 gap-4">
+              <div class="grid grid-cols-3 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipo de Pregunta</label>
                   <select v-model="questionForm.question_type" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 cursor-pointer">
-                    <option value="seleccion_simple">Selección Simple</option>
+                    <option value="seleccion_simple">Única Respuesta</option>
                     <option value="verdadero_falso">Verdadero / Falso</option>
-                    <option value="seleccion_multiple">Selección Múltiple</option>
-                    <option value="completacion">Completación</option>
+                    <option value="seleccion_multiple">Múltiple Respuesta</option>
+                    <option value="completa_frase">Completa la Frase</option>
+                    <option value="completacion">Completación (Escrita)</option>
                     <option value="respuesta_corta">Desarrollo Corto</option>
                   </select>
                 </div>
@@ -556,21 +694,39 @@
                   <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Puntos</label>
                   <input v-model.number="questionForm.marks" type="number" min="0.5" step="0.5" required class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
                 </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tiempo (seg)</label>
+                  <select v-model.number="questionForm.time_limit_seconds" class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 cursor-pointer">
+                    <option :value="20">20 s</option>
+                    <option :value="30">30 s</option>
+                    <option :value="45">45 s</option>
+                    <option :value="60">60 s</option>
+                    <option :value="90">90 s</option>
+                    <option :value="120">120 s</option>
+                  </select>
+                </div>
               </div>
 
               <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Enunciado *</label>
-                <textarea v-model="questionForm.question_text" required rows="3" placeholder="Texto de la pregunta..." class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 resize-none"></textarea>
+                <textarea v-model="questionForm.question_text" required rows="3" :placeholder="questionForm.question_type === 'completa_frase' ? 'Ej: El ___ es un periférico de entrada y la ___ es de salida.' : 'Texto de la pregunta...'" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 resize-none"></textarea>
+                <p v-if="questionForm.question_type === 'completa_frase'" class="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1">
+                  Usa tres guiones bajos (<code>___</code>) por cada espacio en blanco. Separa las respuestas correctas con <code>|</code> en el mismo orden.
+                </p>
               </div>
 
-              <div v-if="['seleccion_simple', 'seleccion_multiple', 'verdadero_falso'].includes(questionForm.question_type)">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Opciones (separadas por coma)</label>
+              <div v-if="['seleccion_simple', 'seleccion_multiple', 'completa_frase'].includes(questionForm.question_type)">
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {{ questionForm.question_type === 'completa_frase' ? 'Banco de palabras (separadas por coma)' : 'Opciones (separadas por coma)' }}
+                </label>
                 <input v-model="questionForm.optionsRaw" placeholder="Opción A, Opción B, Opción C, Opción D" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Respuesta Correcta *</label>
-                <input v-model="questionForm.correct_answer" required placeholder="Respuesta clave" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {{ questionForm.question_type === 'completa_frase' ? 'Respuestas en orden (separadas por |)' : questionForm.question_type === 'seleccion_multiple' ? 'Respuestas correctas (separadas por coma)' : 'Respuesta Correcta *' }}
+                </label>
+                <input v-model="questionForm.correct_answer" required :placeholder="questionForm.question_type === 'completa_frase' ? 'mouse|impresora' : 'Respuesta clave'" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
               </div>
 
               <div>
@@ -615,6 +771,14 @@
         </div>
       </div>
     </Teleport>
+    <!-- GAMIFIED INTERACTIVE PLAYER -->
+    <exams-gamified-exam-player
+      v-if="isPlayerOpen && selectedExam"
+      :exam="selectedExam"
+      :is-preview="canEditExams"
+      @close="isPlayerOpen = false"
+      @completed="fetchExams"
+    />
   </div>
 </template>
 
@@ -622,9 +786,17 @@
 import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import { useAuthStore } from '~/stores/auth'
 
 const api = useApi()
 const toast = useToast()
+const authStore = useAuthStore()
+const canEditExams = computed(() => ['admin', 'control_estudio', 'coordinator', 'teacher'].includes(authStore.user?.role))
+
+const isPlayerOpen = ref(false)
+const reorderMode = ref(false)
+const reorderDraft = ref([])
+const dragSourceIndex = ref(null)
 
 const exams = ref([])
 const questions = ref([])
@@ -650,10 +822,18 @@ const examForm = ref({
   class_subject_id: 1,
   term_id: 1,
   exam_date: new Date().toISOString().split('T')[0],
-  duration_minutes: 90,
+  duration_minutes: 30,
   total_marks: 20,
   weight_percent: 25,
   exam_type: 'written',
+  delivery_mode: 'written',
+  gamified_settings: {
+    recovery_mode: false,
+    competition_mode: true,
+    shuffle_options: true,
+    partial_credit_multiple: true,
+    max_duration_budget_minutes: 30
+  },
   instructions: ''
 })
 
@@ -663,6 +843,7 @@ const questionForm = ref({
   optionsRaw: 'Opción 1, Opción 2, Opción 3, Opción 4',
   correct_answer: '',
   marks: 5,
+  time_limit_seconds: 60,
   explanation: ''
 })
 
@@ -713,8 +894,76 @@ const selectExam = (exam) => {
 
 const examQuestions = computed(() => {
   if (!selectedExam.value) return []
-  return questions.value.filter(q => q.exam_id === selectedExam.value.id)
+  return questions.value
+    .filter(q => q.exam_id === selectedExam.value.id)
+    .sort((a, b) => (Number(a.order_num || 0) - Number(b.order_num || 0)) || (a.id - b.id))
 })
+
+const totalSeconds = computed(() => examQuestions.value.reduce((acc, q) => acc + (Number(q.time_limit_seconds) || 60), 0))
+const formattedTotalDuration = computed(() => {
+  const m = Math.floor(totalSeconds.value / 60)
+  const s = totalSeconds.value % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+})
+const timeBudgetStatus = computed(() => totalSeconds.value <= 1500 ? 'ok' : totalSeconds.value <= 1800 ? 'warn' : 'over')
+
+const completenessChecklist = computed(() => {
+  const ex = selectedExam.value
+  const fbCount = examQuestions.value.filter(q => String(q.explanation || '').trim().length > 0).length
+  return [
+    { label: 'Título', done: Boolean(ex?.title?.trim()) },
+    { label: 'Instrucciones', done: Boolean(ex?.instructions?.trim()) },
+    { label: '≥4 preguntas', done: examQuestions.value.length >= 4 },
+    { label: 'Idioma', done: Boolean(ex?.language || 'es') },
+    { label: '≥4 feedback', done: fbCount >= 4 }
+  ]
+})
+const completenessPercent = computed(() => {
+  const items = completenessChecklist.value
+  const done = items.filter(i => i.done).length
+  return Math.round((done / items.length) * 100)
+})
+
+const enterReorderMode = () => {
+  reorderDraft.value = [...examQuestions.value]
+  reorderMode.value = true
+}
+const cancelReorder = () => {
+  reorderMode.value = false
+  reorderDraft.value = []
+}
+const onDragStart = (idx) => { dragSourceIndex.value = idx }
+const onDrop = (targetIdx) => {
+  const src = dragSourceIndex.value
+  if (src === null || src === targetIdx) return
+  const list = [...reorderDraft.value]
+  const [moved] = list.splice(src, 1)
+  list.splice(targetIdx, 0, moved)
+  reorderDraft.value = list
+  dragSourceIndex.value = null
+}
+const moveDraftItem = (idx, delta) => {
+  const target = idx + delta
+  if (target < 0 || target >= reorderDraft.value.length) return
+  const list = [...reorderDraft.value]
+  const [moved] = list.splice(idx, 1)
+  list.splice(target, 0, moved)
+  reorderDraft.value = list
+}
+const saveReorder = async () => {
+  if (!selectedExam.value) return
+  try {
+    await api.patch('exam-questions/reorder', {
+      exam_id: selectedExam.value.id,
+      ordered_ids: reorderDraft.value.map(q => q.id)
+    })
+    toast.success('Orden de preguntas actualizado.')
+    reorderMode.value = false
+    await fetchQuestions()
+  } catch (err) {
+    toast.error('No se pudo guardar el orden.')
+  }
+}
 
 const totalPoints = computed(() => {
   return examQuestions.value.reduce((acc, q) => acc + (parseFloat(q.marks) || 0), 0)
@@ -731,9 +980,10 @@ const formatDate = (dateStr) => {
 
 const formatQuestionType = (type) => {
   switch (type) {
-    case 'seleccion_simple': return 'Selección Simple'
-    case 'seleccion_multiple': return 'Selección Múltiple'
+    case 'seleccion_simple': return 'Única Respuesta'
+    case 'seleccion_multiple': return 'Múltiple Respuesta'
     case 'verdadero_falso': return 'Verdadero / Falso'
+    case 'completa_frase': return 'Completa la Frase'
     case 'completacion': return 'Completación'
     case 'respuesta_corta': return 'Desarrollo Corto'
     default: return type || 'Pregunta'
@@ -765,6 +1015,14 @@ const openExamModal = () => {
     total_marks: 20,
     weight_percent: 25,
     exam_type: 'written',
+    delivery_mode: 'written',
+    gamified_settings: {
+      recovery_mode: false,
+      competition_mode: true,
+      shuffle_options: true,
+      partial_credit_multiple: true,
+      max_duration_budget_minutes: 30
+    },
     instructions: 'Lea atentamente cada enunciado antes de responder.'
   }
   isExamModalOpen.value = true
@@ -782,6 +1040,13 @@ const openEditExamModal = (exam) => {
     total_marks: exam.total_marks || 20,
     weight_percent: exam.weight_percent || 25,
     exam_type: exam.exam_type || 'written',
+    delivery_mode: exam.delivery_mode || 'written',
+    gamified_settings: (() => {
+      const defaults = { recovery_mode: false, competition_mode: true, shuffle_options: true, partial_credit_multiple: true, max_duration_budget_minutes: 30 }
+      if (!exam.gamified_settings) return defaults
+      if (typeof exam.gamified_settings === 'object') return { ...defaults, ...exam.gamified_settings }
+      try { return { ...defaults, ...JSON.parse(exam.gamified_settings) } } catch { return defaults }
+    })(),
     instructions: exam.instructions || ''
   }
   isExamModalOpen.value = true
@@ -841,6 +1106,7 @@ const openQuestionModal = () => {
     optionsRaw: 'Opción 1, Opción 2, Opción 3, Opción 4',
     correct_answer: '',
     marks: 5,
+    time_limit_seconds: 60,
     explanation: ''
   }
   isQuestionModalOpen.value = true
@@ -856,6 +1122,7 @@ const openEditQuestionModal = (q) => {
     optionsRaw: parsed.join(', '),
     correct_answer: q.correct_answer || '',
     marks: q.marks || 5,
+    time_limit_seconds: Number(q.time_limit_seconds || 60),
     explanation: q.explanation || ''
   }
   isQuestionModalOpen.value = true
@@ -892,8 +1159,12 @@ const saveQuestion = async () => {
     options: JSON.stringify(options),
     correct_answer: questionForm.value.correct_answer,
     marks: questionForm.value.marks,
+    time_limit_seconds: Number(questionForm.value.time_limit_seconds || 60),
     order_num: isEditingQuestion.value ? undefined : examQuestions.value.length + 1,
     explanation: questionForm.value.explanation,
+    payload: questionForm.value.question_type === 'completa_frase'
+      ? { blanks: questionForm.value.correct_answer.split('|').map(s => s.trim()).filter(Boolean) }
+      : {},
     is_deleted: false,
     version: 1
   }

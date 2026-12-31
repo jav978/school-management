@@ -3,10 +3,19 @@ const crypto = require('crypto')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { resolveTeacherId } = require('../lib/teacher-scope')
 
+function normalizeExamPayload(data = {}) {
+  const out = { ...data }
+  if (out.gamified_settings && typeof out.gamified_settings === 'object') {
+    out.gamified_settings = JSON.stringify(out.gamified_settings)
+  }
+  return out
+}
+
 class ExamsService extends KnexService {
   async find(params) {
     const db = this.getModel(params)
     const query = { ...params?.query }
+    const user = params?.user
 
     let knexQuery = db('school.exams as e')
       .leftJoin('school.class_subjects as cs', 'e.class_subject_id', 'cs.id')
@@ -31,25 +40,71 @@ class ExamsService extends KnexService {
         't.last_name as teacher_last_name'
       )
 
-    if (params?.user?.role === 'teacher') {
-      const teacherId = await resolveTeacherId(db, params.user)
+    if (user?.role === 'teacher') {
+      const teacherId = await resolveTeacherId(db, user)
       knexQuery = knexQuery.where('cs.teacher_id', teacherId || -1)
+    } else if (user?.role === 'student') {
+      const st = await db('school.students')
+        .where(function () {
+          this.where({ user_id: user.id }).orWhereRaw('LOWER(email_personal) = ?', [String(user.email || '').toLowerCase()])
+        })
+        .first()
+      knexQuery = knexQuery
+        .where('cs.class_id', st?.current_class_id || -1)
+        .andWhere('e.is_published', true)
+    } else if (user?.role === 'parent') {
+      const parent = await db('school.parents')
+        .where(function () {
+          this.where({ user_id: user.id }).orWhereRaw('LOWER(email_primary) = ?', [String(user.email || '').toLowerCase()])
+        })
+        .first()
+      const links = parent
+        ? await db('school.student_parents').where({ parent_id: parent.id, is_deleted: false }).select('student_id')
+        : []
+      const stIds = links.map(l => l.student_id)
+      const sts = stIds.length
+        ? await db('school.students').whereIn('id', stIds).andWhere('is_deleted', false).select('current_class_id')
+        : []
+      const cIds = [...new Set(sts.map(s => s.current_class_id).filter(Boolean))]
+      knexQuery = knexQuery
+        .whereIn('cs.class_id', cIds.length ? cIds : [-1])
+        .andWhere('e.is_published', true)
     }
 
-    if (query.class_id) {
-      knexQuery = knexQuery.where('cs.class_id', query.class_id)
-    }
-    if (query.class_subject_id) {
-      knexQuery = knexQuery.where('e.class_subject_id', query.class_subject_id)
-    }
-    if (query.term_id) {
-      knexQuery = knexQuery.where('e.term_id', query.term_id)
-    }
-    if (query.exam_type) {
-      knexQuery = knexQuery.where('e.exam_type', query.exam_type)
+    if (query.class_id) knexQuery = knexQuery.where('cs.class_id', query.class_id)
+    if (query.class_subject_id) knexQuery = knexQuery.where('e.class_subject_id', query.class_subject_id)
+    if (query.term_id) knexQuery = knexQuery.where('e.term_id', query.term_id)
+    if (query.exam_type) knexQuery = knexQuery.where('e.exam_type', query.exam_type)
+    if (query.delivery_mode) knexQuery = knexQuery.where('e.delivery_mode', query.delivery_mode)
+
+    const rows = await knexQuery.orderBy('e.exam_date', 'desc').orderBy('e.id', 'desc')
+
+    // Enrich with question count, total time estimate & feedback count
+    const examIds = rows.map(r => r.id)
+    const statsMap = {}
+    if (examIds.length > 0) {
+      const stats = await db('school.exam_questions')
+        .whereIn('exam_id', examIds)
+        .andWhere('is_deleted', false)
+        .groupBy('exam_id')
+        .select('exam_id')
+        .count('id as questions_count')
+        .sum('time_limit_seconds as total_seconds')
+        .select(db.raw("COUNT(id) FILTER (WHERE COALESCE(TRIM(explanation), '') <> '') as feedback_count"))
+      for (const s of stats) {
+        statsMap[s.exam_id] = {
+          questions_count: Number(s.questions_count || 0),
+          total_seconds: Number(s.total_seconds || 0),
+          feedback_count: Number(s.feedback_count || 0)
+        }
+      }
     }
 
-    const data = await knexQuery.orderBy('e.exam_date', 'desc')
+    const data = rows.map(r => ({
+      ...r,
+      ...(statsMap[r.id] || { questions_count: 0, total_seconds: 0, feedback_count: 0 })
+    }))
+
     return {
       total: data.length,
       limit: 100,
@@ -61,7 +116,7 @@ class ExamsService extends KnexService {
   async create(data, params) {
     const db = this.getModel(params)
     const payload = {
-      ...data,
+      ...normalizeExamPayload(data),
       uuid: crypto.randomUUID(),
       created_at: new Date(),
       is_deleted: false,
@@ -73,7 +128,7 @@ class ExamsService extends KnexService {
 
   async patch(id, data, params) {
     const db = this.getModel(params)
-    const patchData = { ...data, updated_at: new Date() }
+    const patchData = { ...normalizeExamPayload(data), updated_at: new Date() }
     const [updated] = await db('school.exams').where({ id }).update(patchData).returning('*')
     return updated
   }
