@@ -169,7 +169,126 @@
           <p>Usa <strong>Autogenerar 14 Semanas</strong> para crear la estructura fechada automáticamente según tu horario.</p>
         </div>
 
-        <div v-else class="overflow-x-auto">
+        <div v-else>
+          <!-- Mobile Stacked Cards (< md): zero horizontal overflow or clipping -->
+          <div class="md:hidden divide-y divide-slate-200/70 dark:divide-slate-800">
+            <div
+              v-for="(w, idx) in weeks"
+              :key="`m-${idx}`"
+              :class="w.week_type === 'sumativa' ? 'bg-slate-50/90 dark:bg-slate-800/40' : ''"
+              class="p-3.5 space-y-2.5 text-xs"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold uppercase text-slate-500">Sem.</span>
+                  <input
+                    v-model.number="w.week_number"
+                    type="number"
+                    min="1"
+                    max="20"
+                    class="w-12 px-1.5 py-1 text-center font-bold font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                  <span
+                    v-if="w.week_type !== 'sumativa'"
+                    class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500"
+                  >
+                    {{ w.week_type === 'superacion_6696' ? '6696' : 'Formativa' }}
+                  </span>
+                  <span
+                    v-else
+                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  >
+                    {{ Number(w.max_points || 0) }} pts · {{ w.weight_percent || 0 }}%
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  @click="removeWeekRow(idx)"
+                  title="Quitar semana"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <ui-icon name="close" size="xs" />
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Fecha</label>
+                  <input
+                    v-model="w.session_date"
+                    type="date"
+                    class="w-full px-2 py-1.5 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Tipo</label>
+                  <select
+                    v-model="w.week_type"
+                    class="w-full px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="diagnostico">Diagnóstico</option>
+                    <option value="formativa">Formativa</option>
+                    <option value="sumativa">Evaluación Sumativa</option>
+                    <option value="superacion_6696">Circular 006696</option>
+                    <option value="cierre">Entrega / Cierre</option>
+                    <option value="consejo">Consejo Docente</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Referente Teórico / Práctico</label>
+                <textarea v-model="w.referente_teorico" rows="2" placeholder="Tema o referente..." class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 resize-y" />
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Contenido Detallado</label>
+                <textarea v-model="w.contenido_detallado" rows="2" placeholder="Contenido detallado..." class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 resize-y" />
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Actividad de Aprendizaje</label>
+                <textarea v-model="w.actividad_aprendizaje" rows="2" placeholder="Estrategias / recursos..." class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 resize-y" />
+              </div>
+
+              <div class="grid grid-cols-1 gap-2">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Evaluación e Instrumento</label>
+                  <div class="space-y-1.5">
+                    <input v-model="w.actividad_evaluativa" type="text" placeholder="Ej. Taller 1: Documento Word" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    <select v-model="w.instrument_type" class="w-full px-2 py-1.5 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option value="ninguno">Sin instrumento sumativo</option>
+                      <option value="lista_cotejo">Lista de Cotejo (SÍ/NO)</option>
+                      <option value="escala_estimacion">Escala de Estimación</option>
+                      <option value="rubrica_analitica">Rúbrica Analítica</option>
+                      <option value="registro_descriptivo">Registro Descriptivo</option>
+                      <option value="registro_anecdotico">Registro Anecdótico</option>
+                      <option value="prueba_escrita">Prueba Escrita</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div v-if="w.week_type === 'sumativa'" class="flex items-center justify-between gap-2 pt-1">
+                  <label class="text-[10px] font-semibold text-slate-500">Ponderación (%)</label>
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      :value="w.weight_percent"
+                      @input="onWeekPercentInput(w, ($event.target as HTMLInputElement).value)"
+                      type="number"
+                      step="5"
+                      min="0"
+                      max="100"
+                      class="w-16 px-2 py-1 text-center font-mono text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                    <span class="text-xs font-mono font-bold text-slate-700 dark:text-slate-200">% ({{ Number(w.max_points || 0) }} pts)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Desktop Table (>= md) -->
+          <div class="hidden md:block overflow-x-auto">
           <table class="w-full border-collapse text-xs">
             <thead>
               <tr class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-[11px]">
@@ -266,6 +385,7 @@
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
       </div>
     </template>
