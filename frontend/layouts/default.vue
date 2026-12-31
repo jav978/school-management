@@ -45,7 +45,7 @@
         </button>
       </div>
 
-      <main class="flex-1 overflow-y-auto overflow-x-clip w-full max-w-full min-w-0 px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 pb-6 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
+      <main ref="mainScrollRef" @scroll.passive="onMainScroll" class="flex-1 overflow-y-auto overflow-x-clip w-full max-w-full min-w-0 px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 pb-6 lg:pb-8 print:p-0 print:m-0 print:h-auto print:min-h-0 print:overflow-visible print:block flex flex-col justify-between">
         <div class="max-w-[1600px] mx-auto w-full min-w-0 flex-1 print:max-w-none print:p-0 print:block">
           <!-- Resilient View Error Boundary: isolates runtime exceptions without collapsing navigation -->
           <NuxtErrorBoundary @error="handleBoundaryError">
@@ -103,6 +103,29 @@
       </main>
     </div>
 
+    <!-- Floating Scroll-to-Top Button -->
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="opacity-0 translate-y-2 scale-95"
+      enter-to-class="opacity-100 translate-y-0 scale-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="opacity-100 translate-y-0 scale-100"
+      leave-to-class="opacity-0 translate-y-2 scale-95"
+    >
+      <button
+        v-if="showScrollTop"
+        type="button"
+        aria-label="Volver arriba"
+        title="Volver arriba"
+        @click="scrollToTop"
+        class="fixed bottom-5 right-5 z-30 w-10 h-10 rounded-full bg-brand-primary hover:bg-brand-primary/90 text-white shadow-lg ring-1 ring-black/10 dark:ring-white/10 flex items-center justify-center transition-transform active:scale-95 cursor-pointer print:hidden"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+      </button>
+    </Transition>
+
     <!-- Global Toast, Feedback & 5-Min Inactivity Guard -->
     <ui-toast />
     <ui-idle-timeout-modal />
@@ -115,8 +138,20 @@ import { useInstitution } from '~/composables/useInstitution'
 
 const isSidebarOpen = ref(false)
 const isOnline = ref(true)
+const mainScrollRef = ref(null)
+const showScrollTop = ref(false)
 const route = useRoute()
 const { institution } = useInstitution()
+
+const onMainScroll = () => {
+  const el = mainScrollRef.value
+  showScrollTop.value = Boolean(el && el.scrollTop > 320)
+}
+
+const scrollToTop = () => {
+  const el = mainScrollRef.value
+  if (el) el.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 const updateOnlineStatus = () => {
   if (typeof navigator !== 'undefined') {
@@ -152,5 +187,6 @@ const recoverToDashboard = (clearError) => {
 
 watch(() => route.path, () => {
   isSidebarOpen.value = false
+  showScrollTop.value = false
 })
 </script>
