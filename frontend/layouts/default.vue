@@ -85,9 +85,10 @@
         <!-- Global White-Label Platform Footer -->
         <footer class="mt-10 pt-5 pb-2 border-t border-[var(--border-color)] text-xs text-[var(--text-muted)] print:hidden flex-shrink-0">
           <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-            <p class="truncate max-w-full">
-              © {{ new Date().getFullYear() }} <strong class="font-semibold text-slate-700 dark:text-slate-200">NexusAcademix</strong> · Desarrollado por
-              <a href="https://josevasquez-dev.vercel.app/" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-600 dark:text-slate-300 hover:text-[var(--primary)] hover:underline">José Vásquez</a>
+            <p class="leading-relaxed max-w-full break-words">
+              © {{ new Date().getFullYear() }} <strong class="font-semibold text-slate-700 dark:text-slate-200">NexusAcademix</strong>
+              <span class="hidden sm:inline"> · </span><br class="sm:hidden" />Desarrollado por
+              <a href="https://josevasquez-dev.vercel.app/" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-600 dark:text-slate-300 hover:text-[var(--primary)] hover:underline whitespace-nowrap">José Vásquez</a>
             </p>
             <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400 dark:text-slate-500">
               <a href="https://www.linkedin.com/in/jose-vasquez978" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--primary)] transition-colors">LinkedIn</a>
