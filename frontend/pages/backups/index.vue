@@ -11,12 +11,12 @@
           </div>
           <div>
             <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-850 dark:text-white tracking-tight">
-              Respaldos y Migración de Datos
+              {{ t('backupsTitle') }}
             </h1>
           </div>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Copias de seguridad transaccionales, snapshots de prevención y asistente para ingesta histórica de 5 a 20 años
+          {{ t('backupsSubtitle') }}
         </p>
       </div>
 
@@ -1006,6 +1006,9 @@ import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const api = useApi()
 const toast = useToast()

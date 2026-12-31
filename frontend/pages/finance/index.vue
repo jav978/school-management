@@ -9,13 +9,11 @@
             <ui-icon name="finance" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
-            {{ isParent ? 'Estado de Cuenta y Pagos' : 'Finanzas, Cobranzas y Solvencia' }}
+            {{ isParent ? t('financeTitleParent') : t('financeTitleAdmin') }}
           </h1>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {{ isParent
-            ? 'Consulta tus cuotas pendientes, estado de solvencia y reporta comprobantes de pago para conciliación'
-            : 'Conciliación bancaria, semáforo de solvencia, emisión masiva de mensualidades y recibos oficiales A4' }}
+          {{ isParent ? t('financeSubtitleParent') : t('financeSubtitleAdmin') }}
         </p>
       </div>
 
@@ -1208,6 +1206,9 @@ import { useApi } from '~/composables/useApi'
 import { useVectorPdf } from '~/composables/useVectorPdf'
 import { useInstitution } from '~/composables/useInstitution'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const api = useApi()
 const { downloadingKey, downloadVectorPdf } = useVectorPdf()

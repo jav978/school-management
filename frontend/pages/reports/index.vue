@@ -4,12 +4,12 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:hidden">
       <div>
         <h1 class="text-2xl font-semibold font-display text-slate-900 dark:text-slate-50 tracking-tight">
-          Centro de Reportes y Métricas
+          {{ t('reportsTitle') }}
         </h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>Indicadores reales en tiempo real desde PostgreSQL con exportación oficial PDF, Excel, Word y CSV</span>
+          <span>{{ t('reportsSubtitle') }}</span>
           <span class="px-2 py-0.5 rounded-md bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-medium tabular-nums">
-            Año escolar {{ activeYearName }}
+            {{ t('academicYearLabel') }} {{ activeYearName }}
           </span>
         </p>
       </div>
@@ -577,6 +577,9 @@ import { useVectorPdf } from '~/composables/useVectorPdf'
 import { useInstitution } from '~/composables/useInstitution'
 import { exportToExcel, exportToWord, exportToCsv } from '~/utils/exportFormats'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const api = useApi()
 const authStore = useAuthStore()
 const {

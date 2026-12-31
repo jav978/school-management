@@ -133,6 +133,23 @@ export const translations: Record<Language, Record<string, any>> = {
     attendanceTitle: 'Control de Asistencia',
     attendanceSubtitle: 'Registro diario de asistencia escolar y verificación con código QR',
 
+    // Phase 3 Finance, Communication, Reports & Admin Keys
+    financeTitleParent: 'Estado de Cuenta y Pagos',
+    financeTitleAdmin: 'Finanzas, Cobranzas y Solvencia',
+    financeSubtitleParent: 'Consulta tus cuotas pendientes, estado de solvencia y reporta comprobantes de pago para conciliación',
+    financeSubtitleAdmin: 'Conciliación bancaria, semáforo de solvencia, emisión masiva de mensualidades y recibos oficiales A4',
+    communicationTitle: 'Avisos y Comunicados',
+    communicationSubtitle: 'Difusión de avisos institucionales, directivas escolares y mensajería interna',
+    reportsTitle: 'Centro de Reportes y Métricas',
+    reportsSubtitle: 'Indicadores reales en tiempo real desde PostgreSQL con exportación oficial PDF, Excel, Word y CSV',
+    usersTitle: 'Gestión de usuarios y accesos',
+    usersSubtitle: 'Identidad por correo electrónico, credenciales temporales y verificación en dos pasos con Telegram',
+    activateFamilyAccess: 'Activar acceso familiar',
+    auditLogsTitle: 'Auditoría del Sistema',
+    auditLogsSubtitle: 'Bitácora inmutable de cambios en calificaciones, pagos, estudiantes, períodos y respaldos',
+    backupsTitle: 'Respaldos y Migración de Datos',
+    backupsSubtitle: 'Copias de seguridad transaccionales, snapshots de prevención y asistente para ingesta histórica de 5 a 20 años',
+
     // Common Actions & Buttons
     save: 'Guardar',
     saveChanges: 'Guardar Cambios',
@@ -421,6 +438,23 @@ export const translations: Record<Language, Record<string, any>> = {
     boletasSubtitle: 'Official issuance with 3 design templates, dual Venezuelan scale and QR verification',
     attendanceTitle: 'Attendance Control',
     attendanceSubtitle: 'Daily school attendance tracking and QR code verification',
+
+    // Phase 3 Finance, Communication, Reports & Admin Keys
+    financeTitleParent: 'Account Statement & Payments',
+    financeTitleAdmin: 'Finance, Collections & Solvency',
+    financeSubtitleParent: 'Check pending fees, solvency status and submit payment receipts for reconciliation',
+    financeSubtitleAdmin: 'Bank reconciliation, solvency traffic light, bulk tuition billing and official A4 receipts',
+    communicationTitle: 'Notices & Announcements',
+    communicationSubtitle: 'Institutional notices, school directives and internal messaging',
+    reportsTitle: 'Reports & Metrics Center',
+    reportsSubtitle: 'Real-time indicators from PostgreSQL with official PDF, Excel, Word and CSV export',
+    usersTitle: 'Users & Access Management',
+    usersSubtitle: 'Email identity, temporary credentials and two-factor verification with Telegram',
+    activateFamilyAccess: 'Activate family access',
+    auditLogsTitle: 'System Audit Logs',
+    auditLogsSubtitle: 'Immutable log of changes in grades, payments, students, terms and backups',
+    backupsTitle: 'Backups & Data Migration',
+    backupsSubtitle: 'Transactional backups, safety snapshots and historical data import wizard (5 to 20 years)',
 
     // Common Actions & Buttons
     save: 'Save',

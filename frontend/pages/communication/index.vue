@@ -9,11 +9,11 @@
             <ui-icon name="communication" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
-            Avisos y Comunicados
+            {{ t('communicationTitle') }}
           </h1>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Difusión de avisos institucionales, directivas escolares y mensajería interna
+          {{ t('communicationSubtitle') }}
         </p>
       </div>
 
@@ -510,6 +510,9 @@ import { useAuthStore } from '~/stores/auth'
 import { useActiveStudent } from '~/composables/useActiveStudent'
 import { useApi } from '~/composables/useApi'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const api = useApi()
 const { activeStudent, isCarlos, isMaria } = useActiveStudent()

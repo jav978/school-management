@@ -4,10 +4,10 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
         <h1 class="text-2xl font-semibold font-display text-slate-900 dark:text-slate-50 tracking-tight">
-          Gestión de usuarios y accesos
+          {{ t('usersTitle') }}
         </h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Identidad por correo electrónico, credenciales temporales y verificación en dos pasos con Telegram
+          {{ t('usersSubtitle') }}
         </p>
       </div>
 
@@ -19,7 +19,7 @@
           class="btn-secondary min-h-[40px] text-xs sm:text-sm"
         >
           <ui-icon name="userCheck" size="sm" />
-          <span>Activar acceso familiar</span>
+          <span>{{ t('activateFamilyAccess') }}</span>
         </button>
         <button
           type="button"
@@ -793,6 +793,9 @@ import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useAuthStore } from '~/stores/auth'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const api = useApi()
 const toast = useToast()
 const authStore = useAuthStore()

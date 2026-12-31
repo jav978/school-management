@@ -1,13 +1,13 @@
 <template>
   <div class="space-y-6">
     <ui-page-header
-      title="Auditoría del Sistema"
-      subtitle="Bitácora inmutable de cambios en calificaciones, pagos, estudiantes, períodos y respaldos"
+      :title="t('auditLogsTitle')"
+      :subtitle="t('auditLogsSubtitle')"
     >
       <template #actions>
         <button type="button" class="btn-secondary" @click="fetchLogs" :disabled="loading">
           <ui-icon name="refresh" size="sm" :class="{ 'animate-spin': loading }" />
-          <span>Actualizar</span>
+          <span>{{ t('refresh') }}</span>
         </button>
       </template>
     </ui-page-header>
@@ -128,6 +128,9 @@
 import { ref, watch, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const api = useApi()
 const logs = ref<any[]>([])
 const total = ref(0)
