@@ -1159,9 +1159,23 @@ const confirmDeleteExam = async () => {
 }
 
 const saveExam = async () => {
+  const title = String(examForm.value.title || '').trim()
+  if (!title) {
+    toast.warning('Campo requerido: ingresa el título de la evaluación.')
+    return
+  }
+  if (!examForm.value.class_subject_id) {
+    toast.warning('Campo requerido: selecciona la cátedra y sección.')
+    return
+  }
+  if (!examForm.value.exam_date) {
+    toast.warning('Campo requerido: selecciona la fecha de la evaluación.')
+    return
+  }
+
   const payload = {
     ...examForm.value,
-    grading_mode: examFormIsQualitative.value ? 'qualitative' : 'quantitative'
+    title
   }
   try {
     if (isEditingExam.value && editingExamId.value) {

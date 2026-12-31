@@ -3,10 +3,25 @@ const crypto = require('crypto')
 const { authenticateHook, restrictToRoles } = require('../hooks/auth')
 const { resolveTeacherId } = require('../lib/teacher-scope')
 
+const ALLOWED_EXAM_COLUMNS = new Set([
+  'class_subject_id', 'term_id', 'title', 'description', 'exam_type',
+  'exam_date', 'start_time', 'end_time', 'duration_minutes', 'room_id',
+  'total_marks', 'passing_marks', 'weight_percent', 'instructions',
+  'syllabus_topics', 'is_published', 'results_published', 'allow_retake',
+  'max_retakes', 'is_online', 'online_link', 'status', 'notes',
+  'is_deleted', 'deleted_at', 'deleted_by', 'cover_image_url',
+  'language', 'delivery_mode', 'gamified_settings', 'live_room_code'
+])
+
 function normalizeExamPayload(data = {}) {
-  const out = { ...data }
-  if (out.gamified_settings && typeof out.gamified_settings === 'object') {
-    out.gamified_settings = JSON.stringify(out.gamified_settings)
+  const out = {}
+  for (const [key, val] of Object.entries(data)) {
+    if (!ALLOWED_EXAM_COLUMNS.has(key)) continue
+    if (key === 'gamified_settings' && val && typeof val === 'object') {
+      out[key] = JSON.stringify(val)
+    } else if (val !== undefined) {
+      out[key] = val
+    }
   }
   return out
 }
