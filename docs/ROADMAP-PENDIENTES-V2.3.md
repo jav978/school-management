@@ -42,3 +42,19 @@ Lista consolidada de mejoras planificadas para próximas versiones de **NexusAca
 - [ ] **Protocolo de saneamiento y migración de datos históricos** para incorporar nuevos colegios clientes.
 - [ ] **Entorno seguro de reinicio de datos de prueba en `/backups`** (con frase de confirmación, preservando nómina de estudiantes).
 - [ ] **Activación final de Telegram 2FA** para `staff`, `parent`, `coordinator` y `control_estudio` al salir de fase de pruebas *(manteniendo siempre a `student` sin Telegram 2FA)*.
+
+## Alta Prioridad — Escalabilidad, Concurrencia y Resiliencia (Antes de Producción Masiva)
+- [ ] **Migrar almacenamiento de archivos y capturas de pago (`uploads.js`) de `/tmp` a Amazon S3 / Cloudflare R2:** eliminar dependencia del sistema de archivos efímero en serverless para que cualquier instancia balanceada acceda a los comprobantes y documentos sin pérdida de datos, usando URLs firmadas.
+- [ ] **Compresión de imágenes en cliente antes de subir:** reducir capturas móviles (~5 MB → ~300 KB) en comprobantes de pago y recaudos para acelerar subidas en redes móviles y ahorrar almacenamiento.
+- [ ] **Cola / backoff (`retry_after`) para Telegram 2FA OTP:** proteger el límite de ~30 msg/s del bot en ráfagas de inicio de sesión simultáneas (ej. campañas de pago) y mantener **TOTP (Google Authenticator)** como respaldo sin límite.
+- [ ] **Caché corto y pooling de PostgreSQL para salas masivas:** agregar caché en memoria/Redis (1–2 s) para `live_state` y considerar **PgBouncer / RDS Proxy** al escalar a múltiples colegios concurrentes.
+
+## Gamificación Fase 4 y Laboratorios Visuales Interactivos
+- [ ] **5 nuevos juegos didácticos para `/exams`:** Memoria de Conceptos (*Memory Cards*), Ahorcado pedagógico con pistas, Ruleta de clase para proyector, Puntos interactivos en imagen (*Hotspots*) y Modo equipos cooperativo (*«todos ganamos»*).
+- [ ] **Biblioteca de Laboratorios Visuales (`anatomy` — SVG/HTML puro en `frontend/public/labs/`):**
+  - *Computación:* computador de escritorio e interfaz de teclado isométrico interactivo (`desk-computer`).
+  - *Química:* tabla periódica interactiva (118 elementos) con átomo de Bohr animado en SVG al pasar el cursor (`hover`/`tap`), filtros por familia/estado y comparador de enlaces.
+  - *Física / Matemáticas:* tanque de ondas (*ripple tank*) y dial/calibrador interactivo.
+  - Sin requerir agente IA corriendo en vivo ni costos extra de servidor.
+- [ ] **Recordatorio de skills:** `anatomy` ya está instalada localmente; evaluar si se instalan `isometric-explainer` e `isometric-design` más adelante.
+- [ ] **Nota de visibilidad:** las dinámicas de gamificación y salas en vivo permanecen enfocadas en `student`, `teacher` y `coordinator`.
