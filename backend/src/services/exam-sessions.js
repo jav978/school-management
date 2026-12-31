@@ -53,6 +53,33 @@ function sanitizeQuestionForStudent(q) {
     delete safePayload.pairs
   }
 
+  if (q.question_type === 'memoria_conceptos' && Array.isArray(payload?.pairs)) {
+    const cards = []
+    payload.pairs.forEach((p, idx) => {
+      const pairId = p.id || `M${idx + 1}`
+      cards.push({ card_id: `${pairId}-a`, pair_id: pairId, label: p.left, side: 'a' })
+      cards.push({ card_id: `${pairId}-b`, pair_id: pairId, label: p.right, side: 'b' })
+    })
+    safePayload.cards = shuffle(cards)
+    safePayload.pairs_count = payload.pairs.length
+    delete safePayload.pairs
+  }
+
+  if (q.question_type === 'ahorcado_pedagogico') {
+    const rawWord = String(payload?.word || q.correct_answer || '').trim().toUpperCase()
+    const cleanLetters = rawWord.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-ZÑ]/g, '').split('')
+    const extraAlphabet = 'AEIOULNRSTCMPDGBV'.split('')
+    const pool = [...cleanLetters]
+    while (pool.length < Math.min(14, cleanLetters.length + 4)) {
+      const pick = extraAlphabet[Math.floor(Math.random() * extraAlphabet.length)]
+      pool.push(pick)
+    }
+    safePayload.word_length = rawWord.length
+    safePayload.hint = payload?.hint || ''
+    safePayload.letter_bank = shuffle(pool)
+    delete safePayload.word
+  }
+
   if (q.question_type === 'ordenar_elementos' && Array.isArray(payload?.items)) {
     safePayload.items = shuffle(payload.items.map((it, idx) => (
       typeof it === 'string' ? { id: it, label: it } : { id: it.id || it.label || String(idx), label: it.label || String(it), image: it.image || null }
@@ -195,6 +222,25 @@ function gradeQuestion(question, answerPayload, settings = {}) {
     const ratio = hits / expectedOrder.length
     const ok = hits === expectedOrder.length
     return { isCorrect: ok, status: ok ? 'correct' : 'wrong', ratio, earned: Math.round(maxMarks * ratio * 100) / 100 }
+  }
+
+  // 8: Memory cards (memoria_conceptos)
+  if (qType === 'memoria_conceptos') {
+    const totalPairs = Array.isArray(payload?.pairs) ? payload.pairs.length : Number(payload?.pairs_count || 0)
+    const matchedIds = Array.isArray(answerPayload?.matched_pair_ids) ? [...new Set(answerPayload.matched_pair_ids)] : []
+    if (totalPairs === 0) return { isCorrect: false, status: 'wrong', ratio: 0, earned: 0 }
+    const hits = Math.min(totalPairs, matchedIds.length)
+    const ratio = hits / totalPairs
+    const ok = hits === totalPairs
+    return { isCorrect: ok, status: ok ? 'correct' : 'wrong', ratio, earned: Math.round(maxMarks * ratio * 100) / 100 }
+  }
+
+  // 9: Pedagogical Hangman (ahorcado_pedagogico)
+  if (qType === 'ahorcado_pedagogico') {
+    const expected = norm(payload?.word || question.correct_answer || '').replace(/\s+/g, '')
+    const guessed = norm(answerPayload?.guessed_word || answerPayload?.value || '').replace(/\s+/g, '')
+    const ok = Boolean(expected && guessed && expected === guessed)
+    return { isCorrect: ok, status: ok ? 'correct' : 'wrong', ratio: ok ? 1 : 0, earned: ok ? maxMarks : 0 }
   }
 
   const selected = norm(answerPayload?.value ?? '')

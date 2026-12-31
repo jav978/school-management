@@ -352,6 +352,89 @@
               </div>
             </div>
 
+            <!-- Type 8: Memoria de Conceptos (Memory Cards) -->
+            <div v-else-if="currentQuestion.question_type === 'memoria_conceptos'" class="space-y-4">
+              <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Encuentra las parejas iguales volteando dos cartas.</span>
+                <span class="font-bold text-slate-800 dark:text-slate-200">
+                  Parejas: {{ matchedPairIds.length }} / {{ memoryPairsCount }} · Intentos: {{ memoryAttempts }}
+                </span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button
+                  v-for="card in memoryCards"
+                  :key="card.card_id"
+                  type="button"
+                  :disabled="Boolean(answerFeedback) || isCardMatched(card) || isCardFlipped(card)"
+                  @click="flipMemoryCard(card)"
+                  :class="[
+                    isCardMatched(card)
+                      ? 'bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border-emerald-500 text-emerald-900 dark:text-emerald-200'
+                      : isCardFlipped(card)
+                        ? 'bg-gradient-to-br from-indigo-500/15 to-violet-500/15 border-indigo-500 text-indigo-900 dark:text-indigo-100'
+                        : 'bg-gradient-to-br from-slate-800 to-slate-700 dark:from-slate-800 dark:to-slate-900 border-slate-600 text-white hover:scale-[1.02]'
+                  ]"
+                  class="min-h-[84px] p-2.5 rounded-xl border-2 text-xs font-bold flex items-center justify-center text-center transition-all cursor-pointer"
+                >
+                  <span v-if="isCardMatched(card) || isCardFlipped(card)">{{ card.label }}</span>
+                  <span v-else class="text-lg opacity-80">?</span>
+                </button>
+              </div>
+              <div v-if="!answerFeedback" class="flex justify-end">
+                <button
+                  type="button"
+                  :disabled="submitting"
+                  @click="submitMemoryAnswer"
+                  class="px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Finalizar Memoria ({{ matchedPairIds.length }} / {{ memoryPairsCount }})
+                </button>
+              </div>
+            </div>
+
+            <!-- Type 9: Ahorcado Pedagógico (con pistas y banco de letras) -->
+            <div v-else-if="currentQuestion.question_type === 'ahorcado_pedagogico'" class="space-y-4">
+              <div v-if="hangmanHint" class="p-3 rounded-xl bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-400/40 text-xs text-amber-900 dark:text-amber-200">
+                <strong>💡 Pista:</strong> {{ hangmanHint }}
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5 py-2">
+                <button
+                  v-for="(slot, sIdx) in hangmanSlots"
+                  :key="sIdx"
+                  type="button"
+                  :disabled="Boolean(answerFeedback)"
+                  @click="clearHangmanSlot(sIdx)"
+                  :class="slot ? 'bg-indigo-100 dark:bg-indigo-500/20 border-indigo-500 text-indigo-900 dark:text-indigo-100' : 'bg-white dark:bg-slate-900 border-dashed border-slate-400 text-slate-400'"
+                  class="w-9 h-11 sm:w-10 sm:h-12 rounded-lg border-2 text-base font-black flex items-center justify-center cursor-pointer"
+                >
+                  {{ slot || '' }}
+                </button>
+              </div>
+              <div class="flex flex-wrap justify-center gap-1.5">
+                <button
+                  v-for="(ltr, lIdx) in hangmanLetterBank"
+                  :key="lIdx"
+                  type="button"
+                  :disabled="Boolean(answerFeedback) || usedBankIndices.includes(lIdx)"
+                  @click="pickHangmanLetter(ltr, lIdx)"
+                  :class="usedBankIndices.includes(lIdx) ? 'opacity-30' : 'bg-white dark:bg-slate-800 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-slate-700'"
+                  class="w-9 h-10 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-black text-slate-800 dark:text-slate-100 cursor-pointer transition-colors"
+                >
+                  {{ ltr }}
+                </button>
+              </div>
+              <div v-if="!answerFeedback" class="flex justify-end">
+                <button
+                  type="button"
+                  :disabled="hangmanSlots.filter(Boolean).length === 0 || submitting"
+                  @click="submitHangmanAnswer"
+                  class="px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Verificar Palabra
+                </button>
+              </div>
+            </div>
+
             <!-- Collapsible Pedagogical Feedback -->
             <div
               v-if="answerFeedback"
@@ -483,6 +566,15 @@ const activeMatchLeft = ref(null)
 const matchesMap = ref({})
 const orderDraft = ref([])
 
+// Phase 4 game states
+const memoryCards = ref([])
+const flippedMemory = ref([])
+const matchedPairIds = ref([])
+const memoryAttempts = ref(0)
+const hangmanSlots = ref([])
+const usedBankIndices = ref([])
+const bankIndexPerSlot = ref([])
+
 const remainingSeconds = ref(60)
 const questionStartedAt = ref(Date.now())
 let timerId = null
@@ -533,6 +625,8 @@ const questionTypeLabel = (type) => {
     case 'sopa_letras': return 'Encuentra Palabras'
     case 'relacionar_imagen': return 'Relacionar Parejas'
     case 'ordenar_elementos': return 'Ordenar Elementos'
+    case 'memoria_conceptos': return 'Memoria de Conceptos'
+    case 'ahorcado_pedagogico': return 'Ahorcado Pedagógico'
     default: return 'Pregunta'
   }
 }
@@ -686,6 +780,59 @@ const moveOrderItem = (idx, delta) => {
   orderDraft.value = list
 }
 
+const memoryPairsCount = computed(() => Number(currentQuestion.value?.payload?.pairs_count || 0))
+const hangmanHint = computed(() => String(currentQuestion.value?.payload?.hint || ''))
+const hangmanLetterBank = computed(() => currentQuestion.value?.payload?.letter_bank || [])
+
+const isCardMatched = (card) => matchedPairIds.value.includes(card.pair_id)
+const isCardFlipped = (card) => flippedMemory.value.some(c => c.card_id === card.card_id)
+
+const flipMemoryCard = (card) => {
+  if (flippedMemory.value.length >= 2 || isCardMatched(card) || isCardFlipped(card)) return
+  flippedMemory.value = [...flippedMemory.value, card]
+  if (flippedMemory.value.length === 2) {
+    memoryAttempts.value += 1
+    const [c1, c2] = flippedMemory.value
+    if (c1.pair_id === c2.pair_id) {
+      matchedPairIds.value = [...matchedPairIds.value, c1.pair_id]
+      flippedMemory.value = []
+      if (matchedPairIds.value.length >= memoryPairsCount.value && memoryPairsCount.value > 0) {
+        submitMemoryAnswer()
+      }
+    } else {
+      setTimeout(() => { flippedMemory.value = [] }, 700)
+    }
+  }
+}
+
+const submitMemoryAnswer = () => submitAnswerPayload({ matched_pair_ids: matchedPairIds.value })
+
+const pickHangmanLetter = (ltr, idx) => {
+  const emptyIdx = hangmanSlots.value.findIndex(v => !v)
+  if (emptyIdx === -1) return
+  const nextSlots = [...hangmanSlots.value]
+  nextSlots[emptyIdx] = ltr
+  hangmanSlots.value = nextSlots
+  const nextMap = [...bankIndexPerSlot.value]
+  nextMap[emptyIdx] = idx
+  bankIndexPerSlot.value = nextMap
+  usedBankIndices.value = [...usedBankIndices.value, idx]
+}
+
+const clearHangmanSlot = (slotIdx) => {
+  const bankIdx = bankIndexPerSlot.value[slotIdx]
+  if (bankIdx === undefined || bankIdx === null) return
+  const nextSlots = [...hangmanSlots.value]
+  nextSlots[slotIdx] = ''
+  hangmanSlots.value = nextSlots
+  const nextMap = [...bankIndexPerSlot.value]
+  nextMap[slotIdx] = null
+  bankIndexPerSlot.value = nextMap
+  usedBankIndices.value = usedBankIndices.value.filter(i => i !== bankIdx)
+}
+
+const submitHangmanAnswer = () => submitAnswerPayload({ guessed_word: hangmanSlots.value.join('') })
+
 const submitWordSearchAnswer = () => submitAnswerPayload({ found_words: foundWords.value })
 const submitMatchingAnswer = () => submitAnswerPayload({ matches: matchesMap.value })
 const submitOrderingAnswer = () => submitAnswerPayload({ order: orderDraft.value.map(i => i.label || i.id) })
@@ -701,6 +848,12 @@ const startQuestionTimer = () => {
   activeMatchLeft.value = null
   matchesMap.value = {}
   orderDraft.value = []
+  flippedMemory.value = []
+  matchedPairIds.value = []
+  memoryAttempts.value = 0
+  hangmanSlots.value = []
+  usedBankIndices.value = []
+  bankIndexPerSlot.value = []
   answerFeedback.value = null
   const q = currentQuestion.value
   if (!q) return
@@ -710,6 +863,12 @@ const startQuestionTimer = () => {
   } else if (q.question_type === 'ordenar_elementos') {
     const items = q.payload?.items || parseOptions(q.options).map(label => ({ id: label, label }))
     orderDraft.value = [...items]
+  } else if (q.question_type === 'memoria_conceptos') {
+    memoryCards.value = q.payload?.cards || []
+  } else if (q.question_type === 'ahorcado_pedagogico') {
+    const len = Math.max(2, Number(q.payload?.word_length || 6))
+    hangmanSlots.value = Array(len).fill('')
+    bankIndexPerSlot.value = Array(len).fill(null)
   }
 
   remainingSeconds.value = Math.max(10, Number(q.time_limit_seconds || 60))

@@ -58,3 +58,8 @@ Lista consolidada de mejoras planificadas para próximas versiones de **NexusAca
   - Sin requerir agente IA corriendo en vivo ni costos extra de servidor.
 - [ ] **Recordatorio de skills:** `anatomy` ya está instalada localmente; evaluar si se instalan `isometric-explainer` e `isometric-design` más adelante.
 - [ ] **Nota de visibilidad:** las dinámicas de gamificación y salas en vivo permanecen enfocadas en `student`, `teacher` y `coordinator`.
+
+## Licenciamiento SaaS y Cobranza de Suscripciones (Pendiente de Implementar)
+- [ ] **Modalidad dual en `/settings` (solo proveedor/superadmin):** Suscripción periódica (**30 / 60 / 180 / 365 días**) o Licencia Completa Perpetua.
+- [ ] **Contador regresivo en servidor + estados progresivos:** `active` (>10 días verde / 1–10 días aviso amarillo) → `grace` (5 días prórroga) → `readonly` (consulta/descarga) → `suspended` (bloqueo temporal reversible sin borrar datos, visible solo a `admin`/`staff`).
+- [ ] **Renovación por código/token único firmado (HMAC-SHA256 / Ed25519):** amarrado a `institution_id`, con `nonce` de un solo uso y suma acumulativa de días. Tabla de auditoría `school.license_activations`.

@@ -201,6 +201,15 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <button
+                v-if="canEditExams"
+                @click="isRouletteOpen = true"
+                type="button"
+                class="px-3 py-2 bg-gradient-to-r from-indigo-600/90 to-violet-600/90 hover:from-indigo-600 hover:to-violet-600 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                title="Abrir Ruleta de Clase"
+              >
+                <span>🎯 Ruleta</span>
+              </button>
+              <button
                 v-if="canEditExams && examQuestions.length > 0"
                 @click="isLiveRoomOpen = true"
                 type="button"
@@ -716,6 +725,8 @@
                     <option value="sopa_letras">Encuentra Palabras (Sopa 12×12)</option>
                     <option value="relacionar_imagen">Relacionar Parejas (A ↔ B)</option>
                     <option value="ordenar_elementos">Ordenar Elementos</option>
+                    <option value="memoria_conceptos">Memoria de Conceptos (Cartas)</option>
+                    <option value="ahorcado_pedagogico">Ahorcado Pedagógico (con Pista)</option>
                     <option value="completacion">Completación (Escrita)</option>
                     <option value="respuesta_corta">Desarrollo Corto</option>
                   </select>
@@ -745,18 +756,19 @@
                 </p>
               </div>
 
-              <div v-if="['seleccion_simple', 'seleccion_multiple', 'completa_frase', 'sopa_letras', 'relacionar_imagen', 'ordenar_elementos'].includes(questionForm.question_type)">
+              <div v-if="['seleccion_simple', 'seleccion_multiple', 'completa_frase', 'sopa_letras', 'relacionar_imagen', 'ordenar_elementos', 'memoria_conceptos', 'ahorcado_pedagogico'].includes(questionForm.question_type)">
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   {{
                     questionForm.question_type === 'completa_frase' ? 'Banco de palabras (separadas por coma)' :
                     questionForm.question_type === 'sopa_letras' ? 'Palabras ocultas en la sopa (separadas por coma)' :
-                    questionForm.question_type === 'relacionar_imagen' ? 'Parejas A => B (una por línea)' :
+                    questionForm.question_type === 'relacionar_imagen' || questionForm.question_type === 'memoria_conceptos' ? 'Parejas A => B (una por línea)' :
+                    questionForm.question_type === 'ahorcado_pedagogico' ? 'Pista pedagógica para el estudiante' :
                     questionForm.question_type === 'ordenar_elementos' ? 'Elementos en orden correcto (separados por |)' :
                     'Opciones (separadas por coma)'
                   }}
                 </label>
-                <textarea v-if="questionForm.question_type === 'relacionar_imagen'" v-model="questionForm.optionsRaw" rows="3" placeholder="Teclado => Entrada&#10;Monitor => Salida&#10;Pantalla táctil => Mixto" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
-                <input v-else v-model="questionForm.optionsRaw" :placeholder="questionForm.question_type === 'sopa_letras' ? 'MOUSE, TECLADO, MONITOR, IMPRESORA' : questionForm.question_type === 'ordenar_elementos' ? 'Encender PC|Iniciar sesión|Abrir navegador|Cerrar sesión' : 'Opción A, Opción B, Opción C, Opción D'" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                <textarea v-if="questionForm.question_type === 'relacionar_imagen' || questionForm.question_type === 'memoria_conceptos'" v-model="questionForm.optionsRaw" rows="3" placeholder="Teclado => Entrada&#10;Monitor => Salida&#10;Pantalla táctil => Mixto" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                <input v-else v-model="questionForm.optionsRaw" :placeholder="questionForm.question_type === 'ahorcado_pedagogico' ? 'Ej: Dispositivo apuntador que mueve el cursor' : questionForm.question_type === 'sopa_letras' ? 'MOUSE, TECLADO, MONITOR, IMPRESORA' : questionForm.question_type === 'ordenar_elementos' ? 'Encender PC|Iniciar sesión|Abrir navegador|Cerrar sesión' : 'Opción A, Opción B, Opción C, Opción D'" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
               </div>
 
               <div>
@@ -808,6 +820,13 @@
         </div>
       </div>
     </Teleport>
+    <!-- CLASS ROULETTE MODAL (PHASE 4) -->
+    <exams-class-roulette-modal
+      v-if="isRouletteOpen"
+      :questions="examQuestions"
+      @close="isRouletteOpen = false"
+    />
+
     <!-- LIVE ROOM HOST / PROJECTOR MODAL (PHASE 2) -->
     <exams-live-room-modal
       v-if="isLiveRoomOpen && selectedExam"
@@ -839,6 +858,7 @@ const canEditExams = computed(() => ['admin', 'control_estudio', 'coordinator', 
 
 const isPlayerOpen = ref(false)
 const isLiveRoomOpen = ref(false)
+const isRouletteOpen = ref(false)
 const reorderMode = ref(false)
 const reorderDraft = ref([])
 const dragSourceIndex = ref(null)
@@ -1032,6 +1052,8 @@ const formatQuestionType = (type) => {
     case 'sopa_letras': return 'Encuentra Palabras'
     case 'relacionar_imagen': return 'Relacionar Parejas'
     case 'ordenar_elementos': return 'Ordenar Elementos'
+    case 'memoria_conceptos': return 'Memoria de Conceptos'
+    case 'ahorcado_pedagogico': return 'Ahorcado Pedagógico'
     case 'completacion': return 'Completación'
     case 'respuesta_corta': return 'Desarrollo Corto'
     default: return type || 'Pregunta'
@@ -1221,7 +1243,7 @@ const saveQuestion = async () => {
   } else if (qType === 'sopa_letras') {
     options = questionForm.value.optionsRaw.split(',').map(s => s.trim()).filter(Boolean)
     customPayload = { words: options }
-  } else if (qType === 'relacionar_imagen') {
+  } else if (qType === 'relacionar_imagen' || qType === 'memoria_conceptos') {
     const lines = questionForm.value.optionsRaw.split('\n').map(s => s.trim()).filter(Boolean)
     const pairs = lines.map((line, i) => {
       const [left, right] = line.split('=>').map(s => (s || '').trim())
@@ -1229,6 +1251,12 @@ const saveQuestion = async () => {
     }).filter(p => p.left && p.right)
     options = pairs.map(p => `${p.left} => ${p.right}`)
     customPayload = { pairs }
+  } else if (qType === 'ahorcado_pedagogico') {
+    options = []
+    customPayload = {
+      word: questionForm.value.correct_answer.trim(),
+      hint: questionForm.value.optionsRaw.trim()
+    }
   } else if (qType === 'ordenar_elementos') {
     const items = questionForm.value.optionsRaw.split('|').map(s => s.trim()).filter(Boolean)
     options = items
