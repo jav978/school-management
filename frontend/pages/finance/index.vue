@@ -652,21 +652,49 @@
 
           <!-- Modal Scrollable Content -->
           <form @submit.prevent="submitPayment" class="p-6 space-y-4 overflow-y-auto flex-1">
-            <!-- Student Selector (Required to auto-reconcile student_fees & unlock solvency) -->
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                Estudiante Asociado (Conciliación de Solvencia)
-              </label>
+            <!-- Student Selector with fast accent-insensitive search -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  Estudiante Asociado (Conciliación de Solvencia)
+                </label>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  {{ filteredSelectableStudents.length }} coincidencia{{ filteredSelectableStudents.length === 1 ? '' : 's' }}
+                </span>
+              </div>
+              <input
+                v-if="!isParent && selectableStudents.length > 5"
+                v-model="studentPickerQuery"
+                type="search"
+                data-testid="payment-student-search"
+                placeholder="Buscar estudiante por nombre, apellido, cédula o grado..."
+                class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500"
+              />
               <select
                 v-model="form.student_id"
                 data-testid="payment-student-select"
                 class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-850 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
               >
                 <option value="">-- Seleccionar estudiante --</option>
-                <option v-for="st in selectableStudents" :key="st.id" :value="st.id">
+                <option v-for="st in filteredSelectableStudents" :key="st.id" :value="st.id">
                   {{ st.last_name }} {{ st.first_name }} ({{ st.class_name || st.grade_name || st.student_code || `#${st.id}` }})
                 </option>
               </select>
+            </div>
+
+            <!-- Two-Account Distribution Reference (2026-2027) -->
+            <div class="rounded-xl border border-blue-200/70 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 p-3 text-xs space-y-1.5">
+              <p class="font-bold text-blue-900 dark:text-blue-200">Distribución oficial de aranceles 2026–2027</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
+                <div class="p-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70">
+                  <p class="font-semibold text-slate-900 dark:text-white">Aporte Colegio · Banco Banesco</p>
+                  <p class="tabular-nums">Plan de Inversión: <strong>$50</strong> · Matrícula: <strong>$60</strong> · Mensualidad: <strong>$30</strong></p>
+                </div>
+                <div class="p-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70">
+                  <p class="font-semibold text-slate-900 dark:text-white">Sociedad de Padres · Banco de Venezuela</p>
+                  <p class="tabular-nums">Mensualidad (50%): <strong>$30</strong> (total mes: <strong>$60</strong>)</p>
+                </div>
+              </div>
             </div>
             <!-- Payer Name & Last Name -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1237,11 +1265,32 @@ const financeTabs = [
 const activeFinanceTab = ref('payments')
 const solvencyHubRef = ref(null)
 
-// Selectable students for payment-to-fee reconciliation
+// Selectable students for payment-to-fee reconciliation (with accent-insensitive search)
 const allStudents = ref([])
 const parentStudents = ref([])
 const parentOpenFees = ref([])
+const studentPickerQuery = ref('')
 const selectableStudents = computed(() => (isParent.value ? parentStudents.value : allStudents.value))
+
+const normalizeSearchText = (val) =>
+  String(val || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
+const filteredSelectableStudents = computed(() => {
+  const list = selectableStudents.value || []
+  const raw = normalizeSearchText(studentPickerQuery.value)
+  if (!raw) return list
+  const tokens = raw.split(/\s+/).filter(Boolean)
+  return list.filter(st => {
+    const haystack = normalizeSearchText(
+      `${st.last_name || ''} ${st.first_name || ''} ${st.student_code || ''} ${st.id_card || ''} ${st.class_name || ''} ${st.grade_name || ''}`
+    )
+    return tokens.every(tok => haystack.includes(tok))
+  })
+})
 
 // State
 const payments = ref([])

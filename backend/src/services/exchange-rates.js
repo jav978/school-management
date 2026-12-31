@@ -50,26 +50,8 @@ class ExchangeRatesService extends KnexService {
 }
 
 module.exports = function (app) {
-  app.use('exchange-rates', new ExchangeRatesService({
-    Model: app.get('knexClient'),
-    name: 'school.exchange_rates',
-    paginate: { default: 30, max: 100 }
-  }))
-
-  app.service('exchange-rates').hooks({
-    before: {
-      all: [authenticateHook],
-      create: [restrictToRoles('admin', 'coordinator'), validateZod(exchangeRateSchema)],
-      patch: [restrictToRoles('admin', 'coordinator'), validateZod(exchangeRateSchema)],
-      remove: [restrictToRoles('admin')]
-    },
-    after: {
-      create: [recordAuditLog('exchange_rates')],
-      patch: [recordAuditLog('exchange_rates')]
-    }
-  })
-
-  // Cached real-time BCV official USD/VES & EUR/VES endpoint (with DB fallback)
+  // IMPORTANT: Register /exchange-rates/bcv-live BEFORE app.use('exchange-rates', ...)
+  // so Express does NOT treat 'bcv-live' as a Feathers /:id route requiring auth!
   let bcvCache = { fetchedAt: 0, payload: null }
   const CACHE_TTL_MS = 10 * 60 * 1000 // 10 minutes
 
@@ -144,5 +126,24 @@ module.exports = function (app) {
     }
 
     return res.json(payload)
+  })
+
+  app.use('exchange-rates', new ExchangeRatesService({
+    Model: app.get('knexClient'),
+    name: 'school.exchange_rates',
+    paginate: { default: 30, max: 100 }
+  }))
+
+  app.service('exchange-rates').hooks({
+    before: {
+      all: [authenticateHook],
+      create: [restrictToRoles('admin', 'coordinator'), validateZod(exchangeRateSchema)],
+      patch: [restrictToRoles('admin', 'coordinator'), validateZod(exchangeRateSchema)],
+      remove: [restrictToRoles('admin')]
+    },
+    after: {
+      create: [recordAuditLog('exchange_rates')],
+      patch: [recordAuditLog('exchange_rates')]
+    }
   })
 }

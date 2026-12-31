@@ -365,6 +365,18 @@
               ${{ Number(ft.amount || 0).toFixed(2) }}
             </span>
           </div>
+          <!-- Two-account bank split breakdown -->
+          <div v-if="parseBankSplits(ft.bank_splits).length > 0" class="flex flex-wrap gap-1.5">
+            <span
+              v-for="(sp, sIdx) in parseBankSplits(ft.bank_splits)"
+              :key="`sp-${ft.id}-${sIdx}`"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 border border-blue-200/70 dark:border-blue-800/60 tabular-nums"
+            >
+              <span>{{ sp.bank }}:</span>
+              <strong>${{ Number(sp.amount || 0).toFixed(2) }}</strong>
+              <span v-if="sp.percent" class="opacity-70">({{ sp.percent }}%)</span>
+            </span>
+          </div>
           <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px]">
             <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
               {{ ft.frequency === 'monthly' ? 'Mensual' : ft.frequency === 'annual' ? 'Anual' : 'Único' }}
@@ -647,6 +659,17 @@ const loadClasses = async () => {
     const res: any = await api.get('classes?$limit=100')
     classesList.value = res?.data || res || []
   } catch (_) {}
+}
+
+const parseBankSplits = (val) => {
+  if (Array.isArray(val)) return val
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val)
+      return Array.isArray(parsed) ? parsed : []
+    } catch { return [] }
+  }
+  return []
 }
 
 const loadStudentFees = async () => {
