@@ -20,9 +20,10 @@ Lista consolidada de mejoras planificadas para próximas versiones de **NexusAca
 ## 3. Pedagogía, Biblioteca Digital y Evaluaciones
 - [ ] **Biblioteca Digital Pedagógica** por grado, materia y lapso:
   - Carga y enlaces de libros **PDF**, guías **`.docx`**, videos de **YouTube**, audios/notas de voz **`.mp3`**, videos **`.mp4`**, infografías e imágenes.
-- [ ] **Quizzes y exámenes interactivos para el estudiante** (reutilizando `exams` y `exam-questions`):
-  - Selección simple, verdadero/falso, completación y selección de palabras.
-  - Generación de preguntas vinculadas a los recursos de la Biblioteca Digital.
+- [ ] **Evaluaciones gamificadas y lúdicas en línea (inspirado en TOMi Digital)** sobre `exams` y `exam-questions`:
+  - **Fase 1 (MVP):** Selección simple, verdadero/falso, completación y selección de palabras + temporizador por pregunta + calificación automática directa a `/grades` (`1–20` o `C / P / I`).
+  - **Fase 2 (En vivo y con juegos):** Código de sala / QR para acceso desde móvil, retos cronometrados y mecánicas lúdicas (emparejar parejas, ordenar pasos, trivia por rondas), retroalimentación inmediata y tablero en vivo para el docente.
+  - **Fase 3 (Refuerzo y Biblioteca Digital):** Preguntas vinculadas a recursos multimedia de la Biblioteca Digital y ejercicios de repaso automáticos según los errores más frecuentes de la sección.
 - [ ] **Plantilla oficial del colegio para tareas** (ej. modelo PowerPoint y PDF con membrete descargable desde `/assignments`).
 - [ ] **Importación masiva por Excel en `/planning`** (interfaz visual para planificaciones docentes).
 
