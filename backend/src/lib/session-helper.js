@@ -343,7 +343,13 @@ async function createActiveSession({ app, db, user, params = {}, allowReplace = 
     if (activeExisting) {
       const existingLastSeen = new Date(activeExisting.updated_at || activeExisting.started_at)
       const existingUaHash = parseDeviceMeta(activeExisting.user_agent || '').uaHash
-      const isDifferentDevice = existingUaHash !== uaHash
+      const isSameBrowserAndIp = Boolean(
+        activeExisting.browser &&
+        activeExisting.ip_address &&
+        activeExisting.browser === browser &&
+        activeExisting.ip_address === ip
+      )
+      const isDifferentDevice = existingUaHash !== uaHash && !isSameBrowserAndIp
       const isRecentlyActive = existingLastSeen > activeCutoff
 
       if (isDifferentDevice && isRecentlyActive) {

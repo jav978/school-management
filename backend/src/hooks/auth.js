@@ -1,6 +1,6 @@
 const { authenticate } = require('@feathersjs/authentication')
 const { Forbidden, NotAuthenticated } = require('@feathersjs/errors')
-const { parseDeviceMeta, writeSecurityAudit } = require('../lib/session-helper')
+const { extractClientMeta, writeSecurityAudit } = require('../lib/session-helper')
 
 const baseAuthenticate = authenticate('jwt')
 const sessionHeartbeatCache = new Map()
@@ -82,18 +82,23 @@ const authenticateHook = async (context) => {
       throw new NotAuthenticated('Su sesión se cerró automáticamente por inactividad para proteger la integridad de los datos.')
     }
 
-    // Bind JWT strictly to originating browser/device UA hash to stop stolen-token replay
+    // Bind JWT strictly to originating browser/device UA hash to stop stolen-token replay,
+    // while allowing harmless same-IP + same-browser UA changes (e.g. Chrome DevTools mobile emulation / F12 or minor updates).
     if (authPayload.ua_hash && context.params?.headers?.['user-agent']) {
-      const incomingUaHash = parseDeviceMeta(context.params.headers['user-agent']).uaHash
-      if (incomingUaHash !== authPayload.ua_hash) {
-        await writeSecurityAudit(db, {
-          userId: authPayload.sub,
-          action: 'SESSION_HIJACK_BLOCKED',
-          table_name: 'user_sessions',
-          notes: `Token JWT rechazado por cambio de dispositivo/navegador en sesión ${authPayload.session_id}`,
-          params: context.params
-        }).catch(() => {})
-        throw new NotAuthenticated('Sesión bloqueada por cambio de navegador o dispositivo. Inicie sesión nuevamente.')
+      const incomingMeta = extractClientMeta(context.params)
+      if (incomingMeta.uaHash !== authPayload.ua_hash) {
+        const sameBrowser = Boolean(session.browser && incomingMeta.browser === session.browser)
+        const sameIp = Boolean(session.ip_address && incomingMeta.ip === session.ip_address)
+        if (!(sameBrowser && sameIp)) {
+          await writeSecurityAudit(db, {
+            userId: authPayload.sub,
+            action: 'SESSION_HIJACK_BLOCKED',
+            tableName: 'user_sessions',
+            notes: `Token JWT rechazado por cambio de dispositivo/navegador en sesión ${authPayload.session_id} (${session.browser}/${session.ip_address} -> ${incomingMeta.browser}/${incomingMeta.ip})`,
+            params: context.params
+          }).catch(() => {})
+          throw new NotAuthenticated('Sesión bloqueada por cambio de navegador o dispositivo. Inicie sesión nuevamente.')
+        }
       }
     }
 
