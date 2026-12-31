@@ -191,6 +191,81 @@ app.get('/oauth/status', (req, res) => {
   })
 })
 
+// Public Live BCV Official Exchange Rate Endpoint (USD/VES & EUR/VES, 10-min cache + DB fallback)
+let bcvLiveCache = { fetchedAt: 0, payload: null }
+const BCV_CACHE_TTL_MS = 10 * 60 * 1000
+app.get('/exchange-rates/bcv-live', async (req, res) => {
+  const db = app.get('knexClient')
+  const force = req.query.force === '1' || req.query.force === 'true'
+
+  if (!force && bcvLiveCache.payload && Date.now() - bcvLiveCache.fetchedAt < BCV_CACHE_TTL_MS) {
+    return res.json({ ...bcvLiveCache.payload, cached: true })
+  }
+
+  const fetchJson = async (url) => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 5000)
+    try {
+      const resp = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
+      if (!resp.ok) return null
+      return await resp.json()
+    } catch (_) {
+      return null
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  const [usdRes, eurRes] = await Promise.all([
+    fetchJson('https://ve.dolarapi.com/v1/dolares/oficial'),
+    fetchJson('https://ve.dolarapi.com/v1/euros/oficial')
+  ])
+
+  let usdRate = Number(usdRes?.promedio || usdRes?.venta || 0) || null
+  let eurRate = Number(eurRes?.promedio || eurRes?.venta || 0) || null
+  let source = 'BCV Oficial (tiempo real)'
+  let updatedAt = usdRes?.fechaActualizacion || eurRes?.fechaActualizacion || new Date().toISOString()
+
+  if (!usdRate && db) {
+    const dbUsd = await db('school.exchange_rates')
+      .where({ is_deleted: false, is_active: true, currency_from: 'USD' })
+      .orderBy('effective_date', 'desc')
+      .orderBy('id', 'desc')
+      .first()
+      .catch(() => null)
+    if (dbUsd?.rate) {
+      usdRate = Number(dbUsd.rate)
+      source = 'BCV (última tasa guardada)'
+      updatedAt = dbUsd.effective_date || dbUsd.updated_at || updatedAt
+    }
+  }
+
+  if (!eurRate && db) {
+    const dbEur = await db('school.exchange_rates')
+      .where({ is_deleted: false, is_active: true, currency_from: 'EUR' })
+      .orderBy('effective_date', 'desc')
+      .orderBy('id', 'desc')
+      .first()
+      .catch(() => null)
+    eurRate = dbEur?.rate ? Number(dbEur.rate) : null
+  }
+
+  const payload = {
+    usd_ves: usdRate ? Number(usdRate.toFixed(4)) : null,
+    eur_ves: eurRate ? Number(eurRate.toFixed(4)) : null,
+    source,
+    updated_at: updatedAt,
+    live: Boolean(usdRes?.promedio || eurRes?.promedio),
+    cached: false
+  }
+
+  if (payload.usd_ves || payload.eur_ves) {
+    bcvLiveCache = { fetchedAt: Date.now(), payload }
+  }
+
+  return res.json(payload)
+})
+
 // Concurrency & Brute-Force Protection (Rate Limiters)
 app.use('/authentication', authLimiter)
 app.use('/two-factor', authLimiter)
