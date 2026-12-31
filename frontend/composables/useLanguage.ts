@@ -150,6 +150,23 @@ export const translations: Record<Language, Record<string, any>> = {
     backupsTitle: 'Respaldos y Migración de Datos',
     backupsSubtitle: 'Copias de seguridad transaccionales, snapshots de prevención y asistente para ingesta histórica de 5 a 20 años',
 
+    // Login Page Keys
+    loginTitle: 'Iniciar sesión',
+    loginSubtitle: 'Ingresa con el correo electrónico autorizado por la Dirección',
+    loginEmailLabel: 'Correo electrónico',
+    loginPasswordLabel: 'Contraseña',
+    loginPasswordPlaceholder: 'Ingresa tu contraseña',
+    loginForgotPassword: '¿Olvidaste tu clave?',
+    loginSubmit: 'Entrar al sistema',
+    loginSubmitting: 'Verificando acceso...',
+    loginProtectedSession: 'Sesión única protegida',
+    loginVerifyDocs: 'Verificación pública de documentos',
+    loginHeroBadge: 'Plataforma Académica y Administrativa',
+    loginHeroTitle: 'Gestión escolar ágil, trazable y en tiempo real para toda la comunidad educativa',
+    loginHeroDesc: 'Centraliza matrícula, planificación, calificaciones, asistencia diaria, control de solvencia y emisión oficial de boletas con verificación QR.',
+    loginIdleTitle: 'Sesión cerrada por seguridad:',
+    loginIdleBody: 'la sesión se cerró por inactividad para proteger la integridad de los datos. Inicia sesión nuevamente para continuar.',
+
     // Common Actions & Buttons
     save: 'Guardar',
     saveChanges: 'Guardar Cambios',
@@ -455,6 +472,23 @@ export const translations: Record<Language, Record<string, any>> = {
     auditLogsSubtitle: 'Immutable log of changes in grades, payments, students, terms and backups',
     backupsTitle: 'Backups & Data Migration',
     backupsSubtitle: 'Transactional backups, safety snapshots and historical data import wizard (5 to 20 years)',
+
+    // Login Page Keys
+    loginTitle: 'Sign in',
+    loginSubtitle: 'Sign in with the email address authorized by Administration',
+    loginEmailLabel: 'Email address',
+    loginPasswordLabel: 'Password',
+    loginPasswordPlaceholder: 'Enter your password',
+    loginForgotPassword: 'Forgot password?',
+    loginSubmit: 'Sign in to system',
+    loginSubmitting: 'Verifying access...',
+    loginProtectedSession: 'Single protected session',
+    loginVerifyDocs: 'Public document verification',
+    loginHeroBadge: 'Academic & Administrative Platform',
+    loginHeroTitle: 'Agile, traceable and real-time school management for the entire educational community',
+    loginHeroDesc: 'Centralize enrollment, planning, grades, daily attendance, solvency tracking and official report cards with QR verification.',
+    loginIdleTitle: 'Session closed for security:',
+    loginIdleBody: 'your session was closed due to inactivity to protect data integrity. Please sign in again to continue.',
 
     // Common Actions & Buttons
     save: 'Save',

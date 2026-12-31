@@ -78,15 +78,15 @@
         <!-- Core Value Statement -->
         <div class="relative z-10 max-w-xl space-y-6 my-auto py-8">
           <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-            {{ institution.hero_badge || 'Plataforma Académica y Administrativa' }}
+            {{ currentLang === 'en' ? t('loginHeroBadge') : (institution.hero_badge || t('loginHeroBadge')) }}
           </p>
 
           <h2 class="text-3xl xl:text-4xl font-semibold font-display text-[var(--text-heading)] leading-tight tracking-tight">
-            {{ institution.hero_title || 'Gestión escolar ágil, trazable y en tiempo real para toda la comunidad educativa' }}
+            {{ currentLang === 'en' ? t('loginHeroTitle') : (institution.hero_title || t('loginHeroTitle')) }}
           </h2>
 
           <p class="text-sm xl:text-base text-[var(--text-muted)] leading-relaxed">
-            {{ institution.hero_description || 'Centraliza matrícula, planificación, calificaciones, asistencia diaria, control de solvencia y emisión oficial de boletas con verificación QR.' }}
+            {{ currentLang === 'en' ? t('loginHeroDesc') : (institution.hero_description || t('loginHeroDesc')) }}
           </p>
 
           <!-- Clean Feature Pillars -->
@@ -111,7 +111,7 @@
             class="text-[var(--text-main)] hover:text-[var(--primary)] transition-colors inline-flex items-center gap-1.5 flex-shrink-0"
           >
             <ui-icon name="shield" size="xs" />
-            <span>Verificación pública de documentos</span>
+            <span>{{ t('loginVerifyDocs') }}</span>
           </NuxtLink>
         </div>
       </aside>
@@ -183,10 +183,10 @@
             <div class="flex flex-col items-center text-center mb-5 sm:mb-6">
               <img :src="brandLogo" :alt="`Logo ${brandName}`" class="w-11 h-11 sm:w-12 sm:h-12 object-contain mb-3" />
               <h1 class="text-xl sm:text-2xl font-semibold font-display text-[var(--text-heading)] tracking-tight">
-                Iniciar sesión
+                {{ t('loginTitle') }}
               </h1>
               <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1 leading-snug">
-                Ingresa con el correo electrónico autorizado por la Dirección
+                {{ t('loginSubtitle') }}
               </p>
             </div>
 
@@ -199,7 +199,7 @@
             >
               <ui-icon name="shield" size="sm" class="flex-shrink-0 mt-0.5" />
               <span>
-                <strong>Sesión cerrada por seguridad:</strong> la sesión se cerró por inactividad para proteger la integridad de los datos. Inicia sesión nuevamente para continuar.
+                <strong>{{ t('loginIdleTitle') }}</strong> {{ t('loginIdleBody') }}
               </span>
             </div>
 
@@ -207,7 +207,7 @@
             <form @submit.prevent="handleLogin" class="space-y-4" novalidate>
               <div class="space-y-1.5">
                 <label for="login-email" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                  Correo electrónico
+                  {{ t('loginEmailLabel') }}
                 </label>
                 <input
                   id="login-email"
@@ -224,13 +224,13 @@
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label for="login-password" class="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                    Contraseña
+                    {{ t('loginPasswordLabel') }}
                   </label>
                   <NuxtLink
                     to="/auth/forgot-password"
                     class="link-accent inline-flex items-center min-h-[36px] px-1 text-xs font-medium"
                   >
-                    ¿Olvidaste tu clave?
+                    {{ t('loginForgotPassword') }}
                   </NuxtLink>
                 </div>
 
@@ -243,7 +243,7 @@
                     autocomplete="current-password"
                     :disabled="loading"
                     class="input-field min-h-[44px] pr-12"
-                    placeholder="Ingresa tu contraseña"
+                    :placeholder="t('loginPasswordPlaceholder')"
                   />
                   <button
                     type="button"
@@ -275,7 +275,7 @@
                 class="w-full btn-primary py-2.5 min-h-[46px] text-sm font-semibold"
               >
                 <ui-icon v-if="loading" name="loader" size="sm" class="animate-spin" />
-                <span>{{ loading ? 'Verificando acceso...' : 'Entrar al sistema' }}</span>
+                <span>{{ loading ? t('loginSubmitting') : t('loginSubmit') }}</span>
                 <ui-icon v-if="!loading" name="arrowRight" size="sm" />
               </button>
             </form>
@@ -284,7 +284,7 @@
             <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
               <span class="inline-flex items-center gap-1.5 min-w-0">
                 <ui-icon name="shieldCheck" size="xs" class="flex-shrink-0 text-slate-400" />
-                <span class="truncate">Sesión única protegida</span>
+                <span class="truncate">{{ t('loginProtectedSession') }}</span>
               </span>
               <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium tabular-nums whitespace-nowrap flex-shrink-0">
                 {{ institution.academic_year_label || '2026–2027' }}
@@ -326,7 +326,7 @@ definePageMeta({
 
 import { useLanguage } from '~/composables/useLanguage'
 
-const { currentLang, setLanguage } = useLanguage()
+const { currentLang, setLanguage, t } = useLanguage()
 const authStore = useAuthStore()
 const { institution, fetchInstitution } = useInstitution()
 const { mode, preset } = useThemeSystem()
