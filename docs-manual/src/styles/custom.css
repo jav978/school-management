@@ -1,4 +1,4 @@
-/* NexusAcademix theme accents & high-contrast header for Starlight */
+/* NexusAcademix theme accents & AAA contrast for Starlight (Dark & Light) */
 :root,
 :root[data-theme='dark'] {
   --sl-color-accent-low: #172554;
@@ -15,24 +15,39 @@
   --sl-color-bg: #0b1120;
   --sl-color-bg-nav: #0f172a;
   --sl-color-bg-sidebar: #0d1526;
+  --sl-color-bg-inline-code: #1e293b;
   --sl-color-hairline: #1e293b;
   --sl-color-hairline-shade: #1e293b;
   --sl-color-hairline-light: #334155;
   --sl-color-text: #e2e8f0;
   --sl-color-text-accent: #93c5fd;
+  --sl-color-text-invert: #0f172a;
 }
 
+/* Light mode MUST invert Starlight's white/gray/black scale */
 :root[data-theme='light'] {
   --sl-color-accent-low: #dbeafe;
   --sl-color-accent: #1e3a8a;
   --sl-color-accent-high: #172554;
+  --sl-color-white: #0f172a;
+  --sl-color-gray-1: #1e293b;
+  --sl-color-gray-2: #334155;
+  --sl-color-gray-3: #475569;
+  --sl-color-gray-4: #64748b;
+  --sl-color-gray-5: #cbd5e1;
+  --sl-color-gray-6: #f1f5f9;
+  --sl-color-gray-7: #f8fafc;
+  --sl-color-black: #ffffff;
   --sl-color-bg: #f8fafc;
   --sl-color-bg-nav: #ffffff;
   --sl-color-bg-sidebar: #ffffff;
+  --sl-color-bg-inline-code: #eff6ff;
   --sl-color-hairline: #e2e8f0;
   --sl-color-hairline-shade: #cbd5e1;
+  --sl-color-hairline-light: #e2e8f0;
   --sl-color-text: #1e293b;
-  --sl-color-text-accent: #1d4ed8;
+  --sl-color-text-accent: #1e3a8a;
+  --sl-color-text-invert: #ffffff;
 }
 
 /* Guarantee crisp readability in Starlight top navigation bar */
@@ -47,33 +62,45 @@ header.header .site-title span {
   font-weight: 700;
 }
 
-:root[data-theme='light'] header.header .site-title,
-:root[data-theme='light'] header.header .site-title span {
-  color: #0f172a !important;
-}
-
 header.header button,
 header.header a,
 header.header select {
   color: var(--sl-color-gray-1) !important;
 }
 
-:root[data-theme='light'] header.header button,
-:root[data-theme='light'] header.header a,
-:root[data-theme='light'] header.header select {
-  color: #1e293b !important;
-}
-
 header.header site-search button[data-open-modal] {
   background-color: var(--sl-color-gray-6) !important;
-  border: 1px solid var(--sl-color-gray-4) !important;
-  color: var(--sl-color-gray-1) !important;
+  border: 1px solid var(--sl-color-gray-5) !important;
+  color: var(--sl-color-gray-2) !important;
 }
 
-:root[data-theme='light'] header.header site-search button[data-open-modal] {
-  background-color: #f1f5f9 !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #334155 !important;
+header.header site-search kbd {
+  background-color: var(--sl-color-black) !important;
+  color: var(--sl-color-gray-1) !important;
+  border: 1px solid var(--sl-color-gray-5) !important;
+}
+
+/* Inline code pills */
+:root[data-theme='light'] .sl-markdown-content :not(pre) > code {
+  background-color: #eff6ff !important;
+  color: #1e3a8a !important;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.35rem;
+}
+
+:root[data-theme='dark'] .sl-markdown-content :not(pre) > code {
+  background-color: #1e293b !important;
+  color: #bfdbfe !important;
+  border: 1px solid #334155;
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.35rem;
+}
+
+/* Active sidebar item readability */
+.sidebar-content a[aria-current='page'] {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
 /* Hero banner & role card polish (both dark & light themes) */
@@ -121,7 +148,7 @@ header.header site-search button[data-open-modal] {
   border: 1px solid var(--sl-color-gray-5);
   border-radius: 0.75rem;
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.18);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.14);
   margin: 1.25rem 0;
 }
 
