@@ -13,11 +13,11 @@
               v-if="!canManage"
               class="px-2 py-0.5 rounded-md text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
             >
-              Consulta Exclusiva · Solo Lectura
+              {{ t('readOnlyBadge') }}
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            U.E. Colegio "Santa Luisa" · Bloques académicos de 45 min · Año Escolar {{ academicYear }}
+            U.E. Colegio "Santa Luisa" · {{ t('schedulesSubtitle') }} {{ academicYear }}
           </p>
         </div>
       </div>
@@ -635,6 +635,9 @@ const PRIMARIA_SLOTS = [
   { start: '11:25', end: '12:10', type: 'slot' }
 ]
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const { activeStudent, activeStudentKey } = useActiveStudent()
 const { $api } = useNuxtApp()

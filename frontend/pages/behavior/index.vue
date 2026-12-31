@@ -1,14 +1,14 @@
 <template>
   <div class="space-y-6">
     <ui-page-header
-      title="Convivencia Escolar"
-      subtitle="Registro de incidencias disciplinarias, citaciones a representantes y reconocimientos de conducta"
+      :title="t('behaviorTitle')"
+      :subtitle="t('behaviorSubtitle')"
     >
       <template #actions>
         <ui-help-video-button module-key="incidents" />
         <button v-if="canManage" type="button" class="btn-primary" @click="openModal()">
           <ui-icon name="plus" size="sm" />
-          <span>Registrar incidencia</span>
+          <span>{{ t('registerIncidentBtn') }}</span>
         </button>
       </template>
     </ui-page-header>
@@ -178,6 +178,9 @@ import { useAuthStore } from '~/stores/auth'
 import { useToast } from '~/composables/useToast'
 import { useZodForm } from '~/composables/useZodForm'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()

@@ -6,10 +6,10 @@
         <ui-icon name="planning" size="lg" class="text-slate-700 dark:text-slate-300" />
         <div>
           <h1 class="text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
-            Plan de Evaluación y Actividades
+            {{ t('planningTitle') }}
           </h1>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Temas y competencias C1–C10 por Momento, ponderaciones (20 Pts / 100%) e instrumentos de evaluación.
+            {{ t('planningSubtitle') }}
           </p>
         </div>
       </div>
@@ -21,7 +21,7 @@
           class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5"
         >
           <ui-icon name="fileText" size="xs" />
-          <span>Instrumentos MPPE</span>
+          <span>{{ t('instrumentsBtn') }}</span>
         </NuxtLink>
 
         <NuxtLink
@@ -564,6 +564,9 @@ import { useToast } from '~/composables/useToast'
 import { useVectorPdf } from '~/composables/useVectorPdf'
 import { useInstitution } from '~/composables/useInstitution'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const api = useApi()
 const authStore = useAuthStore()
 const toast = useToast()

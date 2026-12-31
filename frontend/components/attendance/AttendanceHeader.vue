@@ -6,11 +6,11 @@
           <ui-icon name="planning" size="sm" />
         </div>
         <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
-          Control de Asistencia
+          {{ t('attendanceTitle') }}
         </h1>
       </div>
       <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-        Registro diario de asistencia, tardanzas e inasistencias justificadas por aula
+        {{ t('attendanceSubtitle') }}
       </p>
     </div>
 
@@ -81,6 +81,9 @@
 </template>
 
 <script setup>
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 defineProps({
   canManage: { type: Boolean, default: false },
   isParent: { type: Boolean, default: false },

@@ -9,11 +9,11 @@
             <ui-icon name="user" size="sm" />
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 dark:text-white tracking-tight">
-            Padres y Representantes Legales
+            {{ t('parentsTitle') }}
           </h1>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
-          U.E Santa Luisa • Directorio de representantes legales, datos de contacto de emergencia y estudiantes vinculados
+          U.E Santa Luisa • {{ t('parentsSubtitle') }}
         </p>
       </div>
 
@@ -794,6 +794,9 @@ import { useAuthStore } from '~/stores/auth'
 import { useToast } from '~/composables/useToast'
 import { useApi } from '~/composables/useApi'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const toast = useToast()
 const api = useApi()

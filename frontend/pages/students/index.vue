@@ -8,7 +8,7 @@
             <ui-icon name="students" size="sm" />
           </div>
           <h1 class="text-xl sm:text-2xl font-semibold font-display text-slate-900 dark:text-white tracking-tight truncate">
-            {{ isTeacher ? 'Nómina de Estudiantes Asignados' : 'Gestión de Estudiantes' }}
+            {{ isTeacher ? t('studentsTitleTeacher') : t('studentsTitleAdmin') }}
           </h1>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -27,7 +27,7 @@
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium py-2.5 px-4 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
         >
           <ui-icon name="fileText" size="sm" />
-          <span>Planilla de Matrícula</span>
+          <span>{{ t('enrollmentFormBtn') }}</span>
         </button>
 
         <button
@@ -1197,6 +1197,9 @@ const { formatPersonName } = useTextFormat()
 const { matchesSearchTokens } = useSearchFilter()
 
 const toast = useToast()
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const route = useRoute()
 const { institution } = useInstitution()

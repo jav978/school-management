@@ -10,11 +10,11 @@
             </svg>
           </div>
           <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-850 dark:text-white tracking-tight">
-            Boletas de Calificaciones y Rendimiento
+            {{ t('boletasTitle') }}
           </h1>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Emisión oficial con 3 modelos de diseño, escala dual venezolana y verificación QR
+          {{ t('boletasSubtitle') }}
         </p>
       </div>
 
@@ -727,6 +727,9 @@ import { useAuthStore } from '~/stores/auth'
 import { useActiveStudent } from '~/composables/useActiveStudent'
 import { useVectorPdf } from '~/composables/useVectorPdf'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const api = useApi()
 const toast = useToast()
 const authStore = useAuthStore()

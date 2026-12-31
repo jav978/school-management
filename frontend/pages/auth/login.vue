@@ -16,6 +16,26 @@
       />
     </div>
 
+    <!-- Top-Right Global Language Switcher (ES / EN from login!) -->
+    <div class="fixed top-4 right-4 z-40 inline-flex items-center rounded-xl bg-[var(--bg-surface)]/90 backdrop-blur-xs border border-[var(--border-color)] p-0.5 text-[11px] font-bold shadow-sm">
+      <button
+        type="button"
+        @click="setLanguage('es')"
+        :class="currentLang === 'es' ? 'bg-[var(--primary)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
+        class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+      >
+        ES
+      </button>
+      <button
+        type="button"
+        @click="setLanguage('en')"
+        :class="currentLang === 'en' ? 'bg-[var(--primary)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
+        class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+      >
+        EN
+      </button>
+    </div>
+
     <!-- Main Split Responsive Container -->
     <div class="app-content flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[100dvh] w-full max-w-full">
       <!-- Left Institutional Identity Column (Desktop — instant CSS light/dark switch + active Theme Preset) -->
@@ -304,6 +324,9 @@ definePageMeta({
   layout: false
 })
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { currentLang, setLanguage } = useLanguage()
 const authStore = useAuthStore()
 const { institution, fetchInstitution } = useInstitution()
 const { mode, preset } = useThemeSystem()

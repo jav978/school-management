@@ -14,10 +14,10 @@
           </div>
           <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white tracking-tight leading-tight">
-              Cuerpo Docente
+              {{ t('teachersTitle') }}
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-              U.E Colegio "Santa Luisa" • Gestión académica, departamentos curriculares y asignación de cátedras
+              U.E Colegio "Santa Luisa" • {{ t('teachersSubtitle') }}
             </p>
           </div>
         </div>
@@ -1186,6 +1186,9 @@ import { useAuthStore } from '~/stores/auth'
 import { useToast } from '~/composables/useToast'
 import { useApi } from '~/composables/useApi'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const toast = useToast()
 const api = useApi()
