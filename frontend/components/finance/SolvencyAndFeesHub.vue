@@ -422,6 +422,16 @@
               </select>
             </div>
 
+            <div v-if="overrideModal.override_type === 'exonerado'">
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Categoría de Exoneración *</label>
+              <select v-model="overrideModal.exemption_category" data-testid="override-category-select" class="input-field text-xs min-h-[38px]">
+                <option value="hijo_trabajador">Hijo/a de Trabajador (Personal Administrativo / Obrero)</option>
+                <option value="hijo_docente">Hijo/a de Docente</option>
+                <option value="beca_externa">Becado/a por Terceros</option>
+                <option value="caso_especial">Caso Especial (Hermanas / Dirección)</option>
+              </select>
+            </div>
+
             <div v-if="overrideModal.override_type === 'prorroga'">
               <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Válida hasta *</label>
               <input v-model="overrideModal.valid_until" type="date" required data-testid="override-valid-until-input" class="input-field text-xs min-h-[38px]" />
@@ -496,6 +506,7 @@ const overrideModal = reactive({
   open: false,
   student: null as any,
   override_type: 'prorroga',
+  exemption_category: 'hijo_trabajador',
   valid_until: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
   reason: ''
 })
@@ -605,6 +616,7 @@ const saveGraceDays = async () => {
 const openOverrideModal = (row: any) => {
   overrideModal.student = row
   overrideModal.override_type = row.override?.override_type || 'prorroga'
+  overrideModal.exemption_category = row.override?.exemption_category || 'hijo_trabajador'
   overrideModal.valid_until = row.override?.valid_until || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
   overrideModal.reason = row.override?.reason || ''
   overrideModal.open = true
@@ -618,6 +630,7 @@ const submitOverride = async () => {
       action: 'grant_override',
       student_id: overrideModal.student.student_id,
       override_type: overrideModal.override_type,
+      exemption_category: overrideModal.override_type === 'exonerado' ? overrideModal.exemption_category : null,
       valid_until: overrideModal.override_type === 'prorroga' ? overrideModal.valid_until : null,
       reason: overrideModal.reason
     })
@@ -694,7 +707,8 @@ const runBulkGenerate = async () => {
       due_date: bulkForm.due_date,
       notes: bulkForm.notes || undefined
     })
-    toast.success(`Cuotas generadas: ${res.created_count} nuevas (${res.skipped_count} omitidas por duplicidad).`)
+    const exemptMsg = res.skipped_exempt ? `, ${res.skipped_exempt} exonerado(s)/becado(s)` : ''
+    toast.success(`Cuotas generadas: ${res.created_count} nuevas (${res.skipped_duplicates ?? res.skipped_count} duplicadas${exemptMsg}).`)
     await Promise.all([loadStudentFees(), loadRoster()])
   } catch (err: any) {
     toast.error(err?.data?.message || err?.message || 'Error en generación masiva.')

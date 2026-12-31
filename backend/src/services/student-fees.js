@@ -219,16 +219,36 @@ class StudentFeesService extends KnexService {
         .where({ student_id: studentId, is_active: true })
         .update({ is_active: false, revoked_by: user?.id || null, revoked_at: db.fn.now(), updated_at: db.fn.now() })
 
+      const exemptionCategory = overrideType === 'exonerado'
+        ? String(data.exemption_category || 'caso_especial').trim()
+        : null
+      const allowedCategories = ['hijo_trabajador', 'hijo_docente', 'beca_externa', 'caso_especial']
+      const safeCategory = allowedCategories.includes(exemptionCategory) ? exemptionCategory : 'caso_especial'
+
       const [created] = await db('school.student_solvency_overrides')
         .insert({
           student_id: studentId,
           override_type: overrideType,
+          exemption_category: overrideType === 'exonerado' ? safeCategory : null,
           valid_until: data.valid_until || null,
           reason,
           is_active: true,
           granted_by: user?.id || null
         })
         .returning('*')
+
+      // Persist permanent exemption classification on school.students for roster & bulk billing
+      if (overrideType === 'exonerado') {
+        await db('school.students')
+          .where({ id: studentId })
+          .update({
+            fee_exemption_type: safeCategory,
+            fee_exemption_notes: reason,
+            scholarship: safeCategory === 'beca_externa' ? true : db.raw('scholarship'),
+            scholarship_details: safeCategory === 'beca_externa' ? reason : db.raw('scholarship_details'),
+            updated_at: db.fn.now()
+          })
+      }
 
       const updatedSolvency = await evaluateStudentSolvency(db, studentId)
       return { success: true, override: created, solvency: updatedSolvency }
@@ -241,6 +261,9 @@ class StudentFeesService extends KnexService {
       await db('school.student_solvency_overrides')
         .where({ student_id: studentId, is_active: true })
         .update({ is_active: false, revoked_by: user?.id || null, revoked_at: db.fn.now(), updated_at: db.fn.now() })
+      await db('school.students')
+        .where({ id: studentId })
+        .update({ fee_exemption_type: 'none', fee_exemption_notes: null, updated_at: db.fn.now() })
       const updatedSolvency = await evaluateStudentSolvency(db, studentId)
       return { success: true, solvency: updatedSolvency }
     }
@@ -257,7 +280,9 @@ class StudentFeesService extends KnexService {
         yearId = curYr?.id || null
       }
 
-      let stQuery = db('school.students').where({ is_deleted: false, status: 'active' }).select('id')
+      let stQuery = db('school.students')
+        .where({ is_deleted: false, status: 'active' })
+        .select('id', 'fee_exemption_type', 'scholarship')
       if (data.class_id) stQuery = stQuery.andWhere('current_class_id', Number(data.class_id))
       const students = await stQuery
       if (students.length === 0) throw new BadRequest('No hay estudiantes activos para generar cuotas.')
@@ -267,12 +292,24 @@ class StudentFeesService extends KnexService {
         .select('student_id')
       const existingSet = new Set(existing.map(e => Number(e.student_id)))
 
+      // Skip students with active 'exonerado' overrides or permanent exemption (hijo trabajador/docente/becado)
+      const activeExemptOverrides = await db('school.student_solvency_overrides')
+        .where({ is_active: true, override_type: 'exonerado' })
+        .select('student_id')
+      const exemptSet = new Set(activeExemptOverrides.map(o => Number(o.student_id)))
+      for (const st of students) {
+        if ((st.fee_exemption_type && st.fee_exemption_type !== 'none') || st.scholarship === true) {
+          exemptSet.add(Number(st.id))
+        }
+      }
+
       const amountDue = data.amount_override !== undefined && data.amount_override !== '' && Number(data.amount_override) >= 0
         ? Number(data.amount_override)
         : Number(feeType.amount || 0)
 
+      const skippedExempt = students.filter(st => exemptSet.has(Number(st.id)) && !existingSet.has(Number(st.id))).length
       const toInsert = students
-        .filter(st => !existingSet.has(Number(st.id)))
+        .filter(st => !existingSet.has(Number(st.id)) && !exemptSet.has(Number(st.id)))
         .map(st => ({
           student_id: st.id,
           fee_type_id: feeType.id,
@@ -293,9 +330,12 @@ class StudentFeesService extends KnexService {
           success: true,
           generated: 0,
           created_count: 0,
-          skipped_duplicates: students.length,
+          skipped_duplicates: students.length - skippedExempt,
+          skipped_exempt: skippedExempt,
           skipped_count: students.length,
-          message: 'Todos los estudiantes seleccionados ya tenían esta cuota generada.'
+          message: skippedExempt > 0
+            ? `No se generaron cuotas nuevas (${skippedExempt} exonerado(s)/becado(s) omitidos).`
+            : 'Todos los estudiantes seleccionados ya tenían esta cuota generada.'
         }
       }
 
@@ -304,7 +344,8 @@ class StudentFeesService extends KnexService {
         success: true,
         generated: inserted.length,
         created_count: inserted.length,
-        skipped_duplicates: students.length - inserted.length,
+        skipped_duplicates: students.length - inserted.length - skippedExempt,
+        skipped_exempt: skippedExempt,
         skipped_count: students.length - inserted.length,
         data: inserted
       }
