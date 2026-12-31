@@ -1,28 +1,29 @@
 ---
 title: Tareas y Confirmaciones (Estudiante)
-description: Cómo revisar una asignación, el contador de días, la rúbrica y aceptar la tarea.
+description: Guía detallada para revisar una asignación, el contador de días, la rúbrica de evaluación y confirmar recepción.
 ---
 
 <span class="role-badge">Estudiante</span>
 
-Cada asignación funciona con un ciclo de confirmación en tres estados tipo WhatsApp:
+En **Tareas y entregas** (`/assignments`) tienes siempre a la vista todas las actividades de tu grado con su fecha tope y criterios de evaluación.
 
-- **`✓ Enviada`**: El profesor publicó la tarea para tu sección.
-- **`✓✓ Vista`**: Se marca automáticamente apenas abres la guía de la tarea.
-- **`✓✓ Aceptada` (azul)**: Se confirma cuando pulsas **Aceptar asignación**, notificando al docente y a Control de Estudios.
+## Cómo leer el contador de días
 
-## Ciclo de vida paso a paso
+| Color del contador | Significado | Qué debes hacer |
+| :--- | :--- | :--- |
+| **Verde** (`Faltan > 7 días`) | Tiempo holgado | Planifica la investigación y consulta tus fuentes. |
+| **Ámbar** (`2–7 días` o `Vence mañana`) | Entrega próxima | Revisa que tus archivos cumplan el formato pedido. |
+| **Rojo** (`Vence hoy` / `Vencida`) | Urgente | Finaliza y confirma con tu profesor cuanto antes. |
 
-1. Toca la alerta en la **campana de notificaciones** o entra en **Tareas y entregas** (`/assignments`).
-2. Revisa el **contador de días restantes**:
-   - **Verde**: más de 7 días disponibles.
-   - **Ámbar**: entre 2 y 7 días o vence mañana.
-   - **Rojo**: vence hoy o está vencida.
-3. Pulsa **Ver y aceptar** para consultar:
-   - **Formatos exigidos** (ej. `PowerPoint (.pptx)` y `PDF con membrete del colegio`).
-   - **Escala de estimación (Rúbrica sobre 20 pts)**.
+## Pasos para confirmar una asignación
+
+1. Toca la alerta en la **campana de notificaciones** o entra en **Tareas y entregas**.
+2. Pulsa **Ver y aceptar** (esto marca automáticamente **`✓✓ Vista`** para tu profesor).
+3. Lee con calma:
+   - **Formatos exigidos** (por ejemplo: `Presentación PowerPoint (.pptx)` y `Cuestionario resuelto en PDF con membrete del colegio`).
+   - **Escala de estimación y ponderación** (exactamente cuántos puntos vale cada criterio sobre 20 pts).
    - **Cuestionario e instrucciones completas**.
-4. Pulsa **Aceptar asignación** para dejar constancia formal de lectura.
+4. Pulsa **Aceptar asignación**. El estado cambiará a **`✓✓ Aceptada` (azul)** y notificará automáticamente al docente y a Control de Estudios.
 
 <div class="screenshot-frame">
   <img src="/manual/screenshots/student-assignments.png" alt="Vista de tareas y entregas del estudiante" />
