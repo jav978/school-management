@@ -97,14 +97,14 @@
         <div
           v-for="cs in classSubjects"
           :key="cs.id"
-          class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col gap-3 min-w-0 overflow-hidden"
         >
           <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
                 {{ cs.subject_code || 'MAT' }}
               </span>
-              <span class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ cs.subject_name }}</span>
+              <span class="text-sm font-bold text-slate-900 dark:text-white break-words">{{ cs.subject_name }}</span>
             </div>
             <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400">
               <span>{{ cs.class_name || `${cs.grade_name || ''} ${cs.section || ''}`.trim() }}</span>
@@ -115,31 +115,31 @@
               <span v-if="cs.students_count !== undefined">• {{ cs.students_count }} estudiantes</span>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 flex-shrink-0">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
             <NuxtLink
               to="/planning"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="planning" size="xs" />
-              <span>Plan</span>
+              <span>Planificación</span>
             </NuxtLink>
             <NuxtLink
               to="/assignments"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="assignments" size="xs" />
               <span>Tareas</span>
             </NuxtLink>
             <NuxtLink
               to="/exams"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="exams" size="xs" />
               <span>Exámenes</span>
             </NuxtLink>
             <NuxtLink
               to="/grades"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-primary text-white hover:bg-brand-primary/90 inline-flex items-center gap-1"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-primary text-white hover:bg-brand-primary/90 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="grades" size="xs" />
               <span>Notas</span>
