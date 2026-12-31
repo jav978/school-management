@@ -115,6 +115,57 @@ class ExamsService extends KnexService {
 
   async create(data, params) {
     const db = this.getModel(params)
+
+    // Duplicate exam + all active questions into a new draft
+    if (data?.action === 'duplicate' && data?.source_exam_id) {
+      const source = await db('school.exams')
+        .where({ id: Number(data.source_exam_id), is_deleted: false })
+        .first()
+      if (!source) {
+        throw new Error('Examen origen no encontrado.')
+      }
+      const { id, uuid, created_at, updated_at, deleted_at, deleted_by, live_room_code, ...copyFields } = source
+      const [cloned] = await db('school.exams')
+        .insert({
+          ...normalizeExamPayload(copyFields),
+          title: `${source.title} (Copia)`,
+          is_published: false,
+          live_room_code: null,
+          uuid: crypto.randomUUID(),
+          created_at: new Date(),
+          is_deleted: false,
+          version: 1
+        })
+        .returning('*')
+
+      const srcQuestions = await db('school.exam_questions')
+        .where({ exam_id: source.id, is_deleted: false })
+        .orderBy('order_num', 'asc')
+        .orderBy('id', 'asc')
+
+      if (srcQuestions.length > 0) {
+        const qRows = srcQuestions.map((q, idx) => ({
+          exam_id: cloned.id,
+          question_text: q.question_text,
+          question_type: q.question_type,
+          options: typeof q.options === 'object' ? JSON.stringify(q.options) : q.options,
+          correct_answer: q.correct_answer,
+          marks: q.marks,
+          order_num: idx + 1,
+          explanation: q.explanation,
+          time_limit_seconds: q.time_limit_seconds || 60,
+          media_url: q.media_url || null,
+          payload: typeof q.payload === 'object' ? JSON.stringify(q.payload) : (q.payload || '{}'),
+          points_speed_bonus: q.points_speed_bonus || 0,
+          is_deleted: false,
+          version: 1,
+          created_at: new Date()
+        }))
+        await db('school.exam_questions').insert(qRows)
+      }
+      return cloned
+    }
+
     const payload = {
       ...normalizeExamPayload(data),
       uuid: crypto.randomUUID(),

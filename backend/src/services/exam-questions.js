@@ -18,6 +18,8 @@ class ExamQuestionsService extends KnexService {
           const safePayload = { ...copy.payload }
           delete safePayload.blanks
           delete safePayload.solution
+          delete safePayload.correct_order
+          delete safePayload.answer_map
           copy.payload = safePayload
         }
         return copy

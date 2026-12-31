@@ -118,7 +118,7 @@
         aria-label="Volver arriba"
         title="Volver arriba"
         @click="scrollToTop"
-        class="fixed bottom-5 right-5 z-30 w-10 h-10 rounded-full bg-brand-primary hover:bg-brand-primary/90 text-white shadow-lg ring-1 ring-black/10 dark:ring-white/10 flex items-center justify-center transition-transform active:scale-95 cursor-pointer print:hidden"
+        class="fixed bottom-5 right-5 z-30 w-10 h-10 rounded-full bg-slate-800/35 dark:bg-slate-200/20 hover:bg-brand-primary dark:hover:bg-brand-primary text-white/80 hover:text-white backdrop-blur-xs opacity-40 hover:opacity-100 focus:opacity-100 shadow-sm hover:shadow-lg ring-1 ring-slate-900/10 dark:ring-white/15 flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer print:hidden"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="m18 15-6-6-6 6" />

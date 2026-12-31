@@ -17,6 +17,14 @@
       </div>
 
       <div class="flex items-center gap-2.5 w-full sm:w-auto">
+        <NuxtLink
+          v-if="!canEditExams"
+          to="/exams/join"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-colors"
+        >
+          <ui-icon name="play" size="sm" />
+          <span>Unirme con Código</span>
+        </NuxtLink>
         <button
           v-if="canEditExams"
           data-testid="create-exam-btn"
@@ -192,6 +200,25 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+              <button
+                v-if="canEditExams && examQuestions.length > 0"
+                @click="isLiveRoomOpen = true"
+                type="button"
+                class="px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ui-icon name="users" size="xs" />
+                <span>Sala en Vivo</span>
+              </button>
+              <button
+                v-if="canEditExams"
+                @click="duplicateSelectedExam"
+                type="button"
+                class="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                title="Duplicar evaluación"
+              >
+                <ui-icon name="copy" size="xs" />
+                <span>Duplicar</span>
+              </button>
               <button
                 v-if="examQuestions.length > 0"
                 data-testid="launch-interactive-exam-btn"
@@ -686,6 +713,9 @@
                     <option value="verdadero_falso">Verdadero / Falso</option>
                     <option value="seleccion_multiple">Múltiple Respuesta</option>
                     <option value="completa_frase">Completa la Frase</option>
+                    <option value="sopa_letras">Encuentra Palabras (Sopa 12×12)</option>
+                    <option value="relacionar_imagen">Relacionar Parejas (A ↔ B)</option>
+                    <option value="ordenar_elementos">Ordenar Elementos</option>
                     <option value="completacion">Completación (Escrita)</option>
                     <option value="respuesta_corta">Desarrollo Corto</option>
                   </select>
@@ -715,11 +745,18 @@
                 </p>
               </div>
 
-              <div v-if="['seleccion_simple', 'seleccion_multiple', 'completa_frase'].includes(questionForm.question_type)">
+              <div v-if="['seleccion_simple', 'seleccion_multiple', 'completa_frase', 'sopa_letras', 'relacionar_imagen', 'ordenar_elementos'].includes(questionForm.question_type)">
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  {{ questionForm.question_type === 'completa_frase' ? 'Banco de palabras (separadas por coma)' : 'Opciones (separadas por coma)' }}
+                  {{
+                    questionForm.question_type === 'completa_frase' ? 'Banco de palabras (separadas por coma)' :
+                    questionForm.question_type === 'sopa_letras' ? 'Palabras ocultas en la sopa (separadas por coma)' :
+                    questionForm.question_type === 'relacionar_imagen' ? 'Parejas A => B (una por línea)' :
+                    questionForm.question_type === 'ordenar_elementos' ? 'Elementos en orden correcto (separados por |)' :
+                    'Opciones (separadas por coma)'
+                  }}
                 </label>
-                <input v-model="questionForm.optionsRaw" placeholder="Opción A, Opción B, Opción C, Opción D" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                <textarea v-if="questionForm.question_type === 'relacionar_imagen'" v-model="questionForm.optionsRaw" rows="3" placeholder="Teclado => Entrada&#10;Monitor => Salida&#10;Pantalla táctil => Mixto" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
+                <input v-else v-model="questionForm.optionsRaw" :placeholder="questionForm.question_type === 'sopa_letras' ? 'MOUSE, TECLADO, MONITOR, IMPRESORA' : questionForm.question_type === 'ordenar_elementos' ? 'Encender PC|Iniciar sesión|Abrir navegador|Cerrar sesión' : 'Opción A, Opción B, Opción C, Opción D'" class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100" />
               </div>
 
               <div>
@@ -771,6 +808,13 @@
         </div>
       </div>
     </Teleport>
+    <!-- LIVE ROOM HOST / PROJECTOR MODAL (PHASE 2) -->
+    <exams-live-room-modal
+      v-if="isLiveRoomOpen && selectedExam"
+      :exam="selectedExam"
+      @close="isLiveRoomOpen = false; fetchExams()"
+    />
+
     <!-- GAMIFIED INTERACTIVE PLAYER -->
     <exams-gamified-exam-player
       v-if="isPlayerOpen && selectedExam"
@@ -794,6 +838,7 @@ const authStore = useAuthStore()
 const canEditExams = computed(() => ['admin', 'control_estudio', 'coordinator', 'teacher'].includes(authStore.user?.role))
 
 const isPlayerOpen = ref(false)
+const isLiveRoomOpen = ref(false)
 const reorderMode = ref(false)
 const reorderDraft = ref([])
 const dragSourceIndex = ref(null)
@@ -984,6 +1029,9 @@ const formatQuestionType = (type) => {
     case 'seleccion_multiple': return 'Múltiple Respuesta'
     case 'verdadero_falso': return 'Verdadero / Falso'
     case 'completa_frase': return 'Completa la Frase'
+    case 'sopa_letras': return 'Encuentra Palabras'
+    case 'relacionar_imagen': return 'Relacionar Parejas'
+    case 'ordenar_elementos': return 'Ordenar Elementos'
     case 'completacion': return 'Completación'
     case 'respuesta_corta': return 'Desarrollo Corto'
     default: return type || 'Pregunta'
@@ -1057,12 +1105,28 @@ const promptDeleteExam = (exam) => {
   isDeleteExamModalOpen.value = true
 }
 
+const duplicateSelectedExam = async () => {
+  if (!selectedExam.value) return
+  try {
+    const cloned = await api.post('exams', { action: 'duplicate', source_exam_id: selectedExam.value.id })
+    toast.success('Examen duplicado correctamente.')
+    await fetchExams()
+    await fetchQuestions()
+    if (cloned?.id) {
+      const found = exams.value.find(e => e.id === cloned.id)
+      if (found) selectExam(found)
+    }
+  } catch (err) {
+    toast.error('No se pudo duplicar el examen.')
+  }
+}
+
 const confirmDeleteExam = async () => {
   if (!examToDelete.value) return
   const id = examToDelete.value.id
   try {
     await api.patch(`exams/${id}`, { is_deleted: true })
-    toast.warning('Examen archivado.')
+    toast.success('Examen eliminado correctamente.')
     isDeleteExamModalOpen.value = false
     examToDelete.value = null
     await fetchExams()
@@ -1148,13 +1212,37 @@ const confirmDeleteQuestion = async () => {
 
 const saveQuestion = async () => {
   if (!selectedExam.value) return
-  const options = questionForm.value.question_type === 'verdadero_falso'
-    ? ['Verdadero', 'Falso']
-    : questionForm.value.optionsRaw.split(',').map(s => s.trim()).filter(Boolean)
+  const qType = questionForm.value.question_type
+  let options = []
+  let customPayload = {}
+
+  if (qType === 'verdadero_falso') {
+    options = ['Verdadero', 'Falso']
+  } else if (qType === 'sopa_letras') {
+    options = questionForm.value.optionsRaw.split(',').map(s => s.trim()).filter(Boolean)
+    customPayload = { words: options }
+  } else if (qType === 'relacionar_imagen') {
+    const lines = questionForm.value.optionsRaw.split('\n').map(s => s.trim()).filter(Boolean)
+    const pairs = lines.map((line, i) => {
+      const [left, right] = line.split('=>').map(s => (s || '').trim())
+      return { id: `P${i + 1}`, left, right }
+    }).filter(p => p.left && p.right)
+    options = pairs.map(p => `${p.left} => ${p.right}`)
+    customPayload = { pairs }
+  } else if (qType === 'ordenar_elementos') {
+    const items = questionForm.value.optionsRaw.split('|').map(s => s.trim()).filter(Boolean)
+    options = items
+    customPayload = { items: items.map(label => ({ id: label, label })), correct_order: items }
+  } else {
+    options = questionForm.value.optionsRaw.split(',').map(s => s.trim()).filter(Boolean)
+    if (qType === 'completa_frase') {
+      customPayload = { blanks: questionForm.value.correct_answer.split('|').map(s => s.trim()).filter(Boolean) }
+    }
+  }
 
   const payload = {
     exam_id: selectedExam.value.id,
-    question_type: questionForm.value.question_type,
+    question_type: qType,
     question_text: questionForm.value.question_text,
     options: JSON.stringify(options),
     correct_answer: questionForm.value.correct_answer,
@@ -1162,9 +1250,7 @@ const saveQuestion = async () => {
     time_limit_seconds: Number(questionForm.value.time_limit_seconds || 60),
     order_num: isEditingQuestion.value ? undefined : examQuestions.value.length + 1,
     explanation: questionForm.value.explanation,
-    payload: questionForm.value.question_type === 'completa_frase'
-      ? { blanks: questionForm.value.correct_answer.split('|').map(s => s.trim()).filter(Boolean) }
-      : {},
+    payload: customPayload,
     is_deleted: false,
     version: 1
   }

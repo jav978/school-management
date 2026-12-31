@@ -225,6 +225,133 @@
               </div>
             </div>
 
+            <!-- Type 5: Encuentra Palabras (Sopa de Letras 12x12) -->
+            <div v-else-if="currentQuestion.question_type === 'sopa_letras'" class="space-y-4">
+              <div class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="word in wordSearchWords"
+                  :key="word"
+                  :class="foundWords.includes(word.toLowerCase()) ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 line-through border-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
+                  class="px-2.5 py-1 rounded-lg border text-xs font-bold uppercase tracking-wide"
+                >
+                  {{ foundWords.includes(word.toLowerCase()) ? '✓ ' : '' }}{{ word }}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                Toca la <strong>primera letra</strong> y luego la <strong>última letra</strong> de cada palabra en la cuadrícula.
+              </p>
+              <div class="grid grid-cols-12 gap-0.5 max-w-md mx-auto select-none bg-slate-200 dark:bg-slate-700 p-1 rounded-xl">
+                <button
+                  v-for="cell in wordSearchGrid"
+                  :key="`${cell.r}-${cell.c}`"
+                  type="button"
+                  :disabled="Boolean(answerFeedback)"
+                  @click="onWordSearchCellClick(cell)"
+                  :class="wordSearchCellClass(cell)"
+                  class="aspect-square flex items-center justify-center text-[11px] sm:text-xs font-black rounded cursor-pointer transition-colors"
+                >
+                  {{ cell.ch }}
+                </button>
+              </div>
+              <div v-if="!answerFeedback" class="flex justify-end">
+                <button
+                  type="button"
+                  :disabled="submitting"
+                  @click="submitWordSearchAnswer"
+                  class="px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Verificar Palabras ({{ foundWords.length }} / {{ wordSearchWords.length }})
+                </button>
+              </div>
+            </div>
+
+            <!-- Type 6: Relacionar con Imagen / Conceptos (Columna A <-> Columna B) -->
+            <div v-else-if="currentQuestion.question_type === 'relacionar_imagen'" class="space-y-4">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Toca un elemento de la <strong>Columna A</strong> y luego toca su pareja en la <strong>Columna B</strong>.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Columna A</p>
+                  <button
+                    v-for="(item, idx) in matchLeftItems"
+                    :key="item.id"
+                    type="button"
+                    :disabled="Boolean(answerFeedback)"
+                    @click="selectMatchLeft(item.id)"
+                    :class="matchLeftClass(item.id, idx)"
+                    class="w-full p-3 rounded-xl border-2 text-left text-xs sm:text-sm font-semibold flex items-center gap-2.5 cursor-pointer transition-all"
+                  >
+                    <span class="w-6 h-6 rounded-md bg-slate-200 dark:bg-slate-700 text-[11px] font-black flex items-center justify-center flex-shrink-0">
+                      {{ idx + 1 }}
+                    </span>
+                    <img v-if="item.image" :src="item.image" class="w-8 h-8 rounded object-cover flex-shrink-0" />
+                    <span class="flex-1">{{ item.label }}</span>
+                    <span v-if="matchesMap[item.id]" class="text-[10px] font-bold opacity-80 truncate max-w-[90px]">→ {{ matchesMap[item.id] }}</span>
+                  </button>
+                </div>
+                <div class="space-y-2">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Columna B</p>
+                  <button
+                    v-for="item in matchRightItems"
+                    :key="item.id"
+                    type="button"
+                    :disabled="Boolean(answerFeedback)"
+                    @click="selectMatchRight(item.id)"
+                    :class="matchRightClass(item.id)"
+                    class="w-full p-3 rounded-xl border-2 text-left text-xs sm:text-sm font-semibold flex items-center gap-2.5 cursor-pointer transition-all"
+                  >
+                    <img v-if="item.image" :src="item.image" class="w-8 h-8 rounded object-cover flex-shrink-0" />
+                    <span class="flex-1">{{ item.label }}</span>
+                  </button>
+                </div>
+              </div>
+              <div v-if="!answerFeedback" class="flex justify-end">
+                <button
+                  type="button"
+                  :disabled="Object.keys(matchesMap).length === 0 || submitting"
+                  @click="submitMatchingAnswer"
+                  class="px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Verificar Parejas ({{ Object.keys(matchesMap).length }} / {{ matchLeftItems.length }})
+                </button>
+              </div>
+            </div>
+
+            <!-- Type 7: Ordenar Elementos (Drag & Drop + flechas móviles) -->
+            <div v-else-if="currentQuestion.question_type === 'ordenar_elementos'" class="space-y-3">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Ordena las tarjetas usando los botones <strong>↑ / ↓</strong> en la secuencia correcta.
+              </p>
+              <div class="space-y-2">
+                <div
+                  v-for="(item, idx) in orderDraft"
+                  :key="item.id || idx"
+                  class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 flex items-center gap-3"
+                >
+                  <span class="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-black flex items-center justify-center flex-shrink-0">
+                    {{ idx + 1 }}
+                  </span>
+                  <img v-if="item.image" :src="item.image" class="w-9 h-9 rounded object-cover flex-shrink-0" />
+                  <span class="text-sm font-semibold text-slate-900 dark:text-white flex-1">{{ item.label }}</span>
+                  <div v-if="!answerFeedback" class="flex items-center gap-1">
+                    <button type="button" :disabled="idx === 0" @click="moveOrderItem(idx, -1)" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-600 text-xs font-bold disabled:opacity-30 cursor-pointer">↑</button>
+                    <button type="button" :disabled="idx === orderDraft.length - 1" @click="moveOrderItem(idx, 1)" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-600 text-xs font-bold disabled:opacity-30 cursor-pointer">↓</button>
+                  </div>
+                </div>
+              </div>
+              <div v-if="!answerFeedback" class="flex justify-end pt-1">
+                <button
+                  type="button"
+                  :disabled="submitting"
+                  @click="submitOrderingAnswer"
+                  class="px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Verificar Orden
+                </button>
+              </div>
+            </div>
+
             <!-- Collapsible Pedagogical Feedback -->
             <div
               v-if="answerFeedback"
@@ -347,6 +474,15 @@ const selectedSimple = ref('')
 const selectedMulti = ref([])
 const selectedBlanks = ref([])
 
+// Phase 3 game states
+const wordSearchGrid = ref([])
+const wordSearchStart = ref(null)
+const foundWords = ref([])
+const foundCellKeys = ref(new Set())
+const activeMatchLeft = ref(null)
+const matchesMap = ref({})
+const orderDraft = ref([])
+
 const remainingSeconds = ref(60)
 const questionStartedAt = ref(Date.now())
 let timerId = null
@@ -394,6 +530,9 @@ const questionTypeLabel = (type) => {
     case 'seleccion_multiple': return 'Múltiple Respuesta'
     case 'verdadero_falso': return 'Verdadero / Falso'
     case 'completa_frase': return 'Completa la Frase'
+    case 'sopa_letras': return 'Encuentra Palabras'
+    case 'relacionar_imagen': return 'Relacionar Parejas'
+    case 'ordenar_elementos': return 'Ordenar Elementos'
     default: return 'Pregunta'
   }
 }
@@ -433,14 +572,145 @@ const stopTimer = () => {
   }
 }
 
+const wordSearchWords = computed(() => {
+  const payload = currentQuestion.value?.payload || {}
+  if (Array.isArray(payload.words) && payload.words.length > 0) return payload.words
+  return parseOptions(currentQuestion.value?.options)
+})
+const matchLeftItems = computed(() => currentQuestion.value?.payload?.left_items || [])
+const matchRightItems = computed(() => currentQuestion.value?.payload?.right_items || [])
+
+const buildWordSearchGrid = (words) => {
+  const size = 12
+  const grid = Array.from({ length: size }, () => Array(size).fill(''))
+  const dirs = [[0, 1], [1, 0], [1, 1]]
+  const cleanWords = words
+    .map(w => String(w || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-ZÑ]/g, ''))
+    .filter(w => w.length >= 2 && w.length <= size)
+
+  for (const w of cleanWords) {
+    let placed = false
+    for (let attempt = 0; attempt < 80 && !placed; attempt++) {
+      const [dr, dc] = dirs[attempt % dirs.length]
+      const r0 = Math.floor(Math.random() * size)
+      const c0 = Math.floor(Math.random() * size)
+      const rEnd = r0 + dr * (w.length - 1)
+      const cEnd = c0 + dc * (w.length - 1)
+      if (rEnd >= size || cEnd >= size) continue
+      let ok = true
+      for (let i = 0; i < w.length; i++) {
+        const cur = grid[r0 + dr * i][c0 + dc * i]
+        if (cur && cur !== w[i]) { ok = false; break }
+      }
+      if (!ok) continue
+      for (let i = 0; i < w.length; i++) grid[r0 + dr * i][c0 + dc * i] = w[i]
+      placed = true
+    }
+  }
+  const letters = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'
+  const flat = []
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      flat.push({ r, c, ch: grid[r][c] || letters[Math.floor(Math.random() * letters.length)] })
+    }
+  }
+  return flat
+}
+
+const onWordSearchCellClick = (cell) => {
+  if (!wordSearchStart.value) {
+    wordSearchStart.value = cell
+    return
+  }
+  const s = wordSearchStart.value
+  const dr = Math.sign(cell.r - s.r)
+  const dc = Math.sign(cell.c - s.c)
+  const len = Math.max(Math.abs(cell.r - s.r), Math.abs(cell.c - s.c)) + 1
+  if (!(Math.abs(cell.r - s.r) === 0 || Math.abs(cell.c - s.c) === 0 || Math.abs(cell.r - s.r) === Math.abs(cell.c - s.c))) {
+    wordSearchStart.value = cell
+    return
+  }
+  const picked = []
+  for (let i = 0; i < len; i++) {
+    const r = s.r + dr * i
+    const c = s.c + dc * i
+    const found = wordSearchGrid.value.find(x => x.r === r && x.c === c)
+    if (found) picked.push(found)
+  }
+  const str = picked.map(x => x.ch).join('').toLowerCase()
+  const rev = str.split('').reverse().join('')
+  const match = wordSearchWords.value.find(w => {
+    const nw = String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñ]/g, '')
+    return nw === str || nw === rev
+  })
+  if (match && !foundWords.value.includes(match.toLowerCase())) {
+    foundWords.value = [...foundWords.value, match.toLowerCase()]
+    const nextKeys = new Set(foundCellKeys.value)
+    for (const p of picked) nextKeys.add(`${p.r}-${p.c}`)
+    foundCellKeys.value = nextKeys
+  }
+  wordSearchStart.value = null
+}
+
+const wordSearchCellClass = (cell) => {
+  const key = `${cell.r}-${cell.c}`
+  if (foundCellKeys.value.has(key)) return 'bg-emerald-500 text-white'
+  if (wordSearchStart.value && wordSearchStart.value.r === cell.r && wordSearchStart.value.c === cell.c) return 'bg-indigo-600 text-white'
+  return 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-indigo-50 dark:hover:bg-slate-800'
+}
+
+const selectMatchLeft = (leftId) => {
+  activeMatchLeft.value = activeMatchLeft.value === leftId ? null : leftId
+}
+const selectMatchRight = (rightId) => {
+  if (!activeMatchLeft.value) return
+  matchesMap.value = { ...matchesMap.value, [activeMatchLeft.value]: rightId }
+  activeMatchLeft.value = null
+}
+const matchLeftClass = (leftId) => {
+  if (activeMatchLeft.value === leftId) return 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-900 dark:text-indigo-100'
+  if (matchesMap.value[leftId]) return 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+  return 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50'
+}
+const matchRightClass = (rightId) => {
+  if (Object.values(matchesMap.value).includes(rightId)) return 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+  return 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-indigo-400'
+}
+
+const moveOrderItem = (idx, delta) => {
+  const target = idx + delta
+  if (target < 0 || target >= orderDraft.value.length) return
+  const list = [...orderDraft.value]
+  const [moved] = list.splice(idx, 1)
+  list.splice(target, 0, moved)
+  orderDraft.value = list
+}
+
+const submitWordSearchAnswer = () => submitAnswerPayload({ found_words: foundWords.value })
+const submitMatchingAnswer = () => submitAnswerPayload({ matches: matchesMap.value })
+const submitOrderingAnswer = () => submitAnswerPayload({ order: orderDraft.value.map(i => i.label || i.id) })
+
 const startQuestionTimer = () => {
   stopTimer()
   selectedSimple.value = ''
   selectedMulti.value = []
   selectedBlanks.value = []
+  wordSearchStart.value = null
+  foundWords.value = []
+  foundCellKeys.value = new Set()
+  activeMatchLeft.value = null
+  matchesMap.value = {}
+  orderDraft.value = []
   answerFeedback.value = null
   const q = currentQuestion.value
   if (!q) return
+
+  if (q.question_type === 'sopa_letras') {
+    wordSearchGrid.value = buildWordSearchGrid(wordSearchWords.value)
+  } else if (q.question_type === 'ordenar_elementos') {
+    const items = q.payload?.items || parseOptions(q.options).map(label => ({ id: label, label }))
+    orderDraft.value = [...items]
+  }
 
   remainingSeconds.value = Math.max(10, Number(q.time_limit_seconds || 60))
   questionStartedAt.value = Date.now()
