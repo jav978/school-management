@@ -117,7 +117,14 @@ class StudentFeesService extends KnexService {
       }
     }
 
-    const search = String(query.search || '').trim().toLowerCase()
+    const normalizeSearch = (val) =>
+      String(val || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+    const searchNorm = normalizeSearch(query.search)
+    const searchTokens = searchNorm ? searchNorm.split(/\s+/).filter(Boolean) : []
     const statusFilter = String(query.status || '').trim().toLowerCase()
     const classIdFilter = query.class_id ? Number(query.class_id) : null
 
@@ -147,9 +154,16 @@ class StudentFeesService extends KnexService {
         if (statusFilter === 'al_dia' && !solv.is_solvent) continue
         if (!['insolvente', 'al_dia'].includes(statusFilter) && solv.status !== statusFilter) continue
       }
-      if (search) {
-        const hay = `${st.last_name} ${st.first_name} ${st.student_code} ${st.national_id} ${st.class_name || ''} ${parent?.full_name || ''} ${parent?.national_id || ''}`.toLowerCase()
-        if (!hay.includes(search)) continue
+      if (searchTokens.length > 0) {
+        const rawHay = `${st.last_name} ${st.first_name} ${st.student_code} ${st.national_id} ${st.class_name || ''} ${parent?.full_name || ''} ${parent?.national_id || ''}`
+        const hay = normalizeSearch(rawHay)
+        const hayCompact = hay.replace(/[^a-z0-9]/g, '')
+        const matches = searchTokens.every(tok => {
+          if (hay.includes(tok)) return true
+          const tokCompact = tok.replace(/[^a-z0-9]/g, '')
+          return tokCompact.length > 0 && hayCompact.includes(tokCompact)
+        })
+        if (!matches) continue
       }
 
       rows.push({
