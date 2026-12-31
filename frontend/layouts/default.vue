@@ -34,14 +34,14 @@
       >
         <div class="flex items-center gap-2 min-w-0">
           <ui-icon name="alertTriangle" size="xs" class="flex-shrink-0" />
-          <span class="truncate">Sin conexión a internet. La interfaz sigue operativa y sus datos guardados en la base de datos permanecen protegidos.</span>
+          <span class="truncate">{{ t('offlineBanner') }}</span>
         </div>
         <button
           type="button"
           @click="reloadSafely"
           class="px-2.5 py-1 rounded-md border border-amber-300 dark:border-amber-700 font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/50 flex-shrink-0 cursor-pointer"
         >
-          Reintentar
+          {{ t('retry') }}
         </button>
       </div>
 
@@ -87,7 +87,7 @@
           <div class="max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <p class="leading-relaxed max-w-full break-words">
               © {{ new Date().getFullYear() }} <strong class="font-semibold text-slate-700 dark:text-slate-200">NexusAcademix</strong>
-              <span class="hidden sm:inline"> · </span><br class="sm:hidden" />Desarrollado por
+              <span class="hidden sm:inline"> · </span><br class="sm:hidden" />{{ t('developedBy') }}
               <a href="https://josevasquez-dev.vercel.app/" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-600 dark:text-slate-300 hover:text-[var(--primary)] hover:underline whitespace-nowrap">José Vásquez</a>
             </p>
             <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400 dark:text-slate-500">
@@ -115,8 +115,8 @@
       <button
         v-if="showScrollTop"
         type="button"
-        aria-label="Volver arriba"
-        title="Volver arriba"
+        :aria-label="t('backToTop')"
+        :title="t('backToTop')"
         @click="scrollToTop"
         class="fixed bottom-5 right-5 z-30 w-10 h-10 rounded-full bg-slate-800/35 dark:bg-slate-200/20 hover:bg-brand-primary dark:hover:bg-brand-primary text-white/80 hover:text-white backdrop-blur-xs opacity-40 hover:opacity-100 focus:opacity-100 shadow-sm hover:shadow-lg ring-1 ring-slate-900/10 dark:ring-white/15 flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer print:hidden"
       >
@@ -135,6 +135,9 @@
 
 <script setup>
 import { useInstitution } from '~/composables/useInstitution'
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 
 const isSidebarOpen = ref(false)
 const isOnline = ref(true)

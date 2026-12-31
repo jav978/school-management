@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <ui-page-header
-      title="Tareas y entregas"
+      :title="t('tasksTitle')"
       :subtitle="isFamilyView
         ? 'Consulta tus asignaciones, el contador de días restantes y confirma recepción'
         : 'Asigna actividades ponderadas, revisa confirmaciones tipo WhatsApp y califica en escala 1–20 o C / P / I'"
@@ -9,7 +9,7 @@
       <template #actions>
         <button v-if="canManage" type="button" class="btn-primary" @click="openCreateModal">
           <ui-icon name="plus" size="sm" />
-          <span>Nueva tarea</span>
+          <span>{{ t('newTask') }}</span>
         </button>
       </template>
     </ui-page-header>
@@ -564,6 +564,9 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { z } from 'zod'
 import { useApi } from '~/composables/useApi'
 import { useAuthStore } from '~/stores/auth'
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 import { useToast } from '~/composables/useToast'
 import { useZodForm } from '~/composables/useZodForm'
 import { useActiveStudent } from '~/composables/useActiveStudent'

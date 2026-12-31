@@ -9,7 +9,7 @@
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>{{ formattedCurrentDate }}</span>
           <span v-if="stats?.academic_context?.academic_year" class="font-medium text-slate-700 dark:text-slate-300">
-            Año escolar {{ stats.academic_context.academic_year.name }}
+            {{ t('academicYearLabel') }} {{ stats.academic_context.academic_year.name }}
           </span>
           <span v-if="stats?.academic_context?.term" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium">
             {{ stats.academic_context.term.name }}
@@ -28,7 +28,7 @@
           class="btn-secondary"
         >
           <ui-icon name="refresh" size="sm" :class="{ 'animate-spin': loading }" />
-          <span>Actualizar</span>
+          <span>{{ t('refresh') }}</span>
         </button>
         <NuxtLink
           v-if="canEnrollStudents"
@@ -36,7 +36,7 @@
           class="btn-primary"
         >
           <ui-icon name="plus" size="sm" />
-          <span>Nueva inscripción</span>
+          <span>{{ t('newEnrollment') }}</span>
         </NuxtLink>
         <NuxtLink
           v-else-if="isTeacher"
@@ -44,7 +44,7 @@
           class="btn-primary"
         >
           <ui-icon name="planning" size="sm" />
-          <span>Planificación</span>
+          <span>{{ t('navPlan') }}</span>
         </NuxtLink>
       </div>
     </div>
@@ -860,6 +860,9 @@ import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useInstitution } from '~/composables/useInstitution'
 
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 const authStore = useAuthStore()
 const api = useApi()
 const { videoExamsEnabled } = useInstitution()

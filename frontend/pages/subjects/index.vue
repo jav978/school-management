@@ -9,13 +9,10 @@
           </div>
           <div>
             <h1 class="text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
-              {{ isTeacher ? 'Mis Materias y Cátedras' : 'Gestión de Materias y Cátedras' }}
+              {{ isTeacher ? t('mySubjectsTitle') : t('manageSubjectsTitle') }}
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              {{ isTeacher
-                ? 'Asignaturas y secciones bajo tu responsabilidad académica con escala MPPE asignada.'
-                : 'Plan de estudios MPPE, departamentos curriculares, carga horaria y escala de evaluación.'
-              }}
+              {{ isTeacher ? t('subjectsSubtitleTeacher') : t('subjectsSubtitleAdmin') }}
             </p>
           </div>
         </div>
@@ -30,7 +27,7 @@
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-colors cursor-pointer"
         >
           <ui-icon name="plus" size="sm" />
-          <span>Nueva Materia</span>
+          <span>{{ t('newSubject') }}</span>
         </button>
       </div>
     </div>
@@ -40,7 +37,7 @@
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
         <div>
           <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            {{ isTeacher ? 'Cátedras Asignadas' : 'Total Materias' }}
+            {{ isTeacher ? t('assignedCourses') : t('totalSubjects') }}
           </p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ totalSubjects }}</p>
         </div>
@@ -121,28 +118,28 @@
               class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="planning" size="xs" />
-              <span>Planificación</span>
+              <span>{{ t('navPlan') }}</span>
             </NuxtLink>
             <NuxtLink
               to="/assignments"
               class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="assignments" size="xs" />
-              <span>Tareas</span>
+              <span>{{ t('navTasks') }}</span>
             </NuxtLink>
             <NuxtLink
               to="/exams"
               class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="exams" size="xs" />
-              <span>Exámenes</span>
+              <span>{{ t('navExams') }}</span>
             </NuxtLink>
             <NuxtLink
               to="/grades"
               class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-primary text-white hover:bg-brand-primary/90 inline-flex items-center justify-center gap-1"
             >
               <ui-icon name="grades" size="xs" />
-              <span>Notas</span>
+              <span>{{ t('navGrades') }}</span>
             </NuxtLink>
           </div>
         </div>
@@ -769,6 +766,9 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useAuthStore } from '~/stores/auth'
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 

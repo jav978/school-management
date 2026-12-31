@@ -8,10 +8,10 @@
         </div>
         <div>
           <h1 class="text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
-            Exámenes y Banco de Preguntas
+            {{ t('examsTitle') }}
           </h1>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Programación de evaluaciones en escala dual MPPE (1–20 y C / P / I), reactivos y versión imprimible.
+            {{ t('examsSubtitle') }}
           </p>
         </div>
       </div>
@@ -23,7 +23,7 @@
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-colors"
         >
           <ui-icon name="play" size="sm" />
-          <span>Unirme con Código</span>
+          <span>{{ t('joinWithCode') }}</span>
         </NuxtLink>
         <button
           v-if="canEditExams"
@@ -33,7 +33,7 @@
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-colors cursor-pointer"
         >
           <ui-icon name="plus" size="sm" />
-          <span>Nuevo Examen</span>
+          <span>{{ t('newExam') }}</span>
         </button>
       </div>
     </div>
@@ -42,7 +42,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
         <div>
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Exámenes</p>
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ t('totalExams') }}</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ exams.length }}</p>
         </div>
         <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
@@ -52,7 +52,7 @@
 
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
         <div>
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Programados</p>
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ t('scheduledExams') }}</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ stats.programados }}</p>
         </div>
         <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
@@ -62,7 +62,7 @@
 
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
         <div>
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Preguntas en Banco</p>
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ t('questionsInBank') }}</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ questions.length }}</p>
         </div>
         <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
@@ -851,6 +851,9 @@ import { ref, computed, onMounted } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
 import { useAuthStore } from '~/stores/auth'
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t } = useLanguage()
 
 const api = useApi()
 const toast = useToast()
