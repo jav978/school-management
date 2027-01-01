@@ -70,7 +70,7 @@
               {{ brandName }}
             </p>
             <p class="text-xs text-[var(--text-muted)] mt-0.5 truncate">
-              {{ brandCity }} · {{ institution.system_subtitle || 'Gestión Escolar' }}
+              {{ brandCity }} · {{ currentLang === 'en' ? 'School Management' : (institution.system_subtitle || 'Gestión Escolar') }}
             </p>
           </div>
         </div>
@@ -129,7 +129,7 @@
                 {{ brandName }}
               </span>
               <span class="block text-xs text-[var(--text-muted)] truncate">
-                {{ institution.system_subtitle || 'Gestión Escolar' }}
+                {{ currentLang === 'en' ? 'School Management' : (institution.system_subtitle || 'Gestión Escolar') }}
               </span>
             </div>
           </div>
@@ -353,8 +353,30 @@ const leftHeroBg = computed(() => {
 const brandName = computed(() => institution.value?.name || 'Plataforma de Gestión Escolar')
 const brandCity = computed(() => institution.value?.city_label || 'Caracas, Venezuela')
 const brandLogo = computed(() => resolvePhotoUrl(institution.value?.logo_url) || '/logocolegio.png')
-const footerText = computed(() => institution.value?.footer_text || `© ${new Date().getFullYear()} ${brandName.value} — ${brandCity.value}`)
-const heroHighlights = computed(() => institution.value?.hero_highlights || [])
+const footerText = computed(() => {
+  if (currentLang.value === 'en') {
+    return `© ${new Date().getFullYear()} ${brandName.value} — ${brandCity.value} · All rights reserved`
+  }
+  return institution.value?.footer_text || `© ${new Date().getFullYear()} ${brandName.value} — ${brandCity.value}`
+})
+
+const heroHighlights = computed(() => {
+  const raw = institution.value?.hero_highlights || []
+  if (currentLang.value !== 'en') return raw
+  return raw.map((pillar: any) => {
+    const title = String(pillar?.title || '').toLowerCase()
+    if (title.includes('control')) {
+      return { ...pillar, title: 'Academic Control', description: 'Enrollment, sections, attendance and grades on dual 1–20 and C / P / I scale.' }
+    }
+    if (title.includes('cobranza') || title.includes('bcv') || title.includes('finanza')) {
+      return { ...pillar, title: 'Billing & BCV Rate', description: 'Solvency tracking, real-time BCV exchange rate, reconciliation and A4 receipts.' }
+    }
+    if (title.includes('reporte') || title.includes('pdf') || title.includes('qr')) {
+      return { ...pillar, title: 'PDF / QR Reports', description: 'Official report cards, certificates and transcripts with instant public QR verification.' }
+    }
+    return pillar
+  })
+})
 const emailPlaceholder = computed(() => institution.value?.email || 'usuario@institucion.edu.ve')
 
 onMounted(() => {
