@@ -18,10 +18,10 @@
         </NuxtLink>
 
         <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-[var(--text-muted)]">
-          <a href="#modulos" class="hover:text-[var(--text-heading)] transition-colors">Módulos</a>
-          <a href="#seguridad" class="hover:text-[var(--text-heading)] transition-colors">Seguridad</a>
-          <a href="#planes" class="hover:text-[var(--text-heading)] transition-colors">Planes</a>
-          <a href="#faq" class="hover:text-[var(--text-heading)] transition-colors">Preguntas</a>
+          <button type="button" @click="scrollToSection('modulos')" class="hover:text-[var(--text-heading)] transition-colors cursor-pointer">Módulos</button>
+          <button type="button" @click="scrollToSection('seguridad')" class="hover:text-[var(--text-heading)] transition-colors cursor-pointer">Seguridad</button>
+          <button type="button" @click="scrollToSection('planes')" class="hover:text-[var(--text-heading)] transition-colors cursor-pointer">Planes</button>
+          <button type="button" @click="scrollToSection('faq')" class="hover:text-[var(--text-heading)] transition-colors cursor-pointer">Preguntas</button>
         </nav>
 
         <div class="flex items-center gap-2">
@@ -32,12 +32,13 @@
           >
             Iniciar sesión
           </NuxtLink>
-          <a
-            href="#demo"
-            class="hidden sm:inline-flex btn-primary px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap"
+          <button
+            type="button"
+            @click="scrollToSection('demo')"
+            class="hidden sm:inline-flex btn-primary px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer"
           >
             Solicitar demo
-          </a>
+          </button>
         </div>
       </div>
     </header>
@@ -535,10 +536,14 @@ const whatsappUrl = computed(() => {
   return `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(lines.join('\n'))}`
 })
 
+const scrollToSection = (sectionId: string) => {
+  const el = document.getElementById(sectionId)
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 const selectPlanAndScroll = (planName: string) => {
   demoForm.plan = planName
-  const el = document.getElementById('demo')
-  if (el) el.scrollIntoView({ behavior: 'smooth' })
+  scrollToSection('demo')
 }
 
 const submitDemoRequest = () => {
