@@ -230,21 +230,21 @@
           <ui-icon name="search" size="sm" />
         </button>
 
-        <!-- Language Switcher -->
-        <div class="hidden md:block relative" ref="langDropdownRef">
+        <!-- Language Switcher (ONLY visible when Admin enables multilingual_enabled) -->
+        <div v-if="isMultilingualEnabled" class="hidden md:block relative" ref="langDropdownRef">
           <button
             type="button"
             @click="toggleLangDropdown"
             class="h-9 px-2.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer text-xs font-medium"
             title="Cambiar idioma"
           >
-            <ui-icon name="globe" size="sm" />
+            <span aria-hidden="true">{{ currentLang === 'en' ? '🇺🇸' : '🇻🇪' }}</span>
             <span>{{ (currentLang || 'es').toUpperCase() }}</span>
           </button>
 
           <div
             v-if="isLangOpen"
-            class="absolute right-0 mt-1.5 w-32 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50 text-xs"
+            class="absolute right-0 mt-1.5 w-36 bg-white dark:bg-[#111827] rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50 text-xs"
           >
             <button
               type="button"
@@ -252,7 +252,7 @@
               class="w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               :class="currentLang === 'es' ? 'text-blue-900 dark:text-blue-400 font-semibold' : 'text-slate-600 dark:text-slate-300'"
             >
-              <span>Español</span>
+              <span>🇻🇪 Español</span>
               <ui-icon v-if="currentLang === 'es'" name="check" size="xs" />
             </button>
             <button
@@ -261,7 +261,7 @@
               class="w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               :class="currentLang === 'en' ? 'text-blue-900 dark:text-blue-400 font-semibold' : 'text-slate-600 dark:text-slate-300'"
             >
-              <span>English</span>
+              <span>🇺🇸 English</span>
               <ui-icon v-if="currentLang === 'en'" name="check" size="xs" />
             </button>
           </div>
@@ -640,6 +640,7 @@ const authStore = useAuthStore()
 const colorMode = useColorMode()
 const api = useApi()
 const { t, currentLang, setLanguage } = useLanguage()
+const isMultilingualEnabled = computed(() => Boolean(institution.value?.multilingual_enabled ?? institution.value?.settings?.multilingual_enabled))
 const { institution } = useInstitution()
 const { representedStudents, activeStudentKey, setActiveStudent } = useActiveStudent()
 const { searchQuery, searchResults, isLoading: searchLoading, preloadIndex, selectResult } = useOmnisearch()

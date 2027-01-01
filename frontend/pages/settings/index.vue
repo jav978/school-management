@@ -553,6 +553,41 @@
                   />
                 </button>
               </div>
+
+              <!-- Optional Multilingual Flag (OFF by default — General Admin ONLY) -->
+              <div class="pt-4 border-t border-[var(--border-color)] flex items-center justify-between gap-4">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="text-sm font-semibold text-[var(--text-heading)]">Sistema multilenguaje (Español / Inglés)</p>
+                    <span
+                      :class="form.multilingual_enabled
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                      class="px-2 py-0.5 rounded-md text-[10px] font-semibold border"
+                    >
+                      {{ form.multilingual_enabled ? 'Habilitado' : 'Solo Español' }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-[var(--text-muted)]">
+                    Control exclusivo del Administrador General. Al activarlo, se muestra el selector con banderas 🇻🇪 ES / 🇺🇸 EN desde el inicio de sesión.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="form.multilingual_enabled"
+                  data-testid="toggle-multilingual-switch"
+                  @click="form.multilingual_enabled = !form.multilingual_enabled"
+                  :style="form.multilingual_enabled ? { backgroundColor: 'var(--primary)' } : {}"
+                  :class="form.multilingual_enabled ? '' : 'bg-slate-300 dark:bg-slate-700'"
+                  class="relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                >
+                  <span
+                    :class="form.multilingual_enabled ? 'translate-x-6' : 'translate-x-1'"
+                    class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
+                  />
+                </button>
+              </div>
             </div>
           </ui-card>
 
@@ -738,7 +773,8 @@ const form = ref({
   video_exams_enabled: false,
   name_format_mode: 'title_case',
   international_wallets_enabled: false,
-  help_videos_enabled: false
+  help_videos_enabled: false,
+  multilingual_enabled: false
 })
 
 const brandPresets = [
@@ -813,6 +849,7 @@ const syncFormWithInstitution = () => {
       name_format_mode: st.name_format_mode === 'uppercase' ? 'uppercase' : 'title_case',
       international_wallets_enabled: Boolean(st.international_wallets_enabled === true),
       help_videos_enabled: Boolean(st.help_videos_enabled === true),
+      multilingual_enabled: Boolean(st.multilingual_enabled === true),
       signatures: Array.isArray(inst.signatures) && inst.signatures.length > 0 ? inst.signatures : (st.signatures || [
         { role: 'Directora', name: 'Sor María Dolores Amaya', title: 'Directora General', id_card: 'V-6.241.890', signature_url: null },
         { role: 'Control de Estudios', name: 'Prof. Elena Vargas', title: 'Control de Estudios', id_card: 'V-11.458.789', signature_url: null },
@@ -965,6 +1002,7 @@ const saveSettings = async () => {
       name_format_mode: form.value.name_format_mode === 'uppercase' ? 'uppercase' : 'title_case',
       international_wallets_enabled: Boolean(form.value.international_wallets_enabled),
       help_videos_enabled: Boolean(form.value.help_videos_enabled),
+      multilingual_enabled: Boolean(form.value.multilingual_enabled),
     })
     toast.success('La configuración institucional y el banner han sido actualizados con éxito.', 'Configuración Guardada')
   } catch (err) {

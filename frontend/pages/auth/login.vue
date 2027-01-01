@@ -16,23 +16,28 @@
       />
     </div>
 
-    <!-- Top-Right Global Language Switcher (ES / EN from login!) -->
-    <div class="fixed top-4 right-4 z-40 inline-flex items-center rounded-xl bg-[var(--bg-surface)]/90 backdrop-blur-xs border border-[var(--border-color)] p-0.5 text-[11px] font-bold shadow-sm">
+    <!-- Top-Right Global Language Switcher with Flags (ONLY when Admin enables multilingual_enabled) -->
+    <div
+      v-if="isMultilingualEnabled"
+      class="fixed top-4 right-4 z-40 inline-flex items-center rounded-xl bg-[var(--bg-surface)]/90 backdrop-blur-xs border border-[var(--border-color)] p-0.5 text-[11px] font-bold shadow-sm"
+    >
       <button
         type="button"
         @click="setLanguage('es')"
         :class="currentLang === 'es' ? 'bg-[var(--primary)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
-        class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+        class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
       >
-        ES
+        <span aria-hidden="true">🇻🇪</span>
+        <span>ES</span>
       </button>
       <button
         type="button"
         @click="setLanguage('en')"
         :class="currentLang === 'en' ? 'bg-[var(--primary)] text-white shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'"
-        class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+        class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
       >
-        EN
+        <span aria-hidden="true">🇺🇸</span>
+        <span>EN</span>
       </button>
     </div>
 
@@ -379,8 +384,13 @@ const heroHighlights = computed(() => {
 })
 const emailPlaceholder = computed(() => institution.value?.email || 'usuario@institucion.edu.ve')
 
-onMounted(() => {
-  fetchInstitution()
+const isMultilingualEnabled = computed(() => Boolean(institution.value?.multilingual_enabled ?? institution.value?.settings?.multilingual_enabled))
+
+onMounted(async () => {
+  await fetchInstitution()
+  if (!isMultilingualEnabled.value && currentLang.value !== 'es') {
+    setLanguage('es')
+  }
 })
 
 const handleLogin = async () => {

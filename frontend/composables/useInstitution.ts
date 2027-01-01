@@ -21,6 +21,7 @@ export interface InstitutionSettings {
   hero_highlights?: HeroHighlight[]
   footer_text?: string
   video_exams_enabled?: boolean
+  multilingual_enabled?: boolean
   favicon_url?: string | null
   [key: string]: any
 }
@@ -59,6 +60,7 @@ export interface InstitutionData {
   hero_highlights: HeroHighlight[]
   footer_text: string
   video_exams_enabled?: boolean
+  multilingual_enabled?: boolean
   signatures?: any[]
   settings?: InstitutionSettings
 }
