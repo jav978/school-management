@@ -204,14 +204,14 @@
       </div>
     </section>
 
-    <!-- TAB 3: Plantillas Oficiales de Actas -->
-    <section v-if="activeTab === 'plantillas'" class="space-y-5">
+    <!-- TAB 3: Plantillas Oficiales de Actas (solo Docente, Coordinación, Control de Estudios y Dirección/Admin) -->
+    <section v-if="activeTab === 'plantillas' && canEditActs" class="space-y-5">
       <!-- Template selector & editor (hidden on print) -->
       <div class="print:hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Left: List of templates -->
         <div class="lg:col-span-4 space-y-2">
           <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 px-1">
-            7 Modelos Oficiales (Guia MPPE 2026–2027)
+            9 Modelos Oficiales (Guía MPPE 2026–2027)
           </p>
           <button
             v-for="tpl in actTemplates"
@@ -420,14 +420,19 @@ const { institution, fetchInstitution } = useInstitution()
 
 const activeTab = ref<'leyes' | 'derechos' | 'plantillas'>('leyes')
 
-const tabs = [
-  { id: 'leyes' as const, label: 'Leyes y Normativa', icon: 'book' },
-  { id: 'derechos' as const, label: 'Derechos y Deberes', icon: 'shieldCheck' },
-  { id: 'plantillas' as const, label: 'Plantillas de Actas (QR)', icon: 'fileText' }
-]
-
 const currentRole = computed(() => authStore.userRole || authStore.user?.role || '')
 const canEditActs = computed(() => ['admin', 'control_estudio', 'coordinator', 'teacher'].includes(currentRole.value))
+
+const tabs = computed(() => {
+  const base = [
+    { id: 'leyes' as const, label: 'Leyes y Normativa', icon: 'book' },
+    { id: 'derechos' as const, label: 'Derechos y Deberes', icon: 'shieldCheck' }
+  ]
+  if (canEditActs.value) {
+    base.push({ id: 'plantillas' as const, label: 'Plantillas de Actas (QR)', icon: 'fileText' })
+  }
+  return base
+})
 
 const legalDocs = [
   {
@@ -686,6 +691,38 @@ const actTemplates: ActTemplate[] = [
     defaultFacts: 'De conformidad con el artículo 17 de la Ley Orgánica de Educación, el artículo 358 de la LOPNNA y los Acuerdos de Convivencia Escolar y Comunitaria de nuestra institución, se le convoca con carácter obligatorio a una entrevista pedagógica para tratar asuntos relacionados con el seguimiento académico y de convivencia de su representado(a).',
     defaultStatement: '',
     defaultCommitments: 'Se agradece su puntual asistencia en beneficio de la formación integral del estudiante. En caso de no poder asistir en la fecha indicada, favor comunicarse previamente con Coordinación.'
+  },
+  {
+    id: 'circular_006696',
+    badge: 'Circular 006696',
+    name: 'Acta de Superación Pedagógica (Circular 006696)',
+    docTitle: 'ACTA DE APLICACIÓN DE LA CIRCULAR 006696 (ART. 112 RGLOE)',
+    shortDesc: 'Activación cuando ≥ 30 % de la sección resulta aplazado.',
+    requiresParent: false,
+    factsLabel: 'Datos estadísticos y activación normativa (Regla del 30 %)',
+    statementLabel: 'Estrategias de retroalimentación y superación pedagógica',
+    commitmentsLabel: 'Resultados y constancia de cierre',
+    secondSigner: 'Coordinador(a) de Evaluación / Pedagógico(a)',
+    thirdSigner: 'Dirección del Plantel / Control de Estudios',
+    defaultFacts: 'Conforme a la Circular N.º 006696 del 22 de agosto de 2012 (MPPE) y al Artículo 112 del Reglamento General de la Ley Orgánica de Educación (RGLOE), se deja constancia de que en la evaluación correspondiente al área/asignatura [Asignatura], cursada por [N.º] estudiantes de [Año/Sección], resultaron aplazados [N.º] estudiantes ([XX %] ≥ 30 %), activándose el proceso obligatorio de superación pedagógica y remediales.',
+    defaultStatement: 'Se planificaron sesiones de retroalimentación y refuerzo previo a la segunda oportunidad evaluativa:\n1. Repaso guiado de competencias y contenidos teóricos-prácticos no consolidados.\n2. Taller remedial / actividad de superación pedagógica con instrumento de evaluación socializado.\n3. Aplicación de la segunda evaluación en fecha [DD/MM/2027].',
+    defaultCommitments: 'Se consigna en Control de Estudios y Coordinación el cuadro de calificaciones antes y después de la aplicación de la Circular 006696, dejando constancia de los estudiantes aprobados y aquellos que requieren seguimiento adicional o derivación.'
+  },
+  {
+    id: 'prueba_recuperacion',
+    badge: 'Recuperación',
+    name: 'Acta de Prueba de Recuperación / Revisión',
+    docTitle: 'ACTA DE PRUEBA DE RECUPERACIÓN / REVISIÓN PEDAGÓGICA',
+    shortDesc: 'Registro individual de calificación previa y nueva nota.',
+    requiresParent: true,
+    factsLabel: 'Motivo y situación académica previa',
+    statementLabel: 'Actividades de refuerzo y versión del estudiante (Art. 80 LOPNNA)',
+    commitmentsLabel: 'Calificación obtenida y acuerdos de prosecución',
+    secondSigner: 'Estudiante',
+    thirdSigner: 'Coordinador(a) / Control de Estudios',
+    defaultFacts: 'En cumplimiento del Reglamento General de la LOE y las orientaciones del MPPE, se aplica la presente actividad / prueba de recuperación en el área [Asignatura] correspondiente al [Momento / Revisión], luego de haberse registrado una calificación previa de [XX / 20 pts].',
+    defaultStatement: 'El estudiante asistió a las actividades remediales previas, recibió retroalimentación sobre los indicadores no consolidados y manifestó conformidad con las condiciones e instrumento de evaluación aplicado.',
+    defaultCommitments: '1. Calificación previa: [XX / 20 pts] · Calificación obtenida en recuperación: [XX / 20 pts].\n2. La nota definitiva se asienta en el registro oficial de Control de Estudios conforme a la normativa vigente.\n3. El representante legal queda notificado para continuar el acompañamiento en el hogar.'
   }
 ]
 

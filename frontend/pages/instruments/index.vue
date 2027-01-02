@@ -1178,25 +1178,36 @@ const rebalanceTraitsPoints = () => {
   })
 }
 
+const normalizeSearch = (val) => String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
 const filteredInstruments = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
+  const q = normalizeSearch(searchQuery.value)
+  const lvl = String(filterEducationLevel.value || '').trim().toLowerCase()
+  const typ = String(filterInstrumentType.value || '').trim().toLowerCase()
+  const mode = String(filterWorkMode.value || '').trim().toLowerCase()
   return instruments.value.filter(i => {
     const matchQ = !q ||
-      (i.title || '').toLowerCase().includes(q) ||
-      (i.topic || '').toLowerCase().includes(q) ||
-      (i.subject_name || '').toLowerCase().includes(q) ||
-      (i.class_name || '').toLowerCase().includes(q)
-    const matchL = !filterEducationLevel.value || i.education_level === filterEducationLevel.value
-    const matchT = !filterInstrumentType.value || i.instrument_type === filterInstrumentType.value
-    const matchM = !filterWorkMode.value || i.work_mode === filterWorkMode.value
+      normalizeSearch(i.title).includes(q) ||
+      normalizeSearch(i.topic).includes(q) ||
+      normalizeSearch(i.subject_name).includes(q) ||
+      normalizeSearch(i.class_name).includes(q) ||
+      normalizeSearch(instrumentTypeLabel(i.instrument_type)).includes(q) ||
+      normalizeSearch(evaluationTypeLabel(i.evaluation_type)).includes(q) ||
+      normalizeSearch(levelLabel(i.education_level)).includes(q)
+    const matchL = !lvl || String(i.education_level || '').trim().toLowerCase() === lvl
+    const matchT = !typ || String(i.instrument_type || '').trim().toLowerCase() === typ
+    const matchM = !mode || String(i.work_mode || '').trim().toLowerCase() === mode
     return matchQ && matchL && matchT && matchM
   })
 })
 
 const filteredTemplates = computed(() => {
+  const lvl = String(catalogLevelFilter.value || '').trim().toLowerCase()
+  const typ = String(catalogTypeFilter.value || '').trim().toLowerCase()
   return templates.value.filter(t => {
-    const matchL = !catalogLevelFilter.value || t.education_level === catalogLevelFilter.value || t.education_level === 'todos'
-    const matchT = !catalogTypeFilter.value || t.instrument_type === catalogTypeFilter.value
+    const tLvl = String(t.education_level || '').trim().toLowerCase()
+    const matchL = !lvl || tLvl === lvl || tLvl === 'todos'
+    const matchT = !typ || String(t.instrument_type || '').trim().toLowerCase() === typ
     return matchL && matchT
   })
 })
