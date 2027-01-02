@@ -42,7 +42,10 @@ class DashboardStatsService {
       const classIds = capabilities.assigned_class_ids.length > 0
         ? capabilities.assigned_class_ids
         : [...new Set(assignedClasses.map(c => c.class_id))]
-      const subjectIds = [...new Set(assignedClasses.map(c => c.subject_id))]
+      const distinctSubjectNames = [...new Set(
+        assignedClasses.map(c => String(c.subject_name || c.subject_id || '').trim().toLowerCase()).filter(Boolean)
+      )]
+      const subjectIds = distinctSubjectNames
 
       const [
         myStudentsRows,
@@ -56,14 +59,29 @@ class DashboardStatsService {
         classIds.length > 0
           ? db('school.students').whereIn('current_class_id', classIds).andWhere('is_deleted', false).select('id', 'current_class_id', 'gender')
           : [],
-        teacherId
-          ? db('school.academic_plannings as ap')
-              .leftJoin('school.subjects as sub', 'sub.id', 'ap.subject_id')
-              .where('ap.is_deleted', false)
-              .andWhere('ap.teacher_id', teacherId)
-              .orderBy('ap.updated_at', 'desc')
-              .limit(8)
-              .select('ap.id', 'ap.period', 'ap.grade', 'ap.section', 'ap.status', 'ap.grading_mode', 'ap.evaluation_plan', 'sub.name as subject_name')
+        csIds.length > 0
+          ? db('school.pedagogical_plans as pp')
+              .join('school.class_subjects as cs', 'cs.id', 'pp.class_subject_id')
+              .leftJoin('school.subjects as sub', 'sub.id', 'cs.subject_id')
+              .leftJoin('school.classes as cl', 'cl.id', 'cs.class_id')
+              .leftJoin('school.grades as gr', 'gr.id', 'cl.grade_id')
+              .whereIn('pp.class_subject_id', csIds)
+              .andWhere('pp.is_deleted', false)
+              .orderBy('pp.moment', 'desc')
+              .orderBy('gr.id', 'asc')
+              .select(
+                'pp.id',
+                'pp.class_subject_id',
+                'pp.moment',
+                db.raw(`CONCAT('Momento ', pp.moment) as period`),
+                'gr.name as grade',
+                'cl.section',
+                db.raw(`'published' as status`),
+                'gr.grading_mode',
+                'pp.tema_proyecto as evaluation_plan',
+                'sub.name as subject_name',
+                'cl.name as class_name'
+              )
           : [],
         csIds.length > 0
           ? db('school.assignments')
@@ -133,6 +151,12 @@ class DashboardStatsService {
         ? Number((quantMarks.reduce((a, b) => a + b, 0) / quantMarks.length).toFixed(2))
         : 0
 
+      const currentMomentNum = currentTerm && Number(currentTerm.term_number || 0) >= 1 && Number(currentTerm.term_number || 0) <= 3
+        ? Number(currentTerm.term_number)
+        : (myPlannings.some(p => Number(p.moment) === 2) ? 2 : 1)
+      const activeMomentPlannings = myPlannings.filter(p => Number(p.moment) === currentMomentNum)
+      const effectivePlannings = activeMomentPlannings.length > 0 ? activeMomentPlannings : myPlannings
+
       const payload = {
         generated_at: new Date().toISOString(),
         role,
@@ -144,7 +168,7 @@ class DashboardStatsService {
           students_total: myStudentsRows.length,
           subjects_total: subjectIds.length,
           classes_total: classIds.length,
-          plannings_total: myPlannings.length,
+          plannings_total: effectivePlannings.length,
           assignments_total: myAssignments.length,
           pending_submissions_total: pendingSubsRows.length,
           exams_total: myExams.length,
@@ -159,7 +183,7 @@ class DashboardStatsService {
             students_count: studentCountByClass[c.class_id] || 0,
             assigned_weight_percent: Math.min(100, Number((weightByCs[c.id] || 0).toFixed(1)))
           })),
-          recent_plannings: myPlannings,
+          recent_plannings: effectivePlannings.slice(0, 14),
           pending_submissions: pendingSubsRows
         },
         attendance: attCounts,
