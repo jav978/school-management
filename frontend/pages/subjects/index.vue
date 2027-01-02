@@ -48,8 +48,9 @@
 
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
         <div>
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Escala 1–20 (Media)</p>
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Media General (1–20 pts)</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ quantitativeCount }}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Cátedras con nota numérica</p>
         </div>
         <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="grades" size="md" />
@@ -58,8 +59,9 @@
 
       <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
         <div>
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Escala C / P / I (Primaria)</p>
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Inicial y Primaria (C/P/I)</p>
           <p class="text-2xl font-bold font-display text-slate-900 dark:text-white mt-1">{{ qualitativeCount }}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Cátedras cualitativas</p>
         </div>
         <div class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400">
           <ui-icon name="listChecks" size="md" />
