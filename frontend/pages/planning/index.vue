@@ -78,26 +78,31 @@
     <!-- Subject / Section Selector + 3 Moment Tabs -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-4 print:hidden">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <!-- 3 Moment Tabs with Counters (matches Reference 2) -->
+        <!-- 3 Moment Tabs (only active MPPE 2do Momento clickable) -->
         <div class="inline-flex items-center border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 bg-slate-50 dark:bg-slate-800/60 self-start">
           <button
             v-for="m in [1, 2, 3]"
             :key="m"
             type="button"
+            :disabled="isMomentLocked(m)"
+            :title="momentTooltip(m)"
             @click="selectMoment(m)"
             :class="[
               activeMoment === m
                 ? 'bg-brand-primary text-white font-semibold'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
-              'px-4 py-1.5 rounded-md text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer'
+                : isMomentLocked(m)
+                  ? 'text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-65'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer',
+              'px-4 py-1.5 rounded-md text-xs inline-flex items-center gap-1.5 transition-colors'
             ]"
           >
+            <ui-icon v-if="isMomentLocked(m)" name="lock" size="xs" class="opacity-70" />
             <span>{{ momentLabel(m) }}</span>
             <span
               :class="activeMoment === m ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'"
               class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
             >
-              {{ momentCounts[m] || 0 }}
+              {{ m === 2 ? (classSubjects.length || momentCounts[m] || 0) : (momentCounts[m] || 0) }}
             </span>
           </button>
         </div>
@@ -111,9 +116,11 @@
             class="min-w-[260px] px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 cursor-pointer"
           >
             <option v-if="classSubjects.length === 0" value="">Sin cátedras asignadas</option>
-            <option v-for="cs in classSubjects" :key="cs.id" :value="cs.id">
-              {{ cs.subject_name }} — {{ cs.class_name || `${cs.grade_name || ''} ${cs.section || ''}`.trim() }} ({{ cs.grading_mode === 'qualitative' ? 'C/P/I' : '1–20' }})
-            </option>
+            <optgroup v-for="group in groupedClassSubjects" :key="group.id" :label="group.label">
+              <option v-for="cs in group.items" :key="cs.id" :value="cs.id">
+                {{ cs.subject_name }} — {{ cs.class_name || `${cs.grade_name || ''} ${cs.section || ''}`.trim() }} ({{ cs.grading_mode === 'qualitative' ? 'C/P/I' : '1–20' }})
+              </option>
+            </optgroup>
           </select>
         </div>
       </div>
@@ -565,6 +572,7 @@ import { useVectorPdf } from '~/composables/useVectorPdf'
 import { useInstitution } from '~/composables/useInstitution'
 
 import { useLanguage } from '~/composables/useLanguage'
+import { groupClassSubjectsByLevel } from '~/composables/useSubjectGroups'
 
 const { t } = useLanguage()
 const api = useApi()
@@ -577,7 +585,14 @@ const planStudioConfig = ref<any>(null)
 
 const classSubjects = ref<any[]>([])
 const selectedClassSubjectId = ref<any>('')
-const activeMoment = ref<number>(1)
+const activeMoment = ref<number>(2)
+const groupedClassSubjects = computed(() => groupClassSubjectsByLevel(classSubjects.value))
+const isMomentLocked = (m: number) => m !== 2
+const momentTooltip = (m: number) => {
+  if (m === 1) return '1er Momento cerrado y archivado'
+  if (m === 3) return '3er Momento aún no iniciado'
+  return `${classSubjects.value.length || momentCounts.value[2] || 0} cátedras planificadas en 2do Momento`
+}
 const activePlanView = ref<'evaluations' | 'weekly'>('weekly')
 const items = ref<any[]>([])
 const momentCounts = ref<Record<number, number>>({ 1: 0, 2: 0, 3: 0 })
@@ -691,6 +706,7 @@ const formatDateTime = (d?: string) => {
 }
 
 const selectMoment = (m: number) => {
+  if (isMomentLocked(m)) return
   activeMoment.value = m
   duplicateTargetMoment.value = m === 1 ? 2 : 1
   fetchPlanItems()

@@ -127,9 +127,11 @@
               class="w-full sm:w-auto sm:min-w-[260px] px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 cursor-pointer"
             >
               <option v-if="classSubjects.length === 0" value="">Sin cátedras asignadas</option>
-              <option v-for="cs in classSubjects" :key="cs.id" :value="cs.id">
-                {{ cs.subject_name }} — {{ cs.class_name || `${cs.grade_name || ''} ${cs.section || ''}`.trim() }} ({{ cs.grading_mode === 'qualitative' ? 'C/P/I' : '1–20' }})
-              </option>
+              <optgroup v-for="group in groupedClassSubjects" :key="group.id" :label="group.label">
+                <option v-for="cs in group.items" :key="cs.id" :value="cs.id">
+                  {{ cs.subject_name }} — {{ cs.class_name || `${cs.grade_name || ''} ${cs.section || ''}`.trim() }} ({{ cs.grading_mode === 'qualitative' ? 'C/P/I' : '1–20' }})
+                </option>
+              </optgroup>
             </select>
           </div>
         </div>
@@ -1477,6 +1479,7 @@ import { useToast } from '~/composables/useToast'
 import { useVectorPdf } from '~/composables/useVectorPdf'
 import { useTextFormat } from '~/composables/useTextFormat'
 import { useSearchFilter } from '~/composables/useSearchFilter'
+import { groupClassSubjectsByLevel } from '~/composables/useSubjectGroups'
 
 const api = useApi()
 const authStore = useAuthStore()
@@ -1626,6 +1629,7 @@ const currentRole = computed(() => authStore.userRole || authStore.user?.role ||
 const isStaffOrTeacher = computed(() => ['admin', 'coordinator', 'control_estudio', 'teacher'].includes(currentRole.value))
 
 const classSubjects = ref<any[]>([])
+const groupedClassSubjects = computed(() => groupClassSubjectsByLevel(classSubjects.value))
 const selectedClassSubjectId = ref<any>('')
 const activeMoment = ref<number>(1)
 const gradebook = ref<any>(null)
