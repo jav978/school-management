@@ -228,6 +228,7 @@ const navSections: NavSection[] = [
       { path: '/finance', key: 'finance', fallback: 'Finanzas y Cobranzas', icon: 'finance', roles: ['admin', 'staff', 'parent'] },
       { path: '/communication', key: 'communication', fallback: 'Avisos y Mensajería', icon: 'communication', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/help', key: 'help', fallback: 'Videos de Ayuda', icon: 'video', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
+      { path: '/marco-legal', key: 'legalLibrary', fallback: 'Marco Legal y Actas', icon: 'shieldCheck', roles: ['admin', 'staff', 'control_estudio', 'coordinator', 'teacher', 'student', 'parent'] },
       { path: '/reports', key: 'reports', fallback: 'Reportes PDF', icon: 'reports', roles: ['admin', 'control_estudio', 'coordinator'] },
       { path: '/feedback', key: 'feedback', fallback: 'Satisfacción', icon: 'feedback', roles: ['admin', 'coordinator'] }
     ]
