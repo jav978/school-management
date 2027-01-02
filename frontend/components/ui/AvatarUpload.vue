@@ -794,10 +794,12 @@ const uploadBase64Image = async (base64Data, originalName) => {
       filename: originalName
     })
 
-    if (response && response.url) {
+    if (response && response.url && String(response.url).startsWith('data:')) {
+      emit('update:modelValue', response.url)
+    } else if (response && response.url && /^https?:\/\//i.test(String(response.url))) {
       emit('update:modelValue', response.url)
     } else {
-      // Fallback directly to base64Data if response lacks URL
+      // Fallback directly to base64Data so cloud/ephemeral storage never breaks the avatar
       emit('update:modelValue', base64Data)
     }
   } catch (err) {

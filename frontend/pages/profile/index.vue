@@ -44,10 +44,11 @@
           <div class="text-center">
             <div class="flex justify-center mb-4">
               <img
-                v-if="form.avatar_url"
-                :src="form.avatar_url"
+                v-if="resolvedAvatarUrl && !avatarBroken"
+                :src="resolvedAvatarUrl"
                 alt="Fotografía de perfil"
                 class="w-24 h-24 rounded-xl object-cover border border-[var(--border-color)]"
+                @error="avatarBroken = true"
               />
               <ui-avatar v-else :initials="userInitials" size="xl" />
             </div>
@@ -117,9 +118,11 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
+import { resolvePhotoUrl } from '~/composables/usePhotoUrl'
 
 const authStore = useAuthStore()
 const api = useApi()
+const avatarBroken = ref(false)
 
 const editMode = ref(false)
 const saving = ref(false)
@@ -209,6 +212,11 @@ const saveProfile = async () => {
     saving.value = false
   }
 }
+
+const resolvedAvatarUrl = computed(() => (form.value.avatar_url ? resolvePhotoUrl(form.value.avatar_url) : ''))
+watch(() => form.value.avatar_url, () => {
+  avatarBroken.value = false
+})
 
 watch(() => authStore.user, syncUserToForm, { immediate: true })
 onMounted(syncUserToForm)

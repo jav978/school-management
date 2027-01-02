@@ -84,7 +84,21 @@ module.exports = function (app) {
       const uniqueName = `avatar_${Date.now()}_${crypto.randomBytes(6).toString('hex')}.${ext}`
       const filePath = path.join(UPLOADS_DIR, uniqueName)
 
-      // Escribir archivo al disco
+      // En entornos serverless/cloud (AWS Amplify / Vercel) /tmp es efímero:
+      // devolvemos el Data-URI validado para persistirlo en PostgreSQL sin perder la foto.
+      const isEphemeralFs = Boolean(process.env.VERCEL || process.env.AMPLIFY_APP_NAME || process.env.NODE_ENV === 'production')
+      if (isEphemeralFs) {
+        return res.status(200).json({
+          success: true,
+          url: image,
+          filename: `avatar_${Date.now()}.${ext}`,
+          size: buffer.length,
+          mimeType,
+          storage: 'inline'
+        })
+      }
+
+      // Escribir archivo al disco (solo desarrollo local persistente)
       await fs.promises.writeFile(filePath, buffer)
 
       const relativeUrl = `/uploads/avatars/${uniqueName}`
@@ -93,7 +107,8 @@ module.exports = function (app) {
         url: relativeUrl,
         filename: uniqueName,
         size: buffer.length,
-        mimeType
+        mimeType,
+        storage: 'local'
       })
     } catch (err) {
       console.error('[Uploads Error]:', err)
